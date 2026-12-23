@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '0.6', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '0.7', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,6 +39,8 @@ function mount(root) {
     Body.draw(a, o.parts, { ...base, skip: o.fresh }); if (b) Body.draw(b, o.parts, { ...base, only: o.fresh });
   });
 }
+/* once drafted, the jersey belongs to whoever he plays for */
+const suited = () => { const t = E.myTeam(S.T); return { ...S.parts, de: { ...S.parts.de, t: t.t, ty: 2027, team: nick(t.n).replace('Trail ', '') } }; };
 const ANY = ['CHI', 'LAL', 'BOS', 'SAC', 'ORL', 'MIA', 'PHO', 'SEA', 'TOR', 'CHO', 'NYK', 'UTA', 'GSW', 'HOU', 'MIL', 'IND', 'DEN', 'POR'];
 const rndPart = () => ({ t: E.pick(ANY), ty: E.pick([1986, 1996, 2006, 2026]) });
 
@@ -80,7 +82,7 @@ const TABS = [['who', 'Name'], ['hair', 'Hair'], ['hc', 'Hair color'], ['beard',
 const EXTRA = [['ear', 'Earrings', ['None', 'Hoops', 'Studs']], ['glass', 'Glasses', ['None', 'Goggles', 'Shades', 'Round']]];
 const TOGGLE = [['band', 'Headband'], ['chain', 'Chain'], ['black', 'Eye black']];
 acts.fresh = mode => {
-  const o = store.get('spareparts-name') || {}; mk = { n: o.n || '', no: o.no || '1', look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '' };
+  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '' };
   show(`<div class="top mkh"><h2 class="wide">Who are you building?</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
   <div class="figwrap" id="pv"><div class="fig" id="mf"><canvas></canvas></div></div>
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
@@ -91,15 +93,17 @@ acts.tab = k => {
   mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
   $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map(c => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : key}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
   const pics = (names, key) => names.map((n, i) => `<button class="pic" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}"><canvas data-k="${key}" data-i="${i}"></canvas><span>${n}</span></button>`).join('');
-  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>`
+  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
     : k === 'hair' ? pics(Body.HAIR, 'hair') : k === 'beard' ? pics(Body.BEARD, 'beard') : k === 'face' ? pics(Body.FACE, 'face')
     : k === 'hc' ? sw(Body.HAIRC, 'hc') : k === 'skin' ? sw(Body.SKINS, 'skin') : k === 'eyes' ? sw(Body.EYES, 'eyes')
     : k === 'tat' ? Body.TATS.map((n, i) => `<button class="tx" data-a="set" data-v="tat:${i}" aria-pressed="${L.tat === i}">${n}</button>`).join('')
     : `<div class="tg">${TOGGLE.map(([key, n]) => `<button class="tx" data-a="tog" data-v="${key}" aria-pressed="${!!L[key]}">${n}</button>`).join('')}</div>` + EXTRA.map(([key, n, o]) => `<div class="ex"><b>${n}</b><div>${o.map((t, i) => `<button class="tx" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}">${t}</button>`).join('')}</div></div>`).join('');
   op.scrollLeft = 0; op.scrollTop = 0; const sel = op.querySelector('[aria-pressed=true]'); if (sel && k !== 'extra') sel.scrollIntoView({ inline: 'center', block: 'nearest' });
-  if (k === 'who') { $('#nm').oninput = e => { mk.n = e.target.value; }; $('#no').oninput = e => { e.target.value = mk.no = e.target.value.replace(/\D/g, ''); paintMk(); }; }
+  if (k === 'who') { $('#nm').oninput = e => { mk.n = e.target.value; mk.typed = true; }; $('#no').oninput = e => { e.target.value = mk.no = e.target.value.replace(/\D/g, ''); paintMk(); }; }
   paintMk(); shots();
 };
+acts.rename = (_, b) => { mk.n = E.madeUp(18); mk.typed = false; const i = $('#nm'); i.value = mk.n; if (!calm) { b.firstElementChild.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.2)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: 420, easing: 'ease-out' }); i.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); } };
+acts.own = () => { mk.n = mk.own; mk.typed = true; $('#nm').value = mk.n; };
 let shotRun = 0;
 async function shots() { // the little portraits, one per frame so nothing stutters
   const me = ++shotRun, list = [...app.querySelectorAll('.pic canvas')]; for (const cv of list) { await new Promise(r => requestAnimationFrame(r)); if (me !== shotRun || !cv.isConnected) return; const l = { ...mk.look, [cv.dataset.k]: +cv.dataset.i }; if (cv.dataset.k === 'hair' && l.hc === 'team') l.hc = Body.HAIRC[2]; Body.head(cv, l, KIT); cv.classList.add('on'); }
@@ -107,9 +111,9 @@ async function shots() { // the little portraits, one per frame so nothing stutt
 acts.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); mk.look[k] = /^\d+$/.test(x) ? +x : x; app.querySelectorAll(`[data-a=set][data-v^="${k}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); paintMk(); bounce(); };
 acts.tog = (k, b) => { mk.look[k] = mk.look[k] ? 0 : 1; b.setAttribute('aria-pressed', !!mk.look[k]); paintMk(); bounce(); };
 const bounce = () => { if (!calm) $('#mf').animate([{ scale: '1 1' }, { scale: '1.025 .965' }, { scale: '.99 1.015' }, { scale: '1 1' }], { duration: 340, easing: 'ease-out' }); };
-acts.shuffle = () => { mk.look = Body.random(); acts.tab(mk.tab); bounce(); };
+acts.shuffle = () => { mk.look = Body.random(); if (!mk.typed) mk.n = E.madeUp(18); acts.tab(mk.tab); bounce(); };
 acts.begin = () => {
-  const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look });
+  const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, own: mk.typed ? n : mk.own });
   S = { v: 1, n, no, look: mk.look, mode: mk.mode, money: mk.mode ? E.BUDGET : undefined, parts: {}, seen: [], re: 1, cur: null }; document.activeElement && document.activeElement.blur(); go('build');
 };
 
@@ -198,7 +202,7 @@ screens.draft = async () => {
   if (S.pick) { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = S.pick; $('#dt').textContent = t.n; $('#dp').textContent = 'are on the clock'; await wait(2000); }
   else { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = '0'; $('#dt').textContent = 'Sixty names. Not yours.'; $('#dp').textContent = 'Then the phone rings.'; await wait(2400); }
   if (run !== me) return;
-  const again = show(`<div class="top" style="font-weight:700;font-size:17px;opacity:.95">${S.pick ? `Pick ${S.pick}, ${esc(t.n)}` : `Undrafted. Signed by the ${esc(t.n)}`}</div><div class="mid" style="justify-content:flex-start;padding-top:10px"><h1 class="wide big">${esc(S.n)}</h1><p style="font-weight:600;font-size:17px">${S.pick ? `The ${esc(t.n)} take ${/^[aeiou]/i.test(E.POSN[meB().pos]) ? 'an' : 'a'} ${E.POSN[meB().pos].toLowerCase()} made of spare parts.` : 'One team saw a hole in their depth chart and picked up the phone.'}</p><div style="flex:1;min-height:0;display:flex;justify-content:center">${fig(S.parts, { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="reveal">See what they got</button></div>`, 'wrap', c);
+  const again = show(`<div class="top" style="font-weight:700;font-size:17px;opacity:.95">${S.pick ? `Pick ${S.pick}, ${esc(t.n)}` : `Undrafted. Signed by the ${esc(t.n)}`}</div><div class="mid" style="justify-content:flex-start;padding-top:10px"><h1 class="wide big">${esc(S.n)}</h1><p style="font-weight:600;font-size:17px">${S.pick ? `The ${esc(t.n)} take ${/^[aeiou]/i.test(E.POSN[meB().pos]) ? 'an' : 'a'} ${E.POSN[meB().pos].toLowerCase()} made of spare parts.` : 'One team saw a hole in their depth chart and picked up the phone.'}</p><div style="flex:1;min-height:0;display:flex;justify-content:center">${fig(suited(), { fresh: S.pick ? 'de' : '', cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="reveal">See what they got</button></div>`, 'wrap', c);
   const k = col(t.t); if (S.pick && S.pick <= 30) confetti([k.b, '#ffffff', '#f47b2a', '#ffc72c']); S.phase = 'reveal'; save();
 };
 const drow = p => { const c = col(p.t); return `<div class="dr" style="--a:${c.a};--b:${c.b}"><span class="cond">${p.no}</span><i></i><b>${esc(p.n)}</b><span>${p.pos}</span></div>`; };
@@ -208,7 +212,7 @@ screens.reveal = async () => {
   const b = meB(), t = E.myTeam(S.T), px = innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
   const me = show(`<div class="top"><h2 class="wide" style="font-size:28px">${esc(S.n)}</h2></div>
   <div class="ovr"><div class="ov cond num" id="ov">??</div><div><b style="font-size:19px">Overall</b><p id="rl">Still sealed. Height goes first.</p></div></div>
-  <div class="reveal"><div class="ruler" style="height:${px * 107}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" id="mk"></div>${fig(S.parts, { no: S.no, style: `height:${78 * body * px}px;transform:scale(.72)` })}</div><div class="bars" id="br"></div></div>
+  <div class="reveal"><div class="ruler" style="height:${px * 107}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" id="mk"></div>${fig(suited(), { no: S.no, style: `height:${78 * body * px}px;transform:scale(.72)` })}</div><div class="bars" id="br"></div></div>
   <div class="foot"><button class="btn light" data-a="team" id="nx" style="visibility:hidden">Meet your team</button></div>`, 'wrap', fld(t.t));
   S.phase = 'reveal'; save();
   await wait(900); if (run !== me) return;
@@ -310,7 +314,7 @@ acts.game = () => { const s = E.mySeries(S.T, S.P); if (!s.win) E.playGame(S.T, 
 acts.series = async () => { const s = E.mySeries(S.T, S.P); while (!s.win) { E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); const me = run; app.querySelectorAll('.foot').forEach(f => f.style.visibility = s.win ? '' : 'hidden'); await wait(420); if (run !== me) return; } };
 acts.pnext = () => { E.finishRound(S.T, S.se, S.P); save(); screens.playoffs(); };
 acts.poend = () => { while (!S.P.champ) E.finishRound(S.T, S.se, S.P); save(); const t = E.myTeam(S.T); if (S.P.champ !== t.t) return acts.towrap();
-  const c = col(t.t); show(`<div class="mid"><div class="cond" style="font-size:min(23vw,104px)">Champions</div><p style="font-size:20px;font-weight:650">${esc(S.n)} and the ${esc(t.n)}. ${t.w} wins, then sixteen more.</p><div style="flex:1;min-height:0;display:flex;justify-content:center;max-height:52%">${fig(S.parts, { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="towrap">See your season</button></div>`, 'wrap', fld(t.t)); confetti([c.b, '#ffffff', '#ffc72c', '#f47b2a']); };
+  const c = col(t.t); show(`<div class="mid"><div class="cond" style="font-size:min(23vw,104px)">Champions</div><p style="font-size:20px;font-weight:650">${esc(S.n)} and the ${esc(t.n)}. ${t.w} wins, then sixteen more.</p><div style="flex:1;min-height:0;display:flex;justify-content:center;max-height:52%">${fig(suited(), { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="towrap">See your season</button></div>`, 'wrap', fld(t.t)); confetti([c.b, '#ffffff', '#ffc72c', '#f47b2a']); };
 
 /* ---------- the recap ---------- */
 let slides = [], si = 0;
@@ -334,7 +338,7 @@ function makeSlides() {
   const BALL = '--fa:#f47b2a;--fc:#141414', INK = '--fa:#141414;--fc:#ffffff', WHITE = '--fa:#ffffff;--fc:#141414', GOLD = '--fa:#ffc72c;--fc:#141414';
   const num = (id, v, ms, fm) => () => countUp($('#' + id), v, ms || 1500, fm);
   const teams = [...new Set(se.teams)].map(x => T[x].n);
-  add(H, `<h2 class="wide">${esc(poss(S.n))} rookie season</h2><p>${se.gp} games for the ${teams.map(esc).join(' and the ')}. ${S.pick === 1 ? 'First pick, first year.' : S.pick ? `Pick ${S.pick} in the draft.` : 'Nobody drafted you.'}</p><div class="fill">${fig(S.parts, { cls: 'idle', no: S.no })}</div><p style="text-align:center;font-size:15px">Tap to go through it</p>`);
+  add(H, `<h2 class="wide">${esc(poss(S.n))} rookie season</h2><p>${se.gp} games for the ${teams.map(esc).join(' and the ')}. ${S.pick === 1 ? 'First pick, first year.' : S.pick ? `Pick ${S.pick} in the draft.` : 'Nobody drafted you.'}</p><div class="fill">${fig(suited(), { cls: 'idle', no: S.no })}</div><p style="text-align:center;font-size:15px">Tap to go through it</p>`);
   const pr = A.lead[0].rank;
   add(BALL, `<h2 class="wide">You scored this many points</h2><div class="huge cond num" id="w1">0</div><p>${f1(a[0])} a night in ${Math.round(se.min / Math.max(1, se.gp))} minutes. ${pr === 1 ? 'Nobody in the league scored more.' : pr && pr <= 50 ? `${ord(pr)} in the league. ${esc(A.lead[0].top.n)} led it with ${f1(A.lead[0].top.s[0])}.` : `${esc(A.lead[0].top.n)} led the league with ${f1(A.lead[0].top.s[0])}.`}</p><div style="margin-top:auto"><div class="strip wstrip">${strip(se.log)}</div><p style="font-size:14px;margin-top:8px">Every game you played. Solid bars are wins.</p></div>`, num('w1', se.tot[0], 1800, x => Math.round(x).toLocaleString('en-US')));
   const gs = se.log.filter(g => g.box), sc = g => g.box[0] + g.box[1] * .9 + g.box[2] * 1.2 + (g.box[3] + g.box[4]) * 1.5 + (g.w ? 3 : 0);

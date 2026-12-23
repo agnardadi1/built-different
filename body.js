@@ -62,20 +62,22 @@ function setLook(l) {
 }
 /* the number, as a stencil on the chest: red = digits, green = outline */
 const NX = 220, NY = 782, NW = 280, NH = 142; let sten = { k: null };
-function number(no) {
-  if (sten.k === no) return sten.d; const c = document.createElement('canvas'); c.width = NW; c.height = NH; const x = c.getContext('2d', { willReadFrequently: true });
+function number(no, team) {
+  if (sten.k === no + team) return sten.d; const c = document.createElement('canvas'); c.width = NW; c.height = NH; const x = c.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#000'; x.fillRect(0, 0, NW, NH); x.translate(136, 124); x.transform(.94, .012, 0, 1, 0, 0); x.font = '850 128px Archivo, sans-serif'; if ('fontStretch' in x) x.fontStretch = 'condensed'; x.textAlign = 'center'; x.lineJoin = 'round';
-  x.lineWidth = 13; x.strokeStyle = '#0f0'; x.strokeText(no, 0, 0, 210); x.fillStyle = '#f00'; x.fillText(no, 0, 0, 210); sten = { k: no, d: x.getImageData(0, 0, NW, NH).data }; return sten.d;
+  const put = (s, y, size, max, line) => { x.font = `850 ${size}px Archivo, sans-serif`; x.lineWidth = line; x.strokeStyle = '#0f0'; x.strokeText(s, 0, y, max); x.fillStyle = '#f00'; x.fillText(s, 0, y, max); };
+  if (team) { put(team.toUpperCase(), -83, 33, 184, 0.01); put(no, 4, 100, 180, 11); } else put(no, 0, 128, 210, 13);
+  sten = { k: no + team, d: x.getImageData(0, 0, NW, NH).data }; return sten.d;
 }
-function paint(part, c, L, no, light) {
+function paint(part, c, L, no, light, team) {
   const skin = L.skin;
   const list = idx[part];
   if (!c) { const v = light ? 24 : 255; for (let j = 0; j < list.length; j++) { const i = list[j], o = i * 4, s = tone(li[i] * .8 + sp[i] * .4) / 255; px[o] = px[o + 1] = px[o + 2] = light ? v * s : v * (.35 + .65 * s); px[o + 3] = light ? 60 + 90 * (1 - s) : 105; } return; }
   const A = [], sk = lin(skin); for (const k in FIX) A[k] = lin(FIX[k]);
   A[1] = sk; A[2] = lin(c.a); A[6] = lin(L.hc === 'team' ? c.a : L.hc); A[3] = lin(c.b); A[8] = lin(L.eyes);
   A[17] = L.hc === 'team' || HAIRC.indexOf(L.hc) > 7 ? A[10] : lin(L.hc).map(v => v * .7); A[10] = A[17].map((v, i) => Math.min(v, sk[i] * .32)); A[9] = [sk[0] * .74 + .06, sk[1] * .5 + .02, sk[2] * .52 + .02];
-  const st = part === 4 && no != null ? number(String(no)) : null, white = A[4], dark = A[5];
-  const cl = c.a, bright = (A[2][0] * .3 + A[2][1] * .6 + A[2][2] * .1) > .42, digit = bright ? dark : white, lu = q => q[0] * .3 + q[1] * .6 + q[2] * .1, edge = Math.abs(lu(A[3]) - lu(digit)) < .12 ? A[2] : A[3];
+  const st = part === 4 && no != null ? number(String(no), team || '') : null, white = A[4], dark = A[5];
+  const cl = c.a, bright = (A[2][0] * .3 + A[2][1] * .6 + A[2][2] * .1) > .42, digit = bright ? dark : white, lu = q => q[0] * .3 + q[1] * .6 + q[2] * .1, edge = Math.abs(lu(A[3]) - lu(digit)) < .42 ? A[2] : A[3];
   for (let j = 0; j < list.length; j++) {
     const i = list[j], o = i * 4, m = mat[i], a = A[m] || white; let r = a[0], g = a[1], b = a[2];
     if (st && m === 2) { const x = i % W - NX, y = (i / W | 0) - NY; if (x >= 0 && y >= 0 && x < NW && y < NH) { const q = (y * NW + x) * 4, f = st[q] / 255, e = st[q + 1] / 255; r = r * (1 - f - e) + digit[0] * f + edge[0] * e; g = g * (1 - f - e) + digit[1] * f + edge[1] * e; b = b * (1 - f - e) + digit[2] * f + edge[2] * e; } }
@@ -89,9 +91,9 @@ function draw(cv, parts, o) {
   const look = o.look; setLook(look); const paintHead = [];
   for (const k of ['sh', 're', 'de', 'fi', 'ht', 'en', 'pl']) {
     const p = o.only ? (o.only === k ? parts[k] : 0) : parts[k] && o.skip !== k ? parts[k] : null, c = p ? p.c || teamCol(p.t, p.ty) : p;
-    const sig = p === 0 ? 'x' : c ? c.a + c.b + look.skin + (k === 'de' ? o.no : '') + (k === 'pl' ? look.hc + look.eyes : '') : 'g' + (o.light ? 1 : 0);
+    const sig = p === 0 ? 'x' : c ? c.a + c.b + look.skin + (k === 'de' ? o.no + (p.team || '') : '') + (k === 'pl' ? look.hc + look.eyes : '') : 'g' + (o.light ? 1 : 0);
     if (now[k] === sig && !(k === 'pl' && paintHead.length)) continue; now[k] = sig; paintHead.push(k); // hair can hang over the shoulders, so the head goes last
-    if (p === 0) { const l = idx[PART[k]]; for (let j = 0; j < l.length; j++) px[l[j] * 4 + 3] = 0; } else paint(PART[k], c, look, o.no, o.light);
+    if (p === 0) { const l = idx[PART[k]]; for (let j = 0; j < l.length; j++) px[l[j] * 4 + 3] = 0; } else paint(PART[k], c, look, o.no, o.light, p && p.team);
   }
   if (o.only === 'pl' || !o.only) {} else { for (const i of idx[1]) if (now.pl === 'x') px[i * 4 + 3] = px[i * 4 + 3] && B.mat[i] && !isHead(i) ? 255 : 0; }
   bx.putImageData(img, 0, 0);

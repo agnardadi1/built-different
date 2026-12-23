@@ -81,10 +81,15 @@ const htStr = i => `${Math.floor(i / 12)}'${i % 12}"`;
 const cm = i => Math.round(i * 2.54);
 
 /* ---------- the rest of the class: built with the same seven spins ---------- */
-const FIRST = 'Malik,Jordan,Tariq,Devon,Isaiah,Marcus,Elijah,Andre,Cole,Trey,Jaden,Micah,Quincy,Darnell,Xavier,Roman,Theo,Kofi,Luka,Mateo,Nikola,Emil,Oskar,Bilal,Amadou,Sekou,Ousmane,Hugo,Leo,Felix,Terrence,Caleb,Dorian,Rashad,Khalil,Omar,Zion,Kendrick,Silas,Jalen,Brice,Dante,Grant,Owen,Wesley,Tobias,Ivan,Milos,Kaito,Mamadou'.split(',');
-const LAST = 'Whitlock,Okafor,Bancroft,Delacroix,Pruitt,Vance,Mbaye,Holloway,Stanković,Rowe,Castellano,Abara,Kincaid,Lindqvist,Merritt,Okonkwo,Sinclair,Tate,Underhill,Varga,Wilder,Yates,Zeller,Ashby,Beaumont,Crowder,Diallo,Ellison,Fontaine,Gaines,Hargrove,Ibarra,Jennings,Keita,Lockhart,Marchetti,Nwosu,Osei,Pemberton,Quarles,Rutledge,Sorrell,Traoré,Upshaw,Valentine,Winslow,Drummer,Bell,Cross,Petrov'.split(',');
+const FIRST = 'Malik,Jordan,Tariq,Devon,Isaiah,Marcus,Elijah,Andre,Cole,Trey,Jaden,Micah,Quincy,Darnell,Xavier,Roman,Theo,Kofi,Luka,Mateo,Nikola,Emil,Oskar,Bilal,Amadou,Sekou,Ousmane,Hugo,Leo,Felix,Terrence,Caleb,Dorian,Rashad,Khalil,Omar,Zion,Kendrick,Silas,Jalen,Brice,Dante,Grant,Owen,Wesley,Tobias,Ivan,Milos,Kaito,Mamadou,Aron,Birkir,Cassius,Deshawn,Ezra,Finn,Gideon,Hakim,Idris,Jericho,Kian,Lamar,Maceo,Nico,Otis,Percy,Remy,Solomon,Tyrell,Ulysses,Vince,Winston,Zane,Booker,Cyrus,Duke,Ellis,Maverick,Rocco,Sterling'.split(',');
+const LAST = 'Whitlock,Okafor,Bancroft,Delacroix,Pruitt,Vance,Mbaye,Holloway,Stanković,Rowe,Castellano,Abara,Kincaid,Lindqvist,Merritt,Okonkwo,Sinclair,Tate,Underhill,Varga,Wilder,Yates,Zeller,Ashby,Beaumont,Crowder,Diallo,Ellison,Fontaine,Gaines,Hargrove,Ibarra,Jennings,Keita,Lockhart,Marchetti,Nwosu,Osei,Pemberton,Quarles,Rutledge,Sorrell,Traoré,Upshaw,Valentine,Winslow,Drummer,Bell,Cross,Petrov,Archer,Blackwood,Calloway,Dempsey,Everhart,Frost,Goldwyn,Hawthorne,Jónsson,Kingsley,Langston,Mercer,Northcutt,Overton,Prince,Ransom,Steele,Thorne,Voss,Wolfe,Knight,Baptiste,Sharp,Storm,Bright,Castle,Fields,Rivers,Banks,Stone'.split(',');
+let REAL = null; // never hand out the name of somebody in the database
+function madeUp(max) {
+  if (!REAL) { REAL = new Set(DB.people.map(p => p[0])); for (const t in DB.teams) DB.teams[t].r.forEach(x => REAL.add(x[0])); }
+  let n; do n = pick(FIRST) + ' ' + pick(LAST); while (REAL.has(n) || (max && n.length > max)); return n;
+}
 function rookie(used, budget) {
-  let n; do n = pick(FIRST) + ' ' + pick(LAST); while (used.has(n)); used.add(n);
+  let n; do n = madeUp(); while (used.has(n)); used.add(n);
   const savvy = Math.pow(rnd(), 2.6);                    // most of the class spins blind, a few know ball
   const left = PARTS.map(p => p.k), v = {}, from = {}; let money = BUDGET;
   const thrift = budget ? .3 + savvy * .5 + rnd() * .35 : 0;   // how much a price tag bothers him
@@ -510,6 +515,6 @@ function verdict(T, S, A, P) {
   const L = [[92, 'The greatest rookie season ever'], [80, 'A legend by April'], [66, 'Franchise player'], [52, 'A star is born'], [40, 'They found a starter'], [28, 'Solid rotation guy'], [17, 'End of the bench'], [0, 'Out of the league by June']];
   return { sc, t: L.find(x => (A.allNba ? Math.max(sc, 40) : sc) >= x[0])[1], add, champ, rounds, inPo };
 }
-const api = { BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
+const api = { madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);
