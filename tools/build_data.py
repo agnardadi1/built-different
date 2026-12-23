@@ -1,0 +1,135 @@
+"""Builds data.json for Spare Parts.
+usage: build_data.py <folder with the sumitrodatta bball-reference CSVs> <out.json>"""
+import csv, json, sys, collections, bisect
+src,out=sys.argv[1:3]
+rd=lambda n:csv.DictReader(open(f'{src}/{n}.csv',encoding='utf-8'))
+def f(x,d=0.0):
+    try:return float(x)
+    except:return d
+MULTI={'TOT','2TM','3TM','4TM','5TM'}
+FR={'SEA':'OKC','NJN':'BRK','CHH':'CHO','CHA':'CHO','VAN':'MEM','KCK':'SAC','SDC':'LAC','NOH':'NOP','NOK':'NOP','NOJ':'UTA','WSB':'WAS'}
+CUR=2027
+k3=lambda r:(int(r['season']),r['player_id'],r['team'])
+info={r['player_id']:r for r in rd('Player Career Info')}
+seasons=collections.defaultdict(set)
+tot={}
+for r in rd('Player Totals'):
+    seasons[r['player_id']].add(r['season'])
+    if r['lg']=='NBA' and int(r['season'])>=1980: tot[k3(r)]=r
+adv={k3(r):r for r in rd('Advanced') if r['lg']=='NBA' and int(r['season'])>=1980}
+names={(int(r['season']),r['abbreviation']):r['team'] for r in rd('Team Abbrev') if r['lg']=='NBA'}
+alld={}
+for r in rd('End of Season Teams'):
+    if 'def' in r['type'].lower(): alld[(int(r['season']),r['player_id'])]=1 if r['number_tm'].startswith('1') else .6
+# league-season means
+lg=collections.defaultdict(lambda:collections.Counter())
+for (y,p,t),r in tot.items():
+    if t in MULTI: continue
+    for c in('x3p','x3pa','x2p','x2pa','ft','fta','mp','fga','pts'): lg[y][c]+=f(r[c])
+rows={}
+for k,r in tot.items():
+    a=adv.get(k)
+    if not a: continue
+    y,pid,t=k; mp=f(r['mp']); g=f(r['g'])
+    if mp<60: continue
+    L=lg[y]; m36=36/mp
+    l3=L['x3p']/L['x3pa']; l2=L['x2p']/L['x2pa']; lf=L['ft']/L['fta']; l3a=L['x3pa']/L['mp']*36
+    p3=(f(r['x3p'])+l3*.9*60)/(f(r['x3pa'])+60)-l3
+    p2=(f(r['x2p'])+l2*80)/(f(r['x2pa'])+80)-l2
+    m3=f(r['x3p'])*m36
+    # threes made: judged against his own era, with some credit for raw volume
+    vol=.38*min(3,(m3/(l3a*l3+.25)))+.62*min(m3,5.5)/1.25
+    dws=f(a['dws'])/mp*2400
+    raw=dict(
+     sh=vol*.95+p3*15+max(0,f(a['usg_percent'])-18)*.04,
+     fi=f(r['x2p'])*m36*.42+p2*13+f(r['fta'])*m36*.2,
+     pl=f(a['ast_percent'])*.1+f(r['ast'])*m36*.16+min(4,f(r['ast'])/max(20,f(r['tov']) or 60))*.12,
+     re=f(a['trb_percent']),
+     de=f(a['dbpm'])*.5+f(a['stl_percent'])*.42+min(8,f(a['blk_percent']))*.3+dws*.42+2.4*alld.get((y,pid),0))
+    rows[k]=dict(raw=raw,mp=mp,g=g,r=r,a=a)
+sk=('sh','fi','pl','re','de')
+base={s:sorted(v['raw'][s] for k,v in rows.items() if v['mp']>=1000 and k[2] not in MULTI) for s in sk}
+med={s:base[s][len(base[s])//2] for s in sk}
+CURVE=[(0,38),(.1,48),(.3,57),(.5,64),(.7,71),(.85,79),(.94,86),(.98,91),(.995,95),(.9995,98),(1,99)]
+def rate(s,x,mp):
+    w=mp/(mp+220); x=x*w+med[s]*.93*(1-w)
+    q=bisect.bisect_left(base[s],x)/len(base[s])
+    for (a,b),(c,d) in zip(CURVE,CURVE[1:]):
+        if q<=c: return round(b+(d-b)*(q-a)/(c-a))
+    return 99
+def bpm(v):
+    a=v['a'];mp=v['mp'];sh=250;adj=lambda x,b:(x*mp+b*sh)/(mp+sh)
+    return adj(f(a['obpm']),-2.5),adj(f(a['dbpm']),-1.0),(f(a['per'],12)*mp+12*sh)/(mp+sh)
+def ovr(o,d,per,mpg): return round(max(45,min(99,70+2.4*(.65*(o+d)+.35*(per-15)*.45+.15*(mpg-24)))))
+def posn(r):
+    p=[x for x in r['pos'].split('-') if x in('PG','SG','SF','PF','C')]; return p[0] if p else 'SF'
+def line(v):
+    r=v['r'];g=v['g'];return [round(f(r[c])/g,1) for c in('pts','trb','ast','stl','blk')]
+def pct(r,a,b): return round(100*f(r[a])/f(r[b])) if f(r[b])>=20 else -1
+players=[];pix={}
+def person(pid):
+    if pid not in pix:
+        i=info[pid]; pix[pid]=len(players); players.append([i['player'],int(f(i['ht_in_in'],78)),len(seasons[pid])])
+    return pix[pid]
+pools=collections.defaultdict(dict)
+for (y,pid,t),v in rows.items():
+    if t in MULTI or y>=CUR or v['mp']<900: continue
+    key=f"{FR.get(t,t)}|{y//10*10}"
+    o,d,per=bpm(v); ov=ovr(o,d,per,v['mp']/v['g'])
+    if pid not in pools[key] or ov>pools[key][pid][0]: pools[key][pid]=(ov,y,t,v)
+P={}
+for key,ps in pools.items():
+    top=sorted(ps.items(),key=lambda kv:-kv[1][0])[:18]
+    # keep specialists the overall ranking would drop
+    for s in sk:
+        for pid,x in sorted(ps.items(),key=lambda kv:-kv[1][3]['raw'][s])[:2]:
+            if all(pid!=q for q,_ in top): top.append((pid,x))
+    if len(top)<10: continue
+    L=[]
+    for pid,(ov,y,t,v) in top:
+        r=v['r']
+        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate(s,v['raw'][s],v['mp']) for s in sk])
+    last=max(top,key=lambda x:x[1][1])[1]
+    P[key]=dict(n=names[(last[1],last[2])],t=last[2],y=last[1],p=L)
+# today's rosters: this season blended with last season
+cur=collections.defaultdict(list)
+for (y,pid,t),v in rows.items():
+    if y==CUR and t not in MULTI: cur[pid].append((t,v))
+order={k:i for i,k in enumerate(tot)}
+teams=collections.defaultdict(list)
+def whole(y,pid):
+    c=[(k,v) for k,v in rows.items() if k[0]==y and k[1]==pid]
+    m=[v for k,v in c if k[2] in MULTI]; return m[0] if m else (c[0][1] if c else None)
+idx=collections.defaultdict(list)
+for k,v in rows.items():
+    if k[0]>=CUR-1: idx[(k[0],k[1])].append((k,v))
+def whole(y,pid):
+    c=idx.get((y,pid),[]); m=[v for k,v in c if k[2] in MULTI]; return m[0] if m else (c[0][1] if c else None)
+multi=[]
+for pid,L in cur.items():
+    if len(L)>1: multi.append((info[pid]['player'],[(t,v['g']) for t,v in L]))
+    t=L[0][0]
+    now=whole(CUR,pid);old=whole(CUR-1,pid)
+    parts=[(now,1.35)]+([(old,1.0)] if old else [])
+    W=sum(v['mp']*w for v,w in parts); mix=lambda fn:sum(fn(v)*v['mp']*w for v,w in parts)/W
+    fake=lambda c:mix(lambda v:f(v['a'][c]))
+    sh=250;adj=lambda x,b:(x*W+b*sh)/(W+sh)
+    o,d,per=adj(fake('obpm'),-2.5),adj(fake('dbpm'),-1.0),adj(fake('per'),12)
+    G=sum(v['g']*w for v,w in parts); mpg=.65*now['mp']/now['g']+.35*(old['mp']/old['g'] if old and old['g']>15 else now['mp']/now['g'])
+    s36=[round(mix(lambda v:f(v['r'][c])/v['mp']*36),1) for c in('pts','trb','ast','stl','blk')]
+    teams[t].append([info[pid]['player'],posn(now['r']),int(f(info[pid]['ht_in_in'],78)),ovr(o,d,per,mpg),round(o,2),round(d,2),round(mpg,1)]+s36+[round(fake('usg_percent'),1)])
+T={}
+for t,L in teams.items():
+    L.sort(key=lambda x:-x[6]); T[t]=dict(n=names[(CUR,t)],r=L[:14])
+json.dump(dict(built='2026-12-01',people=players,pools=P,teams=T),open(out,'w'),separators=(',',':'),ensure_ascii=False)
+print(len(P),'pools',len(players),'people',len(T),'teams');print(multi[:12])
+ix={s:i for i,s in enumerate(sk)}
+allr={}
+for p in P.values():
+    for q in p['p']:
+        for i,s in enumerate(sk):
+            allr.setdefault(s,{});n=players[q[0]][0];allr[s][n]=max(allr[s].get(n,0),q[11+i])
+for s in sk: print(s,sorted(allr[s].items(),key=lambda x:-x[1])[:34])
+for n in('Michael Jordan','Kobe Bryant','Larry Bird','Dirk Nowitzki',"Shaquille O'Neal",'Stephen Curry','Magic Johnson','Ben Wallace','Tim Duncan','Kawhi Leonard','Reggie Miller','Kevin Durant'):print(n,[allr[s].get(n) for s in sk])
+for t in T:
+    r=T[t]['r'];M=sum(x[6] for x in r[:11]);print(t,round(sum((x[4]+x[5])*x[6]/M*5 for x in r[:11]),1),[(x[0],x[3],x[6]) for x in r[:5]])
