@@ -1,4 +1,4 @@
-"""Builds data.json for Spare Parts.
+"""Builds data.json for Built Different.
 usage: build_data.py <folder with the sumitrodatta bball-reference CSVs> <out.json>"""
 import csv, json, sys, collections, bisect
 src,out=sys.argv[1:3]

@@ -1,4 +1,4 @@
-/* Spare Parts engine: no DOM in here, so it can be tested in Node. */
+/* Built Different engine: no DOM in here, so it can be tested in Node. */
 (function (root) {
 'use strict';
 const SK = ['sh', 'fi', 'pl', 're', 'de'];

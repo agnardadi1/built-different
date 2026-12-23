@@ -1,4 +1,4 @@
-# Spare Parts
+# Built Different
 
 A phone game about building a basketball rookie out of real NBA players. Spin a team and an era seven times, take one part from a player each time, get drafted, and play one season.
 

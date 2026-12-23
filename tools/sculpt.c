@@ -1,4 +1,4 @@
-/* Sculpts and lights the Spare Parts player as a signed-distance model.
+/* Sculpts and lights the Built Different player as a signed-distance model.
    gcc -O3 -march=native -ffast-math -fopenmp sculpt.c -o sculpt -lm ; ./sculpt W out_prefix
    Writes two raw RGB images: <p>_id (part, material, detail) and <p>_li (light, shine, warm). */
 #include <stdio.h>

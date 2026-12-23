@@ -1,6 +1,6 @@
-/* Spare Parts screens. The rules live in engine.js, this file only shows them. */
+/* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '0.4.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '0.5', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,7 +65,7 @@ function home() {
   const best = past.length ? Math.max(...past.map(x => x.sc)) : 0;
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
   <div class="ver">v${VERSION}</div>
-  <div class="top"><h1 class="wide">Spare<br>Parts</h1><p>Build a rookie out of real NBA players. Nobody has ever won MVP and a ring in the same rookie season.</p></div>
+  <div class="top"><h1 class="wide">Built<br>Different</h1><p>Build a rookie out of real NBA players. Nobody has ever won MVP and a ring in the same rookie season.</p></div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${saved && saved.phase ? `<button class="btn" data-a="resume">Continue with ${esc(saved.n)}</button><button class="btn light" data-a="fresh">Build a new player</button>` : `<button class="btn" data-a="fresh">Build a player</button>`}
   ${past.length ? `<button class="btn sec" data-a="past">Past builds, best ${best}</button>` : ''}</div>`, 'home');
