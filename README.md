@@ -4,6 +4,8 @@ A phone game about building a basketball rookie out of real NBA players. Spin a 
 
 No build step. It is plain HTML, CSS and JavaScript, so Vercel can serve the folder as it is.
 
+There are two modes: classic, and a $100 budget where every part has a price.
+
 ## Files
 
 - `index.html`, `style.css`: the page and its look
@@ -16,7 +18,7 @@ No build step. It is plain HTML, CSS and JavaScript, so Vercel can serve the fol
 
 ## Tools
 
-- `node tools/balance.js 500` plays 1,500 seasons and prints how balanced the game is
+- `node tools/balance.js 500` plays 500 seasons for each kind of builder, in both modes, and prints how balanced the game is
 - `tools/build_data.py <csv folder> data.json` rebuilds the data from the [sumitrodatta Basketball-Reference datasets](https://github.com/sumitrodatta/bball-reference-datasets)
 - `tools/sculpt.c` is the 3D player model, and `tools/export_looks.py` renders every hairstyle, beard and accessory into `art/`
 

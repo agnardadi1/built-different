@@ -27,6 +27,21 @@ function card(row) {
 function pool(key) { const p = DB.pools[key]; return { key, team: p.n, abbr: p.t, y: p.y, dec: +key.split('|')[1], players: p.p.map(card) }; }
 function spin(avoid) { let k; do k = pick(KEYS); while (avoid && avoid.includes(k)); return k; }
 
+/* ---------- budget mode ---------- */
+const BUDGET = 100, RESPIN = 3;
+const PRICES = [[54, 1], [60, 2.4], [65, 4], [72, 7], [80, 12], [85, 17], [90, 24], [95, 32], [99, 40]];
+// height and endurance cost the same for everyone, so the price never gives them away
+const price = (k, v) => k === 'ht' || k === 'en' ? 5 : Math.round(curve(v, PRICES));
+let FLOOR = null; // the most the cheapest part of each kind can cost, whatever you spin
+function floors() {
+  if (FLOOR) return FLOOR; FLOOR = { ht: 5, en: 5 };
+  SK.forEach((k, i) => { FLOOR[k] = Math.max(...KEYS.map(q => Math.min(...DB.pools[q].p.map(r => price(k, r[11 + i]))))); });
+  return FLOOR;
+}
+const reserve = open => sum(open, k => floors()[k]);
+// what you may spend on part k now and still be sure to fill every other slot
+const maxSpend = (money, open, k) => money - reserve(open.filter(x => x !== k));
+
 /* ---------- turning seven parts into a player ---------- */
 const posOf = ht => ht <= 75 ? 'PG' : ht <= 77 ? 'SG' : ht <= 80 ? 'SF' : ht <= 82 ? 'PF' : 'C';
 function build(v) {
@@ -68,10 +83,11 @@ const cm = i => Math.round(i * 2.54);
 /* ---------- the rest of the class: built with the same seven spins ---------- */
 const FIRST = 'Malik,Jordan,Tariq,Devon,Isaiah,Marcus,Elijah,Andre,Cole,Trey,Jaden,Micah,Quincy,Darnell,Xavier,Roman,Theo,Kofi,Luka,Mateo,Nikola,Emil,Oskar,Bilal,Amadou,Sekou,Ousmane,Hugo,Leo,Felix,Terrence,Caleb,Dorian,Rashad,Khalil,Omar,Zion,Kendrick,Silas,Jalen,Brice,Dante,Grant,Owen,Wesley,Tobias,Ivan,Milos,Kaito,Mamadou'.split(',');
 const LAST = 'Whitlock,Okafor,Bancroft,Delacroix,Pruitt,Vance,Mbaye,Holloway,Stanković,Rowe,Castellano,Abara,Kincaid,Lindqvist,Merritt,Okonkwo,Sinclair,Tate,Underhill,Varga,Wilder,Yates,Zeller,Ashby,Beaumont,Crowder,Diallo,Ellison,Fontaine,Gaines,Hargrove,Ibarra,Jennings,Keita,Lockhart,Marchetti,Nwosu,Osei,Pemberton,Quarles,Rutledge,Sorrell,Traoré,Upshaw,Valentine,Winslow,Drummer,Bell,Cross,Petrov'.split(',');
-function rookie(used) {
+function rookie(used, budget) {
   let n; do n = pick(FIRST) + ' ' + pick(LAST); while (used.has(n)); used.add(n);
   const savvy = Math.pow(rnd(), 2.6);                    // most of the class spins blind, a few know ball
-  const left = PARTS.map(p => p.k), v = {}, from = {};
+  const left = PARTS.map(p => p.k), v = {}, from = {}; let money = BUDGET;
+  const thrift = budget ? .3 + savvy * .5 + rnd() * .35 : 0;   // how much a price tag bothers him
   while (left.length) {
     const ps = pool(spin()).players;
     let best = null;
@@ -79,8 +95,11 @@ function rookie(used) {
     for (let i = 0; i < looks; i++) {
       const c = pick(ps), k = pick(left);
       const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : c.v[k];
-      if (!best || val > best.val) best = { c, k, val };
+      const cost = budget ? price(k, c.v[k]) : 0; if (budget && cost > maxSpend(money, left, k)) continue;
+      const worth = val - cost * thrift; if (!best || worth > best.worth) best = { c, k, worth, cost };
     }
+    if (!best) { const k = left[0], c = ps.slice().sort((a, b) => price(k, a.v[k]) - price(k, b.v[k]))[0]; best = { c, k, cost: price(k, c.v[k]) }; }
+    money -= best.cost;
     v[best.k] = best.c.v[best.k]; from[best.k] = best.c.n; left.splice(left.indexOf(best.k), 1);
   }
   const b = build(v);
@@ -139,9 +158,9 @@ function rotate(tm) {
 const ranked = T => Object.values(T).sort((a, b) => b.net - a.net);
 
 /* ---------- draft night ---------- */
-function draftClass(me) {
+function draftClass(me, budget) {
   const used = new Set([me.n]);
-  const c = Array.from({ length: 60 }, () => rookie(used));
+  const c = Array.from({ length: 60 }, () => rookie(used, budget));
   c.push({ n: me.n, v: me.v, b: me.b, pos: me.b.pos, me: true });
   c.forEach(x => { x.look = x.b.ovr + gauss() * 1.6; });    // what scouts think they see
   return c;
@@ -491,6 +510,6 @@ function verdict(T, S, A, P) {
   const L = [[92, 'The greatest rookie season ever'], [80, 'A legend by April'], [66, 'Franchise player'], [52, 'A star is born'], [40, 'They found a starter'], [28, 'Solid rotation guy'], [17, 'End of the bench'], [0, 'Out of the league by June']];
   return { sc, t: L.find(x => (A.allNba ? Math.max(sc, 40) : sc) >= x[0])[1], add, champ, rounds, inPo };
 }
-const api = { SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
+const api = { BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);
