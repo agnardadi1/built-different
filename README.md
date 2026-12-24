@@ -15,6 +15,7 @@ There are two modes: classic, and a $100 budget where every part has a price.
 - `arcs.js`: everybody else who calls (coach, GM, Mom, press and more), longer conversations, promises, texts. The people in it are made up
 - `calls-ui.js`: the phone screens
 - `recap.js`: the season recap and the share card
+- `settings.js`: what the player can change, and the sheet where he changes it
 - `extras.js`: daily build, challenge links, collection, goals and sharing
 - `sound.js`: plays the callers, the recap music and the crowd from `voice/`, and makes the small sounds itself
 - `ranks.json`: 10,000 simulated seasons, used for "you did better than"

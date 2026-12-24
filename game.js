@@ -1,11 +1,10 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '0.9', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '1.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));
+const wait = ms => new Promise(r => setTimeout(r, Prefs.calm ? Math.min(ms, 60) : ms));
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = null, run = 0, shown = 0; // run changes with every screen, so old timers stop themselves
 const save = () => store.set(KEY, S);
@@ -47,11 +46,11 @@ const rndPart = () => ({ t: E.pick(ANY), ty: E.pick([1986, 1996, 2006, 2026]) })
 /* ---------- screen helpers ---------- */
 function show(html, cls = '', style = '') { run++; shown = performance.now(); app.innerHTML = `<div class="scr in ${cls}" style="${style}">${html}</div>`; mount(); return run; }
 function countUp(el, to, ms = 900, fmt = Math.round) {
-  if (!el) return; if (calm) { el.textContent = fmt(to); return; }
+  if (!el) return; if (Prefs.calm) { el.textContent = fmt(to); return; }
   const t0 = performance.now(); const st = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st);
 }
 function confetti(cols) {
-  if (calm) return; const cv = document.createElement('canvas'); cv.className = 'conf'; $('.scr').append(cv); const W = cv.width = app.clientWidth, H = cv.height = app.clientHeight, x = cv.getContext('2d');
+  if (Prefs.calm) return; const cv = document.createElement('canvas'); cv.className = 'conf'; $('.scr').append(cv); const W = cv.width = app.clientWidth, H = cv.height = app.clientHeight, x = cv.getContext('2d');
   const P = Array.from({ length: 110 }, () => ({ x: W / 2 + (E.rnd() - .5) * W * .5, y: H * .42, vx: (E.rnd() - .5) * 11, vy: -7 - E.rnd() * 11, r: E.rnd() * 6, s: 5 + E.rnd() * 7, c: E.pick(cols) })); const t0 = performance.now();
   (function go(t) { if (!cv.isConnected) return; x.clearRect(0, 0, W, H); P.forEach(p => { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .12; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2 * Math.abs(Math.cos(p.r * 2)) + 1); x.restore(); }); if (t - t0 < 3600) requestAnimationFrame(go); else cv.remove(); })(t0);
 }
@@ -65,12 +64,12 @@ function home() {
   slots = []; const homeLook = lookOf();
   const dare = X.dare(), td = X.today(), saved = store.get(KEY), p = {}; E.PARTS.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
-  <div class="ver">v${VERSION}</div>${soundBtn()}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <div class="ver">v${VERSION}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
   <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a rookie out of real NBA players. Nobody has ever won MVP and a ring in the same rookie season.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button>` : ''}<div class="modes"><button class="btn ${dare || saved && saved.phase ? 'light' : ''}" data-a="fresh">${saved && saved.phase ? 'New player' : 'Build a player'}</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div>
   <div class="modes"><button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook;
-  if (!calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
+  if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
 const soundBtn = () => `<button class="snd" data-a="sound" aria-label="Sound" aria-pressed="${Snd.on}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w1" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="w0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>`;
@@ -94,7 +93,7 @@ acts.fresh = mode => {
 };
 const paintMk = () => Body.draw($('#mf canvas'), kitParts(), { look: mk.look, no: mk.no || '0', zoom: 1.7 });
 acts.tab = k => {
-  mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); });
+  mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: Prefs.calm ? 'auto' : 'smooth' }); });
   $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map(c => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : key}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
   const pics = (names, key) => names.map((n, i) => `<button class="pic" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}"><canvas data-k="${key}" data-i="${i}"></canvas><span>${n}</span></button>`).join('');
   op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
@@ -106,7 +105,7 @@ acts.tab = k => {
   if (k === 'who') { $('#nm').oninput = e => { mk.n = e.target.value; mk.typed = true; }; $('#no').oninput = e => { e.target.value = mk.no = e.target.value.replace(/\D/g, ''); paintMk(); }; }
   paintMk(); shots();
 };
-acts.rename = (_, b) => { mk.n = E.madeUp(18); mk.typed = false; const i = $('#nm'); i.value = mk.n; if (!calm) { b.firstElementChild.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.2)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: 420, easing: 'ease-out' }); i.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); } };
+acts.rename = (_, b) => { mk.n = E.madeUp(18); mk.typed = false; const i = $('#nm'); i.value = mk.n; if (!Prefs.calm) { b.firstElementChild.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.2)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: 420, easing: 'ease-out' }); i.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); } };
 acts.own = () => { mk.n = mk.own; mk.typed = true; $('#nm').value = mk.n; };
 let shotRun = 0;
 async function shots() { // the little portraits, one per frame so nothing stutters
@@ -114,7 +113,7 @@ async function shots() { // the little portraits, one per frame so nothing stutt
 }
 acts.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); mk.look[k] = /^\d+$/.test(x) ? +x : x; app.querySelectorAll(`[data-a=set][data-v^="${k}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); paintMk(); bounce(); };
 acts.tog = (k, b) => { mk.look[k] = mk.look[k] ? 0 : 1; b.setAttribute('aria-pressed', !!mk.look[k]); paintMk(); bounce(); };
-const bounce = () => { if (!calm) $('#mf').animate([{ scale: '1 1' }, { scale: '1.025 .965' }, { scale: '.99 1.015' }, { scale: '1 1' }], { duration: 340, easing: 'ease-out' }); };
+const bounce = () => { if (!Prefs.calm) $('#mf').animate([{ scale: '1 1' }, { scale: '1.025 .965' }, { scale: '.99 1.015' }, { scale: '1 1' }], { duration: 340, easing: 'ease-out' }); };
 acts.shuffle = () => { mk.look = Body.random(); if (!mk.typed) mk.n = E.madeUp(18); acts.tab(mk.tab); bounce(); };
 const blank = o => ({ v: 1, mode: '', parts: {}, seen: [], re: 1, cur: null, money: o.mode ? E.BUDGET : undefined, ...o });
 acts.begin = () => {
@@ -138,7 +137,7 @@ screens.build = (fresh) => {
    ${p ? (fresh === 'ht' || fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">${fresh === 'ht' ? 'Sealed until the draft' : 'Sealed until the end'}</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond" id="tv">0</b></div>`) : `<div class="tname"><b class="wide" style="font-size:38px">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `Seven parts. $${E.BUDGET}.` : 'Seven spins. Seven parts.'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : ''}</div>`}
    ${fig(S.parts, { fresh, no: S.no, cls: fresh ? '' : 'idle' })}</div>
    ${plist(fresh)}<div class="foot">${done ? `<button class="btn" data-a="todraft">Enter the draft</button>` : `<button class="btn" data-a="spin">${filled() ? 'Spin again' : 'Spin'}</button>`}</div>`, 'build', st);
-  if (p && bud()) { const c = $('#cash'), from = S.money + p.cost; c.textContent = from; wait(350).then(() => { if (run !== me) return; if (calm) c.textContent = S.money; else { const t0 = performance.now(); (function f(t) { if (!c.isConnected) return; const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(from + (S.money - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); } }); }
+  if (p && bud()) { const c = $('#cash'), from = S.money + p.cost; c.textContent = from; wait(350).then(() => { if (run !== me) return; if (Prefs.calm) c.textContent = S.money; else { const t0 = performance.now(); (function f(t) { if (!c.isConnected) return; const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(from + (S.money - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); } }); }
   if (p) Snd.play('pick'); if (p && $('#tv')) wait(450).then(() => { if (run !== me) return; countUp($('#tv'), p.val, 800); if (p.val >= 90) wait(700).then(() => { if (run !== me) return; Snd.play('good'); confetti(['#ffffff', '#ffc72c', '#141414']); }); });
 };
 acts.spin = async () => {
@@ -147,9 +146,9 @@ acts.spin = async () => {
   const me = show(`<div class="field">${pips()}<div class="reel"><div>${names.map(p => { const c = col(p.abbr, p.y); return `<p class="cond" style="--a:${c.a};--b:${c.b}"><i></i>${esc(nick(p.team))} ’${String(p.dec).slice(2)}s</p>`; }).join('')}</div></div>${fig(S.parts, { no: S.no, cls: 'idle' })}</div>${plist()}<div class="foot"><button class="btn" disabled>Spinning</button></div>`, 'build', '--fa:#141414;--fc:#fff');
   app.firstElementChild.classList.remove('in');
   const r = $('.reel'), h = r.clientHeight, end = -(64 * (n - 3) + 32 - h / 2);
-  if (!calm) { let was = 0; const el = r.firstElementChild; (function tick() { if (run !== me || !el.isConnected) return; const at = Math.floor(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 / 64); if (at !== was) { was = at; Snd.play('tick'); } requestAnimationFrame(tick); })(); }
-  if (!calm) await r.firstElementChild.animate([{ transform: `translateY(${h / 2 - 32}px)` }, { transform: `translateY(${end - 9}px)`, offset: .9 }, { transform: `translateY(${end}px)` }], { duration: 2300, easing: 'cubic-bezier(.22,.5,.12,1)', fill: 'forwards' }).finished;
-  Snd.play('swish'); if (navigator.vibrate) try { navigator.vibrate(18); } catch (e) {}
+  if (!Prefs.calm) { let was = 0; const el = r.firstElementChild; (function tick() { if (run !== me || !el.isConnected) return; const at = Math.floor(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 / 64); if (at !== was) { was = at; Snd.play('tick'); } requestAnimationFrame(tick); })(); }
+  if (!Prefs.calm) await r.firstElementChild.animate([{ transform: `translateY(${h / 2 - 32}px)` }, { transform: `translateY(${end - 9}px)`, offset: .9 }, { transform: `translateY(${end}px)` }], { duration: 2300, easing: 'cubic-bezier(.22,.5,.12,1)', fill: 'forwards' }).finished;
+  Snd.play('swish'); Prefs.buzz(18);
   await wait(180); if (run === me) choose();
 };
 function choose(quiet) {
@@ -158,7 +157,7 @@ function choose(quiet) {
   <div class="lh"><span>Pick a player</span><button class="chip" data-a="respin" ${canSpin() ? '' : 'disabled'}>${bud() ? `Re-spin, $${E.RESPIN}` : S.re ? 'Re-spin, 1 left' : 'Re-spin used'}</button></div>
   <div class="scroll">${p.players.map((c, i) => `<button class="row" data-a="open" data-v="${i}" style="animation-delay:${Math.min(i, 9) * 35 + 150}ms"><b>${esc(c.n)}</b><em>${c.pos} · ${yr(c.y)}</em><span class="st">${['pts', 'reb', 'ast', 'stl', 'blk'].map((l, j) => `<span><b>${f1(c.s[j])}</b> ${l}</span>`).join('')}</span></button>`).join('')}<div style="height:env(safe-area-inset-bottom)"></div></div>`, 'build', quiet ? fld(p.abbr, p.y) : fld(p.abbr, p.y));
   const scr = app.firstElementChild; scr.classList.remove('in');
-  if (!quiet && !calm) $('.field').style.background = '#141414';
+  if (!quiet && !Prefs.calm) $('.field').style.background = '#141414';
 }
 acts.respin = () => { if (!canSpin()) return; if (bud()) S.money -= E.RESPIN; else S.re = 0; S.cur = null; acts.spin(); };
 let sel = null;
@@ -177,7 +176,7 @@ acts.part = (k, b) => { sel.k = k; app.querySelectorAll('.part').forEach(x => x.
 acts.take = async () => {
   if (!sel || !sel.k || S.parts[sel.k]) return; const { c, k, p } = sel; if (!canBuy(c, k)) return; sel = null;
   S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: c.v[k] }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
-  if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+  Prefs.buzz(12);
   acts.close(); await wait(230); screens.build(k);
 };
 
@@ -261,12 +260,12 @@ screens.season = async () => {
   <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Colour is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
   <div class="foot"><button class="btn" data-a="fast">${se.day ? 'Skip ahead' : 'Skip to the next call'}</button></div>`, 'season', fld(t.t));
   const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
-  paint(se.log[se.log.length - 1]); fast = false; await wait(se.day ? 500 : 900);
+  paint(se.log[se.log.length - 1]); fast = Prefs.get('season') === 'fast'; await wait(se.day ? 500 : 900);
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
     const g = E.simDay(S.T, se), msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
-    paint(g); if (msg) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
+    paint(g); if (msg && Prefs.get('texts')) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? 520 : 150); else if (se.day % 3 === 0) await wait(28);
   }
   save(); await wait(500); if (run !== me) return;
@@ -284,8 +283,8 @@ function allStar() {
 
 const ringing = () => UIphone.ringing();
 
-const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, calm, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => meB(), sound: soundBtn, quick: () => { shown = 0; }, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI);
+const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => meB(), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
+const X = UI.X = extras(UI), St = settings(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI);
 
 /* ---------- end of season and playoffs ---------- */
 function seasonEnd() {

@@ -36,8 +36,8 @@ const fx = {
   tick() { tone(1500, 0, .025, .05, 'square', 900); },
   shutter() { noise(0, .05, .2, 3200, 1); noise(.09, .06, .16, 2200, 1); }
 };
-const play = (k, a) => { if (ready()) fx[k](a); };
-function ring() { stopRing(); const go = () => { if (ready()) for (const r of [0, .42]) [[659, 0], [784, .1], [988, .2], [784, .3]].forEach(([f, t]) => tone(f, r * 1.6 + t, .22, .11, 'triangle')); }; go(); ringer = setInterval(go, 2300); }
+const play = (k, a) => { if (ready() && Prefs.get('fx')) fx[k](a); };
+function ring() { stopRing(); const go = () => { if (ready() && Prefs.get('fx')) for (const r of [0, .42]) [[659, 0], [784, .1], [988, .2], [784, .3]].forEach(([f, t]) => tone(f, r * 1.6 + t, .22, .11, 'triangle')); }; go(); ringer = setInterval(go, 2300); }
 function stopRing() { clearInterval(ringer); ringer = null; }
 const key = (who, s) => { let h = 5381, g = 52711; for (const ch of who + '|' + s) { h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; g = (g * 31 + ch.charCodeAt(0)) >>> 0; } return h.toString(36) + g.toString(36).slice(0, 4); };
 /* recordings: whole files are fetched once, then lines are cut out of them */
@@ -47,9 +47,9 @@ const decode = b => new Promise((y, n) => ac.decodeAudioData(b, y, n));
 const load = n => { if (!wake()) return Promise.resolve(null); return bufs[n] = bufs[n] || file(n).then(b => decode(b.slice(0))).then(b => bufs[n].ready = b).catch(() => { delete bufs[n]; return null; }); };
 function sample(n, vol) { const b = bufs[n] && bufs[n].ready; if (!b) { load(n); return false; } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(out); s.start(); return true; }
 const at = (who, s) => idx && idx.lines[key(who, s.trim())];
-function clip(who, s) { const p = at(who, s); if (!p || !on || !wake()) return null; return file(idx.packs[p[0]]).then(b => decode(b.slice(p[1], p[1] + p[2]))).catch(() => null); }
+function clip(who, s) { const p = at(who, s); if (!p || !on || !Prefs.get('voice') || !wake()) return null; return file(idx.packs[p[0]]).then(b => decode(b.slice(p[1], p[1] + p[2]))).catch(() => null); }
 /* the phone is ringing: fetch what this person is about to say */
-function soon(who, lines) { for (const l of lines) { const p = at(who, l.split('|')[0]); if (p && on) file(idx.packs[p[0]]).catch(() => {}); } }
+function soon(who, lines) { for (const l of lines) { const p = at(who, l.split('|')[0]); if (p && on && Prefs.get('voice')) file(idx.packs[p[0]]).catch(() => {}); } }
 let voice = null, line = null; // the caller's voice right now, and the phone line it goes through
 const hush = () => { if (voice) try { voice.stop(); } catch (e) {} voice = null; };
 function phoneLine() { if (line) return line; const a = ac.createBiquadFilter(), b = ac.createBiquadFilter(); a.type = 'highpass'; a.frequency.value = 190; b.type = 'lowpass'; b.frequency.value = 7000; a.connect(b); b.connect(out); return line = a; }
@@ -59,11 +59,11 @@ function talk(el, text, who, pitch, mouth, live) {
   hush(); let skip = false, src = null, over; const done = new Promise(r => over = r);
   (async () => {
     const pre = clip(who, text), buf = pre ? await Promise.race([pre, new Promise(r => setTimeout(() => r(null), 2500))]) : null; const total = words.reduce((a, w) => a + w.length + 2.4 + (/[.,!?]$/.test(w) ? 5 : 0), 0);
-    const step = buf ? buf.duration * 960 / total : 30; if (buf && live() && skip !== true) { src = voice = ac.createBufferSource(); src.buffer = buf; src.connect(phoneLine()); src.start(); }
+    const step = buf ? buf.duration * 960 / total : { normal: 30, fast: 13, now: 0 }[Prefs.get('text')]; if (!buf && !step && !skip) { skip = 'read'; sp.forEach(x => x.classList.add('on')); } if (buf && live() && skip !== true) { src = voice = ac.createBufferSource(); src.buffer = buf; src.connect(phoneLine()); src.start(); }
     for (let i = 0; i < words.length; i++) {
       if (!live()) { if (src) try { src.stop(); } catch (e) {} return over(); } sp[i].classList.add('on');
       if (skip) continue; const beats = Math.max(1, Math.round(words[i].length / 3)), len = (words[i].length + 2.4) * step;
-      for (let b = 0; b < beats && !skip && live(); b++) { mouth(true); if (!idx && !src && ready()) tone(205 * pitch * (.92 + Math.random() * .2) * (/[?]$/.test(words[i]) ? 1.25 : 1), 0, .06, .075, 'triangle', 190 * pitch); await new Promise(r => setTimeout(r, len / beats * .55)); mouth(false); await new Promise(r => setTimeout(r, len / beats * .45)); }
+      for (let b = 0; b < beats && !skip && live(); b++) { mouth(true); if (!idx && !src && ready() && Prefs.get('voice')) tone(205 * pitch * (.92 + Math.random() * .2) * (/[?]$/.test(words[i]) ? 1.25 : 1), 0, .06, .075, 'triangle', 190 * pitch); await new Promise(r => setTimeout(r, len / beats * .55)); mouth(false); await new Promise(r => setTimeout(r, len / beats * .45)); }
       if (!skip && /[.,!?]$/.test(words[i])) await new Promise(r => setTimeout(r, 5 * step));
     }
     mouth(false); over();
@@ -73,12 +73,12 @@ function talk(el, text, who, pitch, mouth, live) {
 /* the recap music. If the recording is not there, a beat made in code: 92 bpm, four chords, drums that arrive after two bars */
 let song = null, want = false;
 function music(go) {
-  want = go; if (!go && song) { const s = song; song = null; s.bus.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => { try { s.src.stop(); } catch (e) {} }, 1500); }
+  if (go && !Prefs.get('music')) go = false; want = go; if (!go && song) { const s = song; song = null; s.bus.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => { try { s.src.stop(); } catch (e) {} }, 1500); }
   if (go && !song && !beat && wake()) { load('music').then(b => { if (!want || song || beat) return; if (!b) return synth(true); const src = ac.createBufferSource(), bus = ac.createGain(); src.buffer = b; src.loop = true; src.loopStart = .5; src.loopEnd = 50.5; bus.gain.value = 0; bus.gain.setTargetAtTime(.32, ac.currentTime, .2); src.connect(bus); bus.connect(out); src.start(0, .5); song = { src, bus }; }); }
   if (!go) synth(false);
 }
 function synth(go) {
-  if (!go) { if (beat) { clearInterval(beat.id); const b = beat.bus; b.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => b.disconnect(), 1500); beat = null; } return; }
+  if (!go) { if (beat && ac) { clearInterval(beat.id); const b = beat.bus; b.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => b.disconnect(), 1500); beat = null; } return; }
   if (beat || !wake()) return; const bus = ac.createGain(); bus.gain.value = .5; bus.connect(out); beat = { bus, n: 0, t: ac.currentTime + .1 }; const S = 60 / 92 / 4, CH = [[220, 261.6, 329.6], [174.6, 220, 261.6], [261.6, 329.6, 392], [196, 246.9, 293.7]], me = beat;
   const tick = () => { if (beat !== me) return; if (ac.state !== 'running') { me.t = ac.currentTime + .1; return; } while (me.t < ac.currentTime + .35) { const i = me.n % 16, bar = me.n >> 4, c = CH[bar % 4], at = Math.max(0, me.t - ac.currentTime);
     if (i === 0) c.forEach(f => tone(f, at, 1.7, .045, 'triangle', 0, bus)); if (i === 0 || i === 7 || i === 10) tone(c[0] / 2, at, .28, .2, 'sine', 0, bus); if ([0, 3, 6, 10, 12].includes(i)) tone(c[(i + bar) % 3] * 2, at, .22, .05, 'triangle', 0, bus);

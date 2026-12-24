@@ -1,7 +1,7 @@
 /* Reasons to come back: the daily build, a friend's challenge, the collection, goals, and everything you can share. */
 window.extras = function (UI) {
 'use strict';
-const { $, app, esc, acts, show, store, calm, fig, f1, col } = UI;
+const { $, app, esc, acts, show, store, fig, f1, col } = UI;
 const DAILY = 'spareparts-daily', DARE = 'spareparts-dare', FOUND = 'spareparts-types', DONE = 'spareparts-goals', PAST = 'spareparts-past';
 const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const daySeed = d => { let h = 2166136261; for (const c of 'built' + d) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
