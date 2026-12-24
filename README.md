@@ -24,7 +24,7 @@ Three ways to play: a career, a single season, and a single season on a $100 bud
 - `settings.js`: what the player can change, and the sheet where he changes it
 - `extras.js`: daily build, challenge links, collection, goals and sharing
 - `sound.js`: plays the callers, the recap music and the crowd from `voice/`, and makes the small sounds itself
-- `ranks.json`: 10,000 simulated seasons, used for "you did better than"
+- `ranks.json`: 10,000 simulated seasons, used for how rare each player type is
 - `body.js`: paints the player in team colours, using the layers in `art/`
 - `teams.js`: team colours by era
 - `data.json`: players, ratings and current rosters (as of December 1, 2026)

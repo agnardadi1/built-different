@@ -91,7 +91,7 @@ for key,ps in pools.items():
         L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate(s,v['raw'][s],v['mp']) for s in sk])
     last=max(top,key=lambda x:x[1][1])[1]
     P[key]=dict(n=names[(last[1],last[2])],t=last[2],y=last[1],p=L)
-# today's rosters: this season blended with last season
+# today's rosters: the last four seasons, newest first. One injured year does not erase a star
 cur=collections.defaultdict(list)
 for (y,pid,t),v in rows.items():
     if y==CUR and t not in MULTI: cur[pid].append((t,v))
@@ -102,7 +102,7 @@ def whole(y,pid):
     m=[v for k,v in c if k[2] in MULTI]; return m[0] if m else (c[0][1] if c else None)
 idx=collections.defaultdict(list)
 for k,v in rows.items():
-    if k[0]>=CUR-1: idx[(k[0],k[1])].append((k,v))
+    if k[0]>=CUR-3: idx[(k[0],k[1])].append((k,v))
 def whole(y,pid):
     c=idx.get((y,pid),[]); m=[v for k,v in c if k[2] in MULTI]; return m[0] if m else (c[0][1] if c else None)
 multi=[]
@@ -110,7 +110,8 @@ for pid,L in cur.items():
     if len(L)>1: multi.append((info[pid]['player'],[(t,v['g']) for t,v in L]))
     t=L[0][0]
     now=whole(CUR,pid);old=whole(CUR-1,pid)
-    parts=[(now,1.35)]+([(old,1.0)] if old else [])
+    young=f(now['r'].get('age') or 27)<25 # the young ones change too fast for old seasons to say much
+    parts=[(now,1.5)]+[(v,w) for v,w in((old,1.0),(whole(CUR-2,pid),.25 if young else .6),(whole(CUR-3,pid),.05 if young else .35)) if v]
     W=sum(v['mp']*w for v,w in parts); mix=lambda fn:sum(fn(v)*v['mp']*w for v,w in parts)/W
     fake=lambda c:mix(lambda v:f(v['a'][c]))
     sh=250;adj=lambda x,b:(x*W+b*sh)/(W+sh)

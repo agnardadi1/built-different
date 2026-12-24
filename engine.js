@@ -520,7 +520,7 @@ function awards(T, S) {
   const F = field(T, S), wins = t => T[t].w;
   F.forEach(x => {
     const box = x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2;
-    x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42;
+    x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42; x.q = x.val; // before anybody votes
     if (x.me) x.val += root.M ? root.M.votes(S) * .6 : S.fans * .25;
     x.mvp = x.val + (wins(x.t) - 41) * .2; x.dp = x.d * 2.6 * x.m / 34 + x.s[3] * 1.2 + x.s[4] * 1.7 + (wins(x.t) - 41) * .05;
   });
@@ -529,12 +529,13 @@ function awards(T, S) {
   const mvp = by('mvp', el), dp = by('dp', el), roy = by('val', x => x.rk && x.gp >= 30);
   const nba = F.filter(el).sort((a, b) => (b.val - (b.rk ? 5 : 0)) - (a.val - (a.rk ? 5 : 0))).slice(0, 15); const sixth = by('val', x => x.gp >= 50 && x.m < 28.5 && x.m > 14 && (!x.me || x.st < S.gp / 2));
   const lead = ['Points', 'Rebounds', 'Assists', 'Steals', 'Blocks'].map((n, i) => { const L = F.filter(x => x.gp >= 58).sort((a, b) => b.s[i] - a.s[i]); const r = L.findIndex(x => x.me); return { n, rank: r < 0 ? null : r + 1, top: strip(L[0]), i }; });
+  const bd = by('q'), my = bd.findIndex(x => x.me), from = clamp(my - 3, 0, bd.length - 7);
   const at = (L) => { const i = L.findIndex(x => x.me); return i < 0 ? null : i + 1; };
   return {
     mvp: mvp.slice(0, 5).map(strip), mvpRank: at(mvp), dpoy: dp.slice(0, 5).map(strip), dpoyRank: at(dp), roy: roy.slice(0, 5).map(strip), royRank: at(roy),
     six: sixth.slice(0, 3).map(strip), sixRank: at(sixth),
     allNba: at(nba) ? Math.ceil(at(nba) / 5) : 0, allDef: at(dp.slice(0, 10)) ? Math.ceil(at(dp.slice(0, 10)) / 5) : 0, allRook: at(roy.slice(0, 10)) ? (at(nba) ? 1 : Math.ceil(at(roy.slice(0, 10)) / 5)) : 0,
-    lead, elig: S.gp20 >= 65
+    lead, elig: S.gp20 >= 65, board: { rank: my + 1, of: bd.length, from: from + 1, rows: bd.slice(from, from + 7).map(strip) }
   };
 }
 function allStar(T, S) { // checked at the break
