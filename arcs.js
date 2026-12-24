@@ -46,7 +46,7 @@ const A = [
 ['c-bench', 'coach', '01', c => c.m >= 16 && c.trust <= 0, 'You\'re not starting tomorrow', ['I\'m telling you myself so you don\'t read it somewhere.', 'It\'s not a punishment. It\'s a bit of a punishment.'], [
   o('I\'ll be ready when you call me', 'Take it well', 'That\'s the right answer. It\'ll be one game if you mean it.', 't2 m1'),
   q('Tell me why', 'You deserve a reason', .6, 'Fair question. Closeouts, and body language. Fix one and I\'ll forget the other.', 'd.4 t1', 'If you have to ask, make it two games.', 'm-2.5'),
-  q('Then trade me', 'You did not think this through', .15, 'Long silence. Then he laughed for a full minute. You start tomorrow.', 'm2 t1', 'I\'ll pass that on.', 'm-3 t-3 f-1')]],
+  q('Then trade me', 'You did not think this through', .15, 'Ha! All right. All right. You\'ve got some nerve. You start tomorrow.', 'm2 t1', 'I\'ll pass that on.', 'm-3 t-3 f-1')]],
 ['c-trustfall', 'coach', '12', c => c.trust >= 1.8 && c.m >= 20, 'I don\'t say this often', ['In fact I don\'t say it at all, so don\'t make it weird.', 'You\'re the one I\'d go to war with.'], [
   o('I learned it from you', 'Make it weird', 'Goodbye.', 't1 c.8 s3'),
   o('Then run the last play for me', 'Strike now', 'It\'s already drawn up. It has your name on it.', 's7 f2'),
@@ -101,9 +101,9 @@ const A = [
   o('Tonight\'s bad, man', 'You\'re tired', 'No worries. They made you a drawing. I\'ll put it in your locker.', 'c.2 s2')]],
 ['m-secret', 'mate', '12', any, 'Don\'t tell anyone', ['My shoulder\'s gone. Been gone for a month. If they find out they shut me down.', 'You\'re the only one I\'ve told.'], [
   n('You have to tell the trainers', 'You care about him', 'I know. I know I do. Will you come with me?', [
-    o('Yeah. Now', 'Shoes on', 'They fixed him in ten days. He tells people you saved his career.', 'c1.6 t1'),
-    o('You\'ve got this', 'He\'s a big boy', 'He went. It took him three days longer than it should have.', 'c.8')]),
-  q('Your secret\'s safe', 'Loyal', .45, 'He got through it. He\'d walk through a wall for you now.', 'c1.5', 'It went in the third quarter. The coach asked who knew.', 'c-.8 t-2'),
+    o('Yeah. Now', 'Shoes on', 'They fixed me in ten days. I\'m telling everyone you saved my career.', 'c1.6 t1'),
+    o('You\'ve got this', 'He\'s a big boy', 'I went. It took me three days longer than it should have.', 'c.8')]),
+  q('Your secret\'s safe', 'Loyal', .45, 'I got through it. I\'d walk through a wall for you now.', 'c1.5', 'It went in the third quarter. Coach asked who knew.', 'c-.8 t-2'),
   o('I can\'t carry this one', 'Honest', 'No. That\'s fair. I shouldn\'t have put it on you.', 't1 c-.3')]],
 ['m-party', 'mate', '01', any, 'We\'re going out', ['Everybody\'s here. Even the quiet one. Game\'s not until seven tomorrow.', 'You coming or are you being responsible again?'], [
   q('On my way', 'What could happen', .5, 'Best night of the year. You played on two hours\' sleep and loved everyone.', 'c1.6', 'There\'s a video. You\'re singing. Coach has seen it.', 'c1 t-2 s-2'),
@@ -114,16 +114,16 @@ const A = [
   o('Then let\'s not end it early', 'April is coming', 'Now you\'ve got me doing push-ups at eleven at night.', 'c.9 d.3'),
   o('Are you crying?', 'He is', 'No. Allergies. In the snow.', 'c1 f1')]],
 /* ---- mom ---- */
-['f-birthday', 'mom', '01', c => c.ppg >= 6, 'It\'s your mother', ['My birthday is coming up. I don\'t want anything. I never want anything.', 'But if you scored {goal} one night, I wouldn\'t be upset about it.'], [
+['f-birthday', 'mom', '01', c => c.ppg >= 6, 'It\'s your mother', ['My birthday is coming up. I don\'t want anything. I never want anything.', 'But if you had a really big game one night, I wouldn\'t be upset about it.|{goal} points would do it'], [
   o('Consider it done', 'You just promised your mother', 'I\'ve already told the whole street. So.', 's3', { p: 'momgoal' }),
-  o('How about flowers?', 'Safer', 'Flowers are nice. {goal} is also nice. I\'m just saying numbers.', 'f1', { p: 'momgoal' }),
+  o('How about flowers?', 'Safer', 'Flowers are nice. A big game is also nice. I\'m just saying.|{goal} points', 'f1', { p: 'momgoal' }),
   o('Mom, there are defenders', 'She needs to know', 'I raised three of you on one salary. Don\'t talk to me about defenders.', 's4')]],
 ['f-eat', 'mom', '012', any, 'Are you eating?', ['I saw you on the television. You look like a coat hanger.', 'What did you have today? And don\'t say cereal.'], [
-  q('Chicken and rice', 'Is that true?', .5, 'She believes you. Barely. A box of food arrived anyway.', 's3 c.2', 'She called Big Pat. Big Pat told her about the cereal.', 'f1 c.2'),
+  q('Chicken and rice', 'Is that true?', .5, 'I believe you. Barely. There\'s a box of food on the way.', 's3 c.2', 'I called Big Pat. Big Pat told me about the cereal.', 'f1 c.2'),
   o('Cereal', 'You can\'t lie to her', 'Thank you for being honest. I\'m on a plane. Buy onions.', 's5 d.2'),
-  o('Can you teach me that stew?', 'You miss it', 'She stayed on the phone the whole two hours. It was almost right.', 's4 c.4')]],
+  o('Can you teach me that stew?', 'You miss it', 'I\'ll stay on the phone. Two hours, low heat. Yours will be almost right.', 's4 c.4')]],
 ['f-dad', 'mom', '12', any, 'I found something', ['I was cleaning and I found your first ball. The little one. It\'s flat.', 'You used to sleep with it. Do you remember that?'], [
-  o('Send it to me', 'For the locker', 'It\'s on the top shelf. Nobody has asked, and everybody has noticed.', 's5 c.4'),
+  o('Send it to me', 'For the locker', 'Put it on the top shelf. Nobody will ask, and everybody will notice.', 's5 c.4'),
   o('Keep it safe for me', 'It belongs there', 'It\'s next to your picture. The one with no teeth.', 's3 f1'),
   o('I don\'t remember', 'You do', 'Yes you do.', 's4')]],
 ['f-proud', 'mom', '2', any, 'No reason', ['I\'m not calling about anything. Your aunt says I should tell you things more.', 'So. I\'m proud of you. That\'s it. How\'s the weather?'], [
@@ -133,14 +133,14 @@ const A = [
     o('Call me tomorrow too', 'Every day, if you like', 'She did. And the day after. You\'re playing lighter.', 's6'),
     o('Thanks, Mom', 'That\'s enough', 'Good. Eat something.', 's4')])]],
 /* ---- the reporter ---- */
-['r-playoffs', 'press', '1', c => c.seed >= 4 && c.seed <= 12, 'On the record', ['Quick one. I\'m writing about the race in the {conf}. You\'re {rec}.', 'Is this a playoff team?'], [
+['r-playoffs', 'press', '1', c => c.seed >= 4 && c.seed <= 12, 'On the record', ['Quick one. I\'m writing about the playoff race.|{rec} in the {conf}', 'Is this a playoff team?'], [
   o('Write it down. We\'re in', 'It will be a headline', 'It\'s the back page tomorrow. Your name, that sentence, nothing else.', 'f3 c.5', { p: 'playoffs' }),
   o('Ask me in April', 'He will', 'I will. I\'ve set a reminder and everything.', 'f1'),
   n('What do you think?', 'Turn it around', 'Me? Honestly? I think it depends on you. That\'s off the record.', [
     o('Put that on the record', 'Pressure is a privilege', 'It ran as the headline. No pressure.', 'f3 s4', { p: 'playoffs' }),
     o('Then I\'d better go practice', 'Good exit', 'Best quote I got all week, and you hung up.', 's4 t1')])]],
 ['r-coach', 'press', '01', c => c.trust < 1, 'Off the record', ['People tell me you and the coach don\'t talk much.', 'You can say anything. I won\'t use your name.'], [
-  q('Say what you really think', 'He said no names', .3, 'The story ran and nobody guessed. The coach started talking to you more. Funny.', 't2 m1', 'He didn\'t use your name. He wrote "a rookie on the team". There is one rookie on the team.', 't-3 f1'),
+  q('Say what you really think', 'He said no names', .3, 'The story ran and nobody guessed. The coach started talking to you more. Funny.', 't2 m1', 'I didn\'t use your name. I wrote "a rookie on the team". There is one rookie on the team.', 't-3 f1'),
   o('We talk every day', 'Is that so', 'Okay. If you say so. He says so too, for what it\'s worth.', 't1'),
   o('Talk to him about it, not me', 'Straight', 'I did. He said the same thing. You two are more alike than you think.', 't2')]],
 ['r-profile', 'press', '012', c => c.m >= 14, 'I\'m writing your profile', ['Three thousand words. I\'ve talked to your old coach, your neighbor and a dentist.', 'What should people know that they don\'t?'], [
@@ -150,13 +150,13 @@ const A = [
 ['r-wrong', 'press', '12', c => c.fans > 1, 'I owe you something', ['I wrote in October that you\'d be out of the league in two years.', 'I\'m not calling to apologize. Okay, I\'m calling to apologize.'], [
   o('I had it on my wall', 'It helped', 'I know. I heard. I\'m taking partial credit.', 's5 f1'),
   o('Write it again', 'You liked being angry', 'You\'re a strange person. Fine. You\'re terrible. How\'s that?', 's7'),
-  o('We\'re good', 'No grudges', 'He\'s been fair to you ever since. That\'s worth more than nice.', 'f3')]],
+  o('We\'re good', 'No grudges', 'I\'ll be fair to you from now on. That\'s worth more than nice.', 'f3')]],
 /* ---- shoes ---- */
-['b-bonus', 'brand', '01', c => c.m >= 18 && c.ppg >= 8, 'Chase here! Love the energy', ['So! The team loves you. The numbers team wants to love you.', 'Average {up} from now until we talk again, and there\'s two hundred grand in it.'], [
+['b-bonus', 'brand', '01', c => c.m >= 18 && c.ppg >= 8, 'Chase here! Love the energy', ['So! The team loves you. The numbers team wants to love you.', 'Hit my number from now until we talk again, and there\'s two hundred grand in it.|{up} points a game'], [
   o('Deal', 'Points equal money', 'Iconic. I\'m high-fiving my screen right now.', 's4 c-.3', { p: 'ppg' }),
   n('Make it three hundred', 'He has a budget', 'Ooh. Okay. I\'d have to call Oregon. I\'d have to call Oregon and cry.', [
-    q('Call Oregon', 'And cry', .5, 'I cried. They said yes. Average {up} and it\'s three hundred.', 's4 $60', 'I cried. They said two hundred, and also asked if I\'m okay.', 's4'),
-    o('Two hundred\'s fine', 'Let him live', 'You\'re a good person. Average {up}. Go be loud.', 's4 c.2')]),
+    q('Call Oregon', 'And cry', .5, 'I cried. They said yes. Hit the number and it\'s three hundred.|{up} points a game', 's4 $60', 'I cried. They said two hundred, and also asked if I\'m okay.', 's4'),
+    o('Two hundred\'s fine', 'Let him live', 'You\'re a good person. Hit the number. Go be loud.|{up} points a game', 's4 c.2')]),
   o('I don\'t play for bonuses', 'Good for you', 'That\'s so authentic. Can we use that? We\'re going to use that.', 'f4')]],
 ['b-ugly', 'brand', '012', any, 'The color story', ['Your shoe is here and I need you to be open-minded.', 'It\'s mustard. It\'s mustard and there\'s a zipper.'], [
   o('Wear them once', 'Get it over with', 'You scored a lot in mustard. They sold out. I\'m sorry and congratulations.', '$120 f4'),
@@ -174,17 +174,17 @@ const A = [
     o('You don\'t need a boat', 'He does not', 'Nobody needs a boat. That\'s the point of a boat.', 'c-.2')]),
   o('I can\'t do that one', 'Kindly', 'No problem. I\'ll ask the center.', '')]],
 ['p-shoes', 'pat', '012', any, 'Your left shoe', ['You go through a left shoe every four games. The right one\'s brand new.', 'You\'re landing wrong. I\'ve been doing this since before you were born.'], [
-  o('Show me', 'He knows things', 'He put a bit of tape on the floor. Land there. Your knee stopped talking.', 'fresh s3'),
-  o('Tell the trainers', 'Proper channels', 'He did. They\'d missed it. They bought him a chair.', 'fresh c.3'),
-  o('Just give me two left shoes', 'Solved', 'He did. Every four games. He sighs when he does it.', 'risk c.2')]],
+  o('Show me', 'He knows things', 'I put a bit of tape on the floor. Land there, and your knee will stop talking.', 'fresh s3'),
+  o('Tell the trainers', 'Proper channels', 'I told them. They\'d missed it. They bought me a chair.', 'fresh c.3'),
+  o('Just give me two left shoes', 'Solved', 'I\'ll do it. Every four games. I\'m going to sigh when I do it.', 'risk c.2')]],
 /* ---- the other rookie ---- */
 ['x-talk', 'rival', '0', c => c.rival && c.m >= 18, 'You know who this is', ['They\'ve got us both on the same list. I don\'t like sharing.', 'By the next time I call, I\'ll be averaging more than you.'], [
   o('No you won\'t', 'Game on', 'We\'ll see. I\'m saving this call.', 's5 f1', { p: 'rival' }),
   o('How did you get this number?', 'Fair question', 'Your mother gave it to me. She\'s lovely. Anyway, watch your back.', 's4 f2', { p: 'rival' }),
   o('Good luck, man', 'Kill him with kindness', '... Thanks. You too. No, wait.', 'c.3 f2')]],
 ['x-dinner', 'rival', '12', c => c.rival, 'Truce', ['I\'m in your city. I don\'t know anyone here and the hotel food is grey.', 'You hungry?'], [
-  o('I know a place', 'Take him', 'You closed the place. He told you how he guards you. You told him nothing.', 'd.4 s3'),
-  o('Eat alone, enemy', 'He\'ll laugh', 'He laughed. Then he had thirty against you. You had more.', 's6 f2'),
+  o('I know a place', 'Take him', 'We closed the place. I told you how I guard you, and you told me nothing.', 'd.4 s3'),
+  o('Eat alone, enemy', 'He\'ll laugh', 'Ha. I\'m still getting thirty on you.', 's6 f2'),
   o('Bring the whole team', 'Both teams', 'Twenty six people, one bill, nobody knows who paid.', 'c1.1 $-6')]]
 ];
 
@@ -199,21 +199,21 @@ const BACK = {
     n: [['You looked me in the eye and gave me your word.', 'I\'ve got the film here. You want to watch it with me, or should I just say it?'], [
       o('Say it', 'Take it', 'You guarded when you felt like it. I needed it when you didn\'t. Now we both know.', 't-1 d.4'),
       o('Give me the hardest guy tomorrow', 'Earn it back', 'I almost said no. All right. Tomorrow. Last time I ask.', 'd.7 m-1'),
-      q('My numbers are good', 'Argue', .25, 'He checked. You had a point. He hates that.', 't1', 'I didn\'t ask you for numbers.', 'm-3 t-2')]] },
+      q('My numbers are good', 'Argue', .25, 'I checked. You had a point. I hate that.', 't1', 'I didn\'t ask you for numbers.', 'm-3 t-2')]] },
   pass: { from: 'coach', ok: c => c.now.ast >= c.was.ast * 1.0, title: 'I\'ve been counting', what: 'You told your coach you would find the open man.',
-    y: [['{nowast} assists a night since we sat down with that film.', 'You know what the guys in the corner are doing? Smiling. It\'s unsettling.'], [
+    y: [['You\'re passing more since we sat down with that film.|{nowast} assists a night', 'You know what the guys in the corner are doing? Smiling. It\'s unsettling.'], [
       o('It\'s more fun this way', 'It is', 'It took me until I was forty to figure that out.', 'c1.2 t1'),
       o('So do I get the ball more?', 'Fair trade', 'You get the ball all the time now. You earned it by giving it up.', 'm2.5 s4')]],
-    n: [['{nowast} assists a night. It was {wasast} before we talked.', 'So it went down. After you promised me it would go up.'], [
+    n: [['I looked up your assists from before we talked, and after.|{wasast} a night then, {nowast} now', 'So it went down. After you promised me it would go up.'], [
       o('They\'re missing the shots', 'Blame the corner', 'Some of them, sure. Some of them never got one.', 'c-.6 t-1'),
       o('I\'ll fix it', 'Again', 'That\'s the second time you\'ve said it. I don\'t do a third.', 'a10 t-.5')]] },
   win: { from: 'gm', ok: c => c.now.w > c.now.l, title: 'You asked for time', what: 'You asked the GM to keep the group together.',
-    y: [['You asked me to wait. You\'re {noww} and {nowl} since.', 'I\'ve had two trades on my desk for weeks. I just threw them away.'], [
+    y: [['You asked me to wait. So I waited.|{noww}–{nowl} since', 'I\'ve had two trades on my desk for weeks. I just threw them away.'], [
       o('Tell the guys that', 'They should know', 'I did. It was very quiet, and then it was very loud.', 'c1.8'),
       o('Thanks for trusting me', 'He took a risk', 'Thank me in June.', 'c1 f1')]],
-    n: [['You asked me to wait. You\'re {noww} and {nowl} since.', 'I have to do something now. I wanted you to hear it from me.'], [
-      o('Do what you have to', 'You had your chance', 'He moved a veteran the next day. The team is younger, faster and a little sad.', 'c-1 s5'),
-      q('One more week', 'Please', .35, 'One week. You won three straight. He tore up the paper.', 'c1.5 t1', 'I gave you more than a week already.', 'c-1.2')]] },
+    n: [['You asked me to wait. So I waited.|{noww}–{nowl} since', 'I have to do something now. I wanted you to hear it from me.'], [
+      o('Do what you have to', 'You had your chance', 'I\'m moving a veteran tomorrow. We\'ll be younger, faster and a little sad.', 'c-1 s5'),
+      q('One more week', 'Please', .35, 'One week. Win some games and I tear up the paper.', 'c1.5 t1', 'I gave you more than a week already.', 'c-1.2')]] },
   feed: { from: 'mate', ok: c => c.now.ast >= c.was.ast * .98, title: 'It\'s midnight again', what: 'You told your teammate you would find him.',
     y: [['I just want you to know I was open tonight and the ball was already there.', 'It was like a magic trick. I almost forgot to shoot.'], [
       o('I heard you from the parking lot', 'He was loud', 'I\'ve lost my voice. Worth it.', 'c1.3 a4'),
@@ -229,26 +229,26 @@ const BACK = {
       o('Wear it with pride', 'A bet is a bet', 'You wore it all the way to the hotel. The pictures are framed.', 'c1.1 f2'),
       o('I left it on the bus', 'Did you?', 'You \'left it on the bus\'. Sure. Nobody believes you.', 'c-.6')]] },
   momgoal: { from: 'mom', ok: c => c.now.hi >= c.goal, title: 'It\'s your mother', what: 'You promised your mother {goal} points.',
-    y: [['{nowhi}! I said {goal} and you got {nowhi}!', 'I screamed so loud the neighbors came. Then they stayed for cake.'], [
+    y: [['You did it! I said a number and you got it!|{nowhi} points', 'I screamed so loud the neighbors came. Then they stayed for cake.'], [
       o('Happy birthday, Mom', 'From all of you', 'Best one yet. Better than the year you were born, and I got you that year.', 's6 c.3'),
       o('Save me some cake', 'Priorities', 'It\'s in the mail. With ice. I don\'t know how mail works.', 's5 c.5')]],
-    n: [['So my birthday came and went. Your best was {nowhi}.', 'It\'s fine. I told the street you were tired.'], [
+    n: [['So my birthday came and went.|Your best was {nowhi}', 'It\'s fine. I told the street you were tired.'], [
       o('Next one\'s yours', 'You mean it', 'I know it is. I\'m not worried. I was never worried.', 's6'),
-      o('I sent flowers', 'You did', 'They\'re beautiful. They\'re not {goal}, but they\'re beautiful.', 's3 $-1')]] },
+      o('I sent flowers', 'You did', 'They\'re beautiful. They\'re not points, but they\'re beautiful.', 's3 $-1')]] },
   playoffs: { from: 'press', ok: c => c.seed <= 8, title: 'My reminder went off', what: 'You told a reporter this was a playoff team.',
-    y: [['You told me to write it down. I wrote it down. You\'re {seedo} in the {conf}.', 'Everybody in my office laughed at me. Nobody\'s laughing now. Any comment?'], [
+    y: [['You told me to write it down. I wrote it down.|{seedo} in the {conf}', 'Everybody in my office laughed at me. Nobody\'s laughing now. Any comment?'], [
       o('Now write that we win a round', 'Again', 'You\'re unbelievable. It\'s going on the front.', 'f4 s4'),
       o('My teammates did it', 'Share it', 'They cut it out and hung it in the locker room.', 'c1.4 f2')]],
-    n: [['You told me to write it down. You\'re {seedo} in the {conf}.', 'I have to run something. I\'d rather run it with you than about you.'], [
+    n: [['So. You told me to write it down.|{seedo} in the {conf}', 'I have to run something. I\'d rather run it with you than about you.'], [
       o('I meant it, and I still do', 'It\'s not over', 'That\'s the quote. It\'s a good one. I hope you\'re right.', 'f2 c.7'),
       o('I was wrong. That\'s on me', 'Own it', 'People respected that more than the promise, I think.', 'f3'),
       o('No comment', 'Click', 'Okay. "The rookie declined to comment." It\'s not going to read well.', 'f-3')]] },
   ppg: { from: 'brand', ok: c => c.now.pts >= c.upn, title: 'Chase again! Numbers day', what: 'You took a bonus to average {up} points.',
-    y: [['{nowpts}! You averaged {nowpts}! I\'m standing on a chair!', 'The money\'s on its way. Where do you want it?'], [
+    y: [['You did it! You hit the number! I\'m standing on a chair!|{nowpts} points a game', 'The money\'s on its way. Where do you want it?'], [
       o('My account, please', 'Two hundred thousand', 'Sent. The numbers team loves you now. Officially.', '$200'),
       o('Put half in the park courts', 'Back home', 'I\'m crying again. Oregon is crying. It\'s a whole thing.', '$100 f6'),
       o('Buy the team shoes', 'Everybody eats', 'Fifteen pairs. Fifteen very happy grown men.', '$140 c1')]],
-    n: [['So. {nowpts}. We said {up}. The numbers team has gone very quiet.', 'No bonus. But I still love you. I\'m allowed to say that.'], [
+    n: [['So. The number. The numbers team has gone very quiet.|{nowpts} a game. The deal was {up}', 'No bonus. But I still love you. I\'m allowed to say that.'], [
       o('Next year', 'Shrug', 'Next year! I\'m writing it on my hand.', 's2'),
       o('I was busy winning', 'Is that true?', 'I\'ll tell them that. It\'s a better story than the number anyway.', 'c.6 f1')]] },
   pat: { from: 'pat', ok: () => root.__luck ? root.__luck() < .7 : Math.random() < .7, title: 'It\'s Pat', what: 'You lent Big Pat forty thousand dollars.',
@@ -259,10 +259,10 @@ const BACK = {
       o('Are you okay?', 'That\'s what matters', 'I\'m okay. You asked about me first. I won\'t forget that.', 'c1.7'),
       o('Pay me when you can', 'Fair', 'Fifty a week. I\'ve done the math. You\'ll be forty.', 'c.6 $5')]] },
   rival: { from: 'rival', ok: c => c.ppgn > c.rppgn, title: 'You know who this is', what: 'You bet a fellow rookie that you would outscore him.',
-    y: [['{ppg} to {rppg}. I can read.', 'Enjoy it. I\'m in the gym right now. I\'m calling you from the gym.'], [
+    y: [['Fine. I can read a stat sheet.|You {ppg}, him {rppg}', 'Enjoy it. I\'m in the gym right now. I\'m calling you from the gym.'], [
       o('I\'m asleep and still ahead', 'Rub it in', 'I hate how good that was.', 's5 f3'),
       o('You\'re really good, you know', 'He is', 'Shut up. Thanks. Shut up.', 'c.4 f2 s3')]],
-    n: [['{rppg} to {ppg}. I had it printed on a shirt.', 'I\'m sending you one. What size are you?'], [
+    n: [['I\'m ahead. I had it printed on a shirt.|Him {rppg}, you {ppg}', 'I\'m sending you one. What size are you?'], [
       o('Send it. I\'ll wear it at practice', 'Fuel', 'You wore it every day until it fell apart. So did the guys guarding you.', 's9'),
       o('We\'ve got more wins', 'Do you?', 'Didn\'t ask about wins. But okay. Fair. Okay.', 'c.8')]] }
 };
@@ -272,7 +272,7 @@ const PUSH = ['You sure? This could go either way.', 'That\'s a coin flip, you k
 
 /* if you let it ring: what they leave behind, and what it costs */
 const MISSED = {
-  agent: ['It\'s Dana. You didn\'t pick up, so I made the call for you: "{pick}." If you wanted something else, there\'s a green button on your phone.', ''],
+  agent: ['It\'s Dana. You didn\'t pick up, so I made the call for you. If you wanted something else, there\'s a green button on your phone.|Dana picked: {pick}', ''],
   coach: ['It\'s your coach. I don\'t leave messages.', 't-2'],
   gm: ['Hi, it\'s upstairs. It was going to be a good talk. Never mind, I\'ll decide on my own.', 'm-1'],
   mate: ['Bro. BRO. You\'re looking at the phone right now, aren\'t you.', 'c-.6'],

@@ -25,7 +25,9 @@ function card(row) {
   return { id: row[0], n, y: row[1], pos: row[2], s: row.slice(3, 8), p3: row[8], a3: row[9], p2: row[10], v: { sh: row[11], fi: row[12], pl: row[13], re: row[14], de: row[15], ht, en } };
 }
 function pool(key) { const p = DB.pools[key]; return { key, team: p.n, abbr: p.t, y: p.y, dec: +key.split('|')[1], players: p.p.map(card) }; }
-function spin(avoid) { let k; do k = pick(KEYS); while (avoid && avoid.includes(k)); return k; }
+const mix = (a, b) => { let h = (a ^ Math.imul(b + 1, 0x9E3779B1)) >>> 0; h = Math.imul(h ^ h >>> 16, 0x85ebca6b) >>> 0; h = Math.imul(h ^ h >>> 13, 0xc2b2ae35) >>> 0; return (h ^ h >>> 16) >>> 0; };
+// with a seed, the same seed always gives the same row of teams, whatever you pick on the way
+function spin(avoid, seed) { let k, i = 0; do k = seed === undefined ? pick(KEYS) : KEYS[mix(seed + i++ * 7919, avoid.length) % KEYS.length]; while (avoid && avoid.includes(k)); return k; }
 
 /* ---------- budget mode ---------- */
 const BUDGET = 100, RESPIN = 3;
@@ -277,12 +279,12 @@ function storyCall(T, S, slot) {
   if (slot === 0) {
     if (p.m < 27) return {
       id: 'minutes', from: 'agent', title: 'About your minutes',
-      lines: [`You're at ${Math.round(p.m)} minutes a night. ${dep.rival && dep.d < 0 ? `${last(dep.rival)} is ahead of you, and the coach isn't hiding it.` : `The coach is bringing you along slowly.`}`, `I can call the front office, or you can handle it yourself. How do you want to play this?`],
+      lines: [`${dep.rival && dep.d < 0 ? `You're behind somebody, and the coach isn't hiding it.|${Math.round(p.m)} minutes a night, behind ${last(dep.rival)}` : `The coach is bringing you along slowly.|${Math.round(p.m)} minutes a night`}`, `I can call the front office, or you can handle it yourself. How do you want to play this?`],
       opts: [['coach', 'Talk to the coach', 'You go in, not me'], ['gm', 'Call the GM', 'Faster, but coaches hate it'], ['quiet', 'Stay quiet and work', 'Let your play say it']]
     };
     if (star && p.m >= 32) return {
       id: 'load', from: 'agent', title: 'The medical staff called',
-      lines: [`They want to sit you on some back-to-backs. You're playing ${Math.round(p.m)} minutes a night as a rookie.`, `Careful though. You need 65 games to be eligible for MVP and All-NBA.`],
+      lines: [`They want to sit you on some back-to-backs. You're playing a lot for a rookie.|${Math.round(p.m)} minutes a night`, `Careful though. You need 65 games to be eligible for MVP and All-NBA.`],
       opts: [['rest', 'Take the rest days', 'Safer body, fewer games'], ['play', 'Play every game', 'You feel fine. For now.'], ['some', 'Cut my minutes a little', 'Play them all, just less']]
     };
     return {
@@ -295,27 +297,27 @@ function storyCall(T, S, slot) {
     const r = ranked(T); const con = r.slice(0, 7).filter(x => x !== mt); const suit = con.sort((x, y) => vsDepth(p, y.r).d - vsDepth(p, x.r).d)[0];
     const contender = r.indexOf(mt) < 6;
     if (contender && p.ovr < 76 && rnd() < .45) { // no choice: you are the salary that makes it work
-      const to = pick(r.slice(16)); return { id: 'dealt', from: 'agent', title: 'Sit down for a second', to: to.t, lines: [`You've been traded to the ${to.n}.`, `They needed your spot to get a veteran for the playoff run. It's not about you. It just never feels that way.`], opts: [['go', 'Pack a bag', 'You report tomorrow'], ['thanks', 'Thank the fans first', 'Leave it on good terms'], ['bitter', 'Let them regret it', 'Say it to a reporter']] };
+      const to = pick(r.slice(16)); return { id: 'dealt', from: 'agent', title: 'Sit down for a second', to: to.t, lines: [`You've been traded.|To the ${to.n}`, `They needed your spot to get a veteran for the playoff run. It's not about you. It just never feels that way.`], opts: [['go', 'Pack a bag', 'You report tomorrow'], ['thanks', 'Thank the fans first', 'Leave it on good terms'], ['bitter', 'Let them regret it', 'Say it to a reporter']] };
     }
     if (!contender) return {
       id: 'deadline', from: 'agent', title: 'Deadline call', to: suit.t,
-      lines: [`The ${suit.n} asked about you. They're ${suit.w}–${suit.l} and they think they can win it all.`, `You're on a rookie deal, so the team decides, not us. ${p.ovr >= 82 ? `And they won't give up a player like you without a fight.` : `But I can lean on them.`}`],
+      lines: [`A contender asked about you. They think they can win it all.|${suit.n}, ${suit.w}–${suit.l}`, `You're on a rookie deal, so the team decides, not us. ${p.ovr >= 82 ? `And they won't give up a player like you without a fight.` : `But I can lean on them.`}`],
       opts: [['stay', 'I\'m staying here', 'Build something'], ['push', 'Push for it quietly', 'Private. It might not work.'], ['public', 'Go public', 'More pressure, and a fine']]
     };
     return {
       id: 'reporter', from: 'agent', title: 'A reporter has a story',
-      lines: [`Somebody in your locker room says you and a teammate aren't talking. It runs tonight.`, `You're ${mt.w}–${mt.l}. Last thing this team needs is noise.`],
+      lines: [`Somebody in your locker room says you and a teammate aren't talking. It runs tonight.`, `Last thing this team needs is noise.|${mt.w}–${mt.l}`],
       opts: [['deny', 'Deny it on record', 'Kill the story'], ['talk', 'Sort it out with him', 'Face to face, no press'], ['nocom', 'No comment', 'It might blow over']]
     };
   }
   if (seed > 11 && pct < .4 && !S.out && p.m >= 18) return {
     id: 'tank', from: 'agent', title: 'They want to shut you down',
-    lines: [`You're ${mt.w}–${mt.l}. The front office wants a high pick, and you're winning them games they'd rather lose.`, `They'll call it a sore knee. Your knee is fine.`],
+    lines: [`The front office wants a high pick, and you're winning them games they'd rather lose.|${mt.w}–${mt.l}`, `They'll call it a sore knee. Your knee is fine.`],
     opts: [['sit', 'Go along with it', 'Healthy, and done for the year'], ['fight', 'Refuse to sit', 'You were drafted to play'], ['less', 'Meet in the middle', 'Play, but fewer minutes']]
   };
   return {
     id: 'knock', from: 'agent', title: 'That knock you\'re carrying',
-    lines: [`The trainers want you to skip two weeks and be fresh for April.`, `You're ${seed}${['th', 'st', 'nd', 'rd'][seed] || 'th'} in the ${mt.conf}. ${seed <= 6 ? `The seed looks safe.` : `Every game matters from here.`} Your body, your call.`],
+    lines: [`The trainers want you to skip two weeks and be fresh for April.`, `${seed <= 6 ? `The seed looks safe.` : `Every game matters from here.`} Your body, your call.|${NTH(seed)} in the ${mt.conf}`],
     opts: [['skip', 'Take the two weeks', 'Fresh legs in the playoffs'], ['through', 'Play through it', 'Every game, some risk'], ['manage', 'Play, but manage it', 'Fewer minutes until April']]
   };
 }
@@ -466,7 +468,7 @@ function answer(T, S, call, path) {
   }
   const mt = myTeam(T), p = meOf(T); const b = n => { p.bonus = (p.bonus || 0) + n; rotate(mt); };
   const before = Math.round(p.m); const now = () => Math.round(p.m);
-  const mv = () => now() > before ? `You go from ${before} to ${now()} minutes a night.` : now() < before ? `You drop from ${before} to ${now()} minutes a night.` : `Your minutes stay at ${now()}.`;
+  const mv = () => now() > before ? `|${before} to ${now()} minutes a night` : now() < before ? `|Down from ${before} to ${now()} minutes` : `|Still ${now()} minutes a night`;
   const dep = vsDepth(p, mt.r); let good = true, t = '';
   switch (call.id + ':' + k) {
     case 'minutes:coach': if (rnd() < clamp(.62 + dep.d * .03, .25, .9)) { b(4.5); S.trust++; t = `He respected that you came in yourself. ${mv()}`; } else { b(1); good = false; t = `He heard you out, then told you to defend better. ${mv()}`; } break;
@@ -483,17 +485,17 @@ function answer(T, S, call, path) {
       const pub = k === 'public'; const pr = clamp((pub ? .72 : .5) - Math.max(0, p.ovr - 78) * .025, .15, .8);
       if (pub) { S.fine = 150000; S.fans -= 2; }
       const fine = pub ? ` The league fined you $150,000.` : '';
-      if (rnd() < pr) { const o = mt.n; const back = trade(T, S, call.to); t = `Done. You're heading to the ${T[call.to].n}${back ? ` for ${back.n} and picks` : ''}.${fine} You'll play about ${Math.round(meOf(T).m)} minutes a night.`; }
+      if (rnd() < pr) { const o = mt.n; const back = trade(T, S, call.to); t = `Done. You're heading to a contender.${fine}|${T[call.to].n}${back ? `, for ${back.n} and picks` : ''}. About ${Math.round(meOf(T).m)} minutes a night`; }
       else { good = false; if (pub) { b(-3); S.trust -= 2; mt.chem = (mt.chem || 0) - .8; rotate(mt); t = `The deadline passed and you're still here.${fine} They booed you at home. ${mv()}`; } else { t = `They wanted too much and the deadline passed. Nobody outside the building ever knew.`; } } break; }
-    case 'dealt:go': case 'dealt:thanks': case 'dealt:bitter': { trade(T, S, call.to, true); const q = meOf(T), M = Math.round(q.m); if (k === 'thanks') { S.fans += 2; t = `They ran a tribute video for a rookie. On your new team you'll play about ${M} minutes.`; } else if (k === 'bitter') { S.fans--; q.s36 = q.s36.map((x, i) => i === 0 ? x * 1.06 : x); t = `The quote went everywhere. Now you have to back it up, in about ${M} minutes a night.`; } else t = `New city, new number, about ${M} minutes a night.`; break; }
+    case 'dealt:go': case 'dealt:thanks': case 'dealt:bitter': { trade(T, S, call.to, true); const q = meOf(T), M = Math.round(q.m); if (k === 'thanks') { S.fans += 2; t = `They ran a tribute video for a rookie.|About ${M} minutes a night on your new team`; } else if (k === 'bitter') { S.fans--; q.s36 = q.s36.map((x, i) => i === 0 ? x * 1.06 : x); t = `The quote went everywhere. Now you have to back it up.|In about ${M} minutes a night`; } else t = `New city, new locker.|About ${M} minutes a night`; break; }
     case 'reporter:deny': if (rnd() < .6) { t = `The story died in a day.`; mt.chem = (mt.chem || 0) + .2; } else { good = false; mt.chem = (mt.chem || 0) - .7; t = `Then a teammate confirmed it. Now it looks like you lied.`; } rotate(mt); break;
     case 'reporter:talk': mt.chem = (mt.chem || 0) + .9; S.trust++; rotate(mt); t = `Twenty minutes in the film room and it was over. The team looks looser.`; break;
     case 'reporter:nocom': if (rnd() < .5) t = `By the weekend everyone was talking about something else.`; else { good = false; mt.chem = (mt.chem || 0) - .5; rotate(mt); t = `Silence made it bigger. It hung around for weeks.`; } break;
-    case 'tank:sit': S.shut = S.day - 1; t = `Season over after ${S.gp} games. ${S.gp20 < 65 ? `That also ends any shot at All-NBA.` : ''}`; break;
+    case 'tank:sit': S.shut = S.day - 1; t = `Season over. Get some rest.|${S.gp} games${S.gp20 < 65 ? `, too few for All-NBA` : ''}`; break;
     case 'tank:fight': S.fans += 3; b(2); S.trust--; t = `You played, and the building got loud for the first time in months. ${mv()}`; break;
     case 'tank:less': b(-6); t = `Nobody's thrilled, nobody's angry. ${mv()}`; break;
-    case 'knock:skip': if (!S.out) S.inj = 'Rest'; S.out = Math.max(S.out, 6); S.fresh = 1; t = `You'll miss ${S.out} games and go into April with fresh legs.`; break;
-    case 'knock:through': S.push = 1; S.fans++; t = S.out ? `You'll be back the day you're cleared, about ${S.out} game${S.out > 1 ? 's' : ''} from now.` : `You're out there every night. If it goes, it goes.`; break;
+    case 'knock:skip': if (!S.out) S.inj = 'Rest'; S.out = Math.max(S.out, 6); S.fresh = 1; t = `You'll go into April with fresh legs.|${S.out} games off`; break;
+    case 'knock:through': S.push = 1; S.fans++; t = S.out ? `You'll be back the day you're cleared.|About ${S.out} game${S.out > 1 ? 's' : ''} from now` : `You're out there every night. If it goes, it goes.`; break;
     case 'knock:manage': b(-4); S.fresh = .5; t = `Sensible. ${mv()}`; break;
   }
   S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good, t: call.title + ': ' + (call.opts.find(o => o[0] === k) || [])[1] });
