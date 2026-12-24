@@ -11,6 +11,9 @@ Three ways to play: a career, a single season, and a single season on a $100 bud
 - `index.html`, `style.css`: the page and its look
 - `game.js`: every screen
 - `engine.js`: the rules, with no page code in it (build, draft, season, awards, playoffs)
+- `combine.js`, `combine-ui.js`: what gets measured before the draft, and how it moves your pick
+- `front.js`, `front-ui.js`: the team page and the talks with the GM
+- `money.js`, `money-ui.js`: fans, sponsors, taxes, and what you can spend money on
 - `career.js`: the rules between seasons, also with no page code (ageing, contracts, free agency, trades, how a career is remembered)
 - `career-ui.js`: the summer screens, free agency and the career recap
 - `arcs-career.js`: calls for veterans, summers and the last night

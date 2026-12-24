@@ -12,6 +12,9 @@ const walk = (w, opts) => opts.forEach(o => { add(w, o.r); add(w, o.r2); add(w, 
 for (const a of ARCS.list) { a[5].forEach(s => add(a[1], s)); walk(a[1], a[6]); }
 for (const a of ARCS.summer) { a[5].forEach(s => add(a[1], s)); walk(a[1], a[6]); }
 for (const k in ARCS.last) { const l = ARCS.last[k]; l[2].forEach(s => add(l[0], s)); walk(l[0], l[3]); }
+const GM = req('../career.js') && req('../front.js'), MON = req('../money.js');
+for (const k in GM.LINES) if (k !== 'bye') GM.LINES[k].forEach(s => add('gm', s));
+for (const w in MON.LINES) MON.LINES[w].forEach(s => add(w, s));
 for (const k in ARCS.mail) add(k, ARCS.mail[k]);
 for (const k in ARCS.BACK) for (const side of ['y', 'n']) { const b = ARCS.BACK[k]; b[side][0].forEach(s => add(b.from, s)); walk(b.from, b[side][1]); }
 for (const k in ARCS.MISSED) add(k, ARCS.MISSED[k][0]); ARCS.PUSH.forEach(s => add('agent', s));

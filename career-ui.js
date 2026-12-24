@@ -10,7 +10,7 @@ const sheet = html => { const w = document.createElement('div'); w.id = 'sh'; w.
 
 /* ---------- a season is over ---------- */
 function close(S) { // write it down and move the league one summer on
-  C.book(S); const c = S.car; C.summer(S); S.se.carry = []; S.call = null; c.mv = null; UI.save();
+  C.book(S); const c = S.car, gmn = G.judge(S); C.summer(S); if (gmn) c.news.unshift({ k: 'gm', t: gmn, v: 99 }); S.se.carry = []; S.call = null; c.mv = null; UI.save();
 }
 function finish() { // every season after the first ends here
   const S = S0(), c = S.car; if (S.phase !== 'summer') { S.V = E.verdict(S.T, S.se, S.A, S.P); S.V.type = E.typeOf(S.T, S.se, S.A, S.P, C.body(S)); c.X = UI.X.season(S); const ty = S.V.type; close(S); c.hist[c.hist.length - 1].ty = ty.n; c.step = 'res'; }
@@ -45,13 +45,16 @@ function move() { const c = S0().car, m = c.mv; c.mv = null; UI.save(); jersey(m
 
 /* points per game, one bar a season */
 const chart = (H, val = h => h.a[0], low = 0, f = f1) => { const mx = Math.max(12, ...H.map(val)), b = H.reduce((x, h) => val(h) > val(x) ? h : x, H[0]); return `<div class="cbars" style="--n:${Math.max(8, H.length)}" role="img" aria-label="${low ? 'Overall' : 'Points per game'} each season">${H.map((h, i) => `<div class="${h.champ ? 'ch' : ''}"><em>${h === b || i === H.length - 1 || H.length < 9 ? f(val(h)) : ''}</em><u style="height:${Math.max(3, (val(h) - low) / (mx - low) * 100)}%;background:${col(h.t).a}"></u><span>’${String(h.y).slice(2)}</span></div>`).join('')}</div>`; };
+/* the four things you can open from the summer and from a paused season */
+const tiles = (from, d) => { const S = S0(), c = S.car, t = E.myTeam(S.T), me = E.meOf(S.T), T = (a, big, small, x = '') => `<button data-a="${a}" data-v="${from}"><b class="cond num">${big}</b><span>${small}${x}</span></button>`, live = from === 'season';
+  return `<div class="t4 ${c ? '' : 't2'}">${live ? '' : T('player', me.ovr, 'Your skills', d ? `<i class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</i>` : '')}${T('myteam', ord(live ? E.seedOf(S.T, t.t) : C.rankOf(S.T, t.t)), live ? `Your team, in the ${t.conf}` : 'Your team, of 30')}${c ? T('money', M.money(M.bank(S)), 'Bank') : ''}${T('fans', M.fmt(M.fol(S)), 'Fans')}</div>`; };
+const goBack = v => v === 'season' ? player('season') : v === 'team' ? UI.go('team') : summer();
 function hub() {
   const S = S0(), c = S.car, H = c.hist, o = C.totals(c), t = E.myTeam(S.T), me = E.meOf(S.T), was = H[H.length - 1].ovr, d = me.ovr - was, r = C.rings(c), free = c.con.left < 1, ask = !free && c.asked !== c.year && !c.moved, rk = C.rankOf(S.T, t.t);
-  show(`<div class="field" style="padding-bottom:18px"><button class="chip dk tsk" data-a="player" data-v="hub">Your skills</button><div style="font-weight:700">Summer ${C.year(S) - 1}</div><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px);margin:16px 0 6px">${free ? 'You are a free agent' : esc(t.n)}</h2><p style="font-weight:650;font-size:16px">${free ? 'The phone is about to get busy.' : `${c.con.left === 1 ? 'Last year' : `${c.con.left} years left`} on your deal, ${money(C.pay(S))} next season.`}</p></div>
-  <div class="scroll hubs"><h3>Your career, ${H.length === 1 ? 'one season' : H.length + ' seasons'}</h3>${chart(H)}
+  show(`<div class="field" style="padding-bottom:18px"><div style="font-weight:700">Summer ${C.year(S) - 1}</div><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px);margin:8px 0 6px">${free ? 'You are a free agent' : esc(t.n)}</h2><p style="font-weight:650;font-size:16px">${free ? 'The phone is about to get busy.' : `${c.con.left === 1 ? 'Last year' : `${c.con.left} years left`} on your deal, ${money(C.pay(S))} next season.`}</p></div>
+  <div class="scroll hubs">${tiles('hub', d)}<h3>Your career, ${H.length === 1 ? 'one season' : H.length + ' seasons'}</h3>${chart(H)}
   <div class="st3">${['points', 'rebounds', 'assists'].map((l, i) => `<div><b class="cond">${f1(o.a[i])}</b><span>${l}</span></div>`).join('')}</div>
   <p class="mute hl">${big(o.tot[0])} points in ${big(o.gp)} games. ${r ? pl(r, 'ring') + '.' : 'No ring yet.'} ${money(c.cash)} earned.</p>
-  <h3>Next season</h3><div class="nx"><div><b class="cond">${me.ovr}</b><span>Your overall${d ? `<i class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</i>` : ', same as last year'}</span></div>${free ? '' : `<div><b class="cond">${ord(rk)}</b><span>Projected rank, of 30 teams</span></div>`}</div>
   ${c.news.length ? `<h3>Around the league</h3><ul class="nw">${c.news.map(n => `<li>${esc(n.t)}</li>`).join('')}</ul>` : ''}</div>
   <div class="foot">${free ? '<button class="btn" data-a="sum" data-v="offers">See your offers</button>' : c.trained !== c.year ? '<button class="btn" data-a="sum" data-v="train">Train for next season</button>' : `<button class="btn" data-a="nextyear">Start season ${c.year}</button>`}<div class="${ask ? 'two' : ''}">${ask ? '<button class="btn sec" data-a="asktrade">Ask for a trade</button>' : ''}<button class="btn sec" data-a="askretire">Retire</button></div></div>`, '', fld(t.t));
 }
@@ -143,7 +146,7 @@ const meter = x => `<u class="mt"><i style="width:${x.now}%"></i>${x.cap > x.now
 function player(from) {
   if (from) back = from; const S = S0(), c = S.car, L = skills(S), t = E.myTeam(S.T), me = E.meOf(S.T), b0 = C.born(S), se = S.se, live = back === 'season', a = live ? E.avg(se) : null, last5 = live ? se.log.slice(-5).reverse() : [], conf = live ? E.standings(S.T, t.conf) : [];
   show(`<div class="field ply"><div><div style="font-weight:700">${live ? `Paused after ${pl(se.day, 'game')}` : esc(t.n)}</div><h2 class="wide">${esc(S.n)}</h2><div class="po"><b class="cond num">${me.ovr}</b><span>Overall${arrow(me.ovr - b0.ovr, ' since the draft')}</span></div><p>${E.htStr(b0.ht)}, ${E.POSN[b0.pos].toLowerCase()}. ${Math.round(me.m)} minutes a night.</p></div>${fig(kitOf(t.t), { no: S.no })}</div>
-  <div class="scroll plys"><h3>${c ? 'Your skills' : 'Your seven parts'}</h3>${c ? '<p class="mute key">The dark line is draft night. The striped part is what training can still add.</p>' : ''}
+  <div class="scroll plys">${live ? tiles('season') : ''}<h3>${c ? 'Your skills' : 'Your seven parts'}</h3>${c ? '<p class="mute key">The dark line is draft night. The striped part is what training can still add.</p>' : ''}
   ${L.map(x => `<div class="sk"><div><b>${x.n}</b>${x.yr ? arrow(x.yr, ' this year') : ''}<span class="cond num">${x.now}</span></div>${meter(x)}</div>`).join('')}
   ${c ? `<h3>Practice focus</h3><p class="mute key">Extra work after every game. ${c.focus ? (L.find(x => x.k === c.focus).full ? `Your ${PN[c.focus].toLowerCase()} is as good as it will get.` : L.find(x => x.k === c.focus).ready ? `Your next point of ${PN[c.focus].toLowerCase()} is ${L.find(x => x.k === c.focus).ready}% there.` : `${PN[c.focus]} work starts with the next game.`) : 'Choose one skill.'}</p><div class="fcs">${L.map(x => `<button class="tx" data-a="focus" data-v="${x.k}" aria-pressed="${c.focus === x.k}" ${x.full ? 'disabled' : ''}>${x.n}</button>`).join('')}</div>` : ''}
   ${live ? `<h3>This season</h3><div class="st3">${['points', 'rebounds', 'assists'].map((l, i) => `<div><b class="cond">${f1(a[i])}</b><span>${l}</span></div>`).join('')}</div><p class="mute hl">${f1(a[3])} steals and ${f1(a[4])} blocks in ${pl(se.gp, 'game')}.</p>
@@ -179,5 +182,5 @@ function trained() {
   <p style="font-weight:700;font-size:18px">${R.b > R.a ? `Overall ${R.a} to ${R.b}.` : `Overall ${R.b}.`}</p><div class="kit" style="flex:1;min-height:0;display:flex;justify-content:center">${fig(kitOf(E.myTeam(S.T).t), { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="sum" data-v="hub">Back to the summer</button></div>`, 'wrap', fld(E.myTeam(S.T).t));
   R.out.forEach((o, i) => wait(500 + i * 450).then(() => { if (UI.run() !== me) return; Snd.play(o.g ? 'good' : 'pick'); if (o.g) countUp($('#tv' + i), o.b, 600); })); if (big) wait(900).then(() => UI.run() === me && confetti(['#ffffff', '#ffc72c', '#f47b2a']));
 }
-return { player, summer, finish, hung, slides, shelf, wrap() { settle(S0()); UI.recap(); } };
+return { back: goBack, player, summer, finish, hung, slides, shelf, wrap() { settle(S0()); UI.recap(); } };
 };

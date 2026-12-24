@@ -236,7 +236,7 @@ function simDay(T, S) {
       const home = H === mt, opp = home ? A : H;
       const dur = durable(p.en);
       if (!S.out) {
-        const pr = (.021 - .0155 * dur) * (p.m / 30) * (S.push ? 1.6 : 1) * (1 - .15 * (S.care || 0));
+        const pr = (.021 - .0155 * dur) * (p.m / 30) * (S.push ? 1.6 : 1) * (1 - .15 * (S.care || 0)) * (S.safe || 1);
         if (rnd() < pr) { S.out = 2 + Math.floor(-Math.log(rnd()) * (9 - 5 * dur)); S.out = Math.min(S.out, 38); S.inj = pick(['Ankle sprain', 'Hamstring strain', 'Knee soreness', 'Bruised hip', 'Back spasms', 'Calf strain']); S.news.push({ d, k: 'inj', t: `${S.inj}. Out ${S.out} game${S.out > 1 ? 's' : ''}.` }); }
       }
       let sit = false, why = '';
@@ -429,7 +429,7 @@ function effect(T, S, fx) {
     if (k === 'm') bonus += x;
     else if (k === 't') { S.trust += x; bonus += x * .5; out.push([x > 0, x > 0 ? 'Coach trusts you more' : 'Coach trusts you less']); }
     else if (k === 'c') { t.chem = (t.chem || 0) + x * .8; out.push([x > 0, x > 0 ? 'Team chemistry up' : 'Team chemistry down']); }
-    else if (k === 'f' && x) { S.fans += x * .6; out.push([x > 0, x > 0 ? (x >= 3.5 ? 'Fans love it' : 'More fans') : 'Fewer fans']); }
+    else if (k === 'f' && x) { S.fans += x * .6; out.push(root.M ? root.M.fromChoice(S, x) : [x > 0, x > 0 ? 'More fans' : 'Fewer fans']); }
     else if (k === 's') { p.s36[0] *= 1 + x / 100; p.o += x * .035; out.push([x > 0, x > 0 ? 'Scoring up' : 'Scoring down']); }
     else if (k === 'a') { p.s36[2] *= 1 + x / 100; p.o += x * .015; out.push([x > 0, 'Assists up']); }
     else if (k === 'r') { p.s36[1] *= 1 + x / 100; out.push([true, 'Rebounds up']); }
@@ -521,7 +521,7 @@ function awards(T, S) {
   F.forEach(x => {
     const box = x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2;
     x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42;
-    if (x.me) x.val += S.fans * .25;
+    if (x.me) x.val += root.M ? root.M.votes(S) * .6 : S.fans * .25;
     x.mvp = x.val + (wins(x.t) - 41) * .2; x.dp = x.d * 2.6 * x.m / 34 + x.s[3] * 1.2 + x.s[4] * 1.7 + (wins(x.t) - 41) * .05;
   });
   const by = (k, f) => F.filter(f || (() => true)).sort((a, b) => b[k] - a[k]);
@@ -539,7 +539,7 @@ function awards(T, S) {
 }
 function allStar(T, S) { // checked at the break
   const F = field(T, S); const t = myTeam(T); const c = F.filter(x => T[x.t].conf === t.conf);
-  c.forEach(x => x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + (x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2) * .42 + (x.me ? S.fans * .4 - Math.max(0, S.day * .7 - S.gp) * .3 - 2 : 0));
+  c.forEach(x => x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + (x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2) * .42 + (x.me ? (root.M ? root.M.votes(S) : S.fans * .4) - Math.max(0, S.day * .7 - S.gp) * .3 - 2 : 0));
   c.sort((a, b) => b.val - a.val); const r = c.findIndex(x => x.me) + 1; return { in: r <= 12, start: r <= 5, rank: r };
 }
 

@@ -15,7 +15,8 @@ function fade(len, yr) {
   return left < 0 ? 9 : left >= span ? 0 : [6.6, 4.4, 2.7, 1.5, .7][left + (5 - Math.max(span, 3)) * 0];
 }
 const WEAR = { sh: .45, pl: .6, fi: 1.25, re: 1.05, de: 1.2 }; // the jumper goes last
-const worn = S => fade(S.car.len, S.car.year) * (1 - Math.min(.35, (S.car.care || 0) * .04)); // recovery work softens the end, it never moves it
+const NO = { train: 1, sh: 1, care: 1, fade: 1, prac: 1, trust: 0, chem: 0 }, help = S => root.M ? root.M.fx(S) : NO; // what his money buys, see money.js
+const worn = S => fade(S.car.len, S.car.year) * (1 - Math.min(.35, (S.car.care || 0) * .04)) * help(S).fade; // recovery work softens the end, it never moves it
 function body(S) { // what your seven parts are worth this season
   const c = S.car, f = worn(S), g = c.gain || {}, v = {}; for (const k of SK) v[k] = clamp(S.parts[k].val + (g[k] || 0) - f * WEAR[k], 25, 99);
   v.ht = S.parts.ht.val; v.en = c.len; return E.build(v);
@@ -30,11 +31,11 @@ const CAP = 8, BLOCKS = 3, MORE = [0, 1, 1.75, 2.3];
 const born = S => { const v = {}; for (const { k } of E.PARTS) v[k] = S.parts[k].val; return E.build(v); }; // the player from draft night
 const room = (S, k) => { const c = S.car, now = S.parts[k].val + ((c.gain || {})[k] || 0) - worn(S) * WEAR[k]; return Math.max(0, Math.min(S.parts[k].val + CAP - now, 99 - body(S).e[k])); };
 function pace(S, k) { // points one block is worth on average: weak skills and young legs grow fastest
-  const c = S.car, y = c.hist.length, age = fade(c.len, c.year) > 0 ? .4 : y <= 3 ? 1.1 : y <= 6 ? .8 : y <= 10 ? .5 : .35; return curve(body(S).e[k], [[40, 2.1], [60, 1.75], [70, 1.45], [80, .95], [86, .6], [90, .36], [94, .2], [98, .1]]) * age;
+  const c = S.car, y = c.hist.length, age = fade(c.len, c.year) > 0 ? .4 : y <= 3 ? 1.1 : y <= 6 ? .8 : y <= 10 ? .5 : .35; return curve(body(S).e[k], [[40, 2.1], [60, 1.75], [70, 1.45], [80, .95], [86, .6], [90, .36], [94, .2], [98, .1]]) * age * (k === 'sh' ? help(S).sh : 1);
 }
-const upTo = (S, k, n) => n ? Math.min(Math.floor(room(S, k) + .001), Math.floor(pace(S, k) * MORE[n] * 1.55 + ((S.car.prac || {})[k] || 0))) : 0; // work that did not make a full point is kept for later
+const upTo = (S, k, n) => n ? Math.min(Math.floor(room(S, k) + .001), Math.floor(pace(S, k) * help(S).train * MORE[n] * 1.55 + ((S.car.prac || {})[k] || 0))) : 0; // work that did not make a full point is kept for later
 function train(S, plan) { // plan: { sh: 2, rec: 1 }. Returns what came of it
-  const c = S.car, out = [], a = body(S); c.gain = c.gain || {}; c.prac = c.prac || {}; for (const k of SK) { const n = plan[k] || 0; if (!n) continue; const x = pace(S, k) * MORE[n] * (rnd() < .12 ? 0 : .55 + rnd()), full = (c.prac[k] || 0) + x, g = Math.min(Math.floor(room(S, k) + .001), Math.floor(full)); c.prac[k] = clamp(full - g, 0, .95); c.gain[k] = (c.gain[k] || 0) + g; out.push({ k, n, g, x, left: c.prac[k] }); }
+  const c = S.car, out = [], a = body(S); c.gain = c.gain || {}; c.prac = c.prac || {}; for (const k of SK) { const n = plan[k] || 0; if (!n) continue; const x = pace(S, k) * help(S).train * MORE[n] * (rnd() < .12 ? 0 : .55 + rnd()), full = (c.prac[k] || 0) + x, g = Math.min(Math.floor(room(S, k) + .001), Math.floor(full)); c.prac[k] = clamp(full - g, 0, .95); c.gain[k] = (c.gain[k] || 0) + g; out.push({ k, n, g, x, left: c.prac[k] }); }
   c.rec = plan.rec || 0; c.care = (c.care || 0) + c.rec; c.trained = c.year; const b = wearIt(S); for (const o of out) { o.a = Math.round(a.e[o.k]); o.b = Math.round(b.e[o.k]); } return { out, rec: c.rec, a: a.ovr, b: b.ovr };
 }
 function best(S) { // what a good coach would do: help where it moves the overall, and look after an old body
@@ -42,7 +43,7 @@ function best(S) { // what a good coach would do: help where it moves the overal
   for (let i = p.rec || 0; i < BLOCKS; i++) { const L = SK.map(k => { const n = p[k] || 0; return { k, v: room(S, k) >= 1 ? pace(S, k) * (MORE[n + 1] - MORE[n]) * (W[k] + (body(S).e[k] >= 84 ? .1 : 0)) : 0 }; }).sort((a, b) => b.v - a.v); const k = L[0].v ? L[0].k : 'rec'; p[k] = (p[k] || 0) + 1; } return p;
 }
 function practice(S) { // one game of extra work on the skill in focus. True when it pays off
-  const c = S.car, k = c.focus; if (!k || room(S, k) < 1) return false; c.prac = c.prac || {}; c.prac[k] = (c.prac[k] || 0) + pace(S, k) * .75 / 82; if (c.prac[k] < 1) return false;
+  const c = S.car, k = c.focus; if (!k || room(S, k) < 1) return false; c.prac = c.prac || {}; c.prac[k] = (c.prac[k] || 0) + pace(S, k) * help(S).prac * .75 / 82; if (c.prac[k] < 1) return false;
   c.prac[k] = 0; const p = E.meOf(S.T), a = body(S); c.gain = c.gain || {}; c.gain[k] = (c.gain[k] || 0) + 1; const b = body(S); Object.assign(p, { ovr: b.ovr, o: p.o + b.o - a.o, d: p.d + b.d - a.d, usg: b.usg, s36: p.s36.map((x, i) => x * b.s36[i] / a.s36[i]) }); E.rotate(E.myTeam(S.T)); return true;
 }
 
@@ -73,7 +74,7 @@ function book(S) {
   if (V.champ && P.box) { const p = E.meOf(S.T), mates = t.r.filter(x => !x.me).sort((x, y) => (y.o + y.d) * y.m - (x.o + x.d) * x.m)[0]; if (P.box.t[0] / P.box.gp >= 17 && (p.o + p.d + 1) * p.m >= ((mates.o + mates.d) + 1) * mates.m) add.splice(1, 0, 'Finals MVP'); }
   const h = { y: year(S), n: c.year, t: t.t, tn: t.n, ts: se.teams.slice(), w: t.w, l: t.l, gp: se.gp, min: se.min, tot: se.tot.slice(), a: a.map(rnd1), hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), add, champ: V.champ, rounds: V.rounds, inPo: V.inPo, sc: V.sc, ovr: E.meOf(S.T).ovr, m: se.gp ? Math.round(se.min / se.gp) : 0, sal: pay(S), e: SK.map(k => Math.round(body(S).e[k])), po: P.box ? { gp: P.box.gp, t: P.box.t.slice() } : null, c: P.champ, mvp: A.mvp[0] && A.mvp[0].n, seed: E.seedOf(S.T, t.t) };
   const r = se.riv; if (r) { c.riv = c.riv || { n: r, rings: 0, nba: 0 }; if (c.riv.n === r) { const at = Object.values(S.T).find(x => x.r.some(y => y.n === r)); if (at && at.t === P.champ) c.riv.rings++; } }
-  c.hist.push(h); c.cash += h.sal + (se.cash || 0) / 1000 - (se.fine || 0) / 1e6; c.fans = clamp(c.fans * .6 + se.fans * .6, -4, 6); c.con.left--; c.trust = se.trust; return h;
+  c.hist.push(h); c.cash += h.sal + (se.cash || 0) / 1000 - (se.fine || 0) / 1e6; c.fans = clamp(c.fans * .6 + se.fans * .6, -4, 6); c.con.left--; c.trust = se.trust; if (root.M) root.M.settle(S, h); return h;
 }
 const totals = c => { const o = { gp: 0, min: 0, tot: [0, 0, 0, 0, 0], pgp: 0, ptot: [0, 0, 0, 0, 0], w: 0, hi: 0 }; for (const h of c.hist) { o.gp += h.gp; o.min += h.min; o.w += h.w; o.hi = Math.max(o.hi, h.hi); h.tot.forEach((x, i) => o.tot[i] += x); if (h.po) { o.pgp += h.po.gp; h.po.t.forEach((x, i) => o.ptot[i] += x); } } o.a = o.tot.map(x => o.gp ? x / o.gp : 0); return o; };
 const count = c => { const o = {}; for (const h of c.hist) for (const x of h.add) o[x] = (o[x] || 0) + 1; return o; };
@@ -96,7 +97,7 @@ function turnover(S) { // retirements, free agents, the draft. Your own team kee
   for (const tm of ts) for (const x of tm.r) if (!x.me) older(x);
   const all = others(T), [b15, b200] = c.base, up = clamp(b200 - mean(all.slice(0, 200)), -1.5, 1.5), top = clamp(b15 - mean(all.slice(0, 15)), -2, 2); // keeps year 15 as strong as year 1
   all.forEach((x, i) => shift(x, i < 15 ? top : i < 40 ? (top + up) / 2 : up));
-  for (const tm of ts) { const keep = []; for (const x of tm.r) { if (x.me) keep.push(x); else if (quits(x)) gone.push(x); else if (rnd() < (x.ovr >= 86 ? .06 : x.ovr >= 78 ? .13 : .2) * (1.35 - .3 * ((c.pull || {})[tm.t] || 0))) { x.from = tm.t; pool.push(x); } else keep.push(x); } tm.r = keep; }
+  for (const tm of ts) { const keep = []; for (const x of tm.r) { if (x.me) keep.push(x); else if (quits(x)) gone.push(x); else if (x.safe !== c.year && rnd() < (x.ovr >= 86 ? .06 : x.ovr >= 78 ? .13 : .2) * (1.35 - .3 * ((c.pull || {})[tm.t] || 0))) { x.from = tm.t; pool.push(x); } else keep.push(x); } tm.r = keep; }
   // a new class. The top is real, the rest has to earn it
   const used = new Set(others(T).map(x => x.n).concat(pool.map(x => x.n), S.n)), cls = Array.from({ length: 60 }, () => E.rookie(used, false)).sort((a, b) => b.b.ovr - a.b.ovr);
   cls.forEach((x, i) => { if (i > 1) { const k = Math.min(11, 1.5 + i * .28) + rnd() * 2; for (const s of SK) x.v[s] = Math.max(25, x.v[s] - k); x.b = E.build(x.v); } x.look = x.b.ovr + gauss() * 1.6; });
@@ -114,7 +115,7 @@ function turnover(S) { // retirements, free agents, the draft. Your own team kee
     const me = tm.r.filter(x => x.me), rest = tm.r.filter(x => !x.me).sort((a, b) => b.ovr - a.ovr).slice(0, me.length ? 14 : 15); tm.r = me.concat(rest); tm.chem = (tm.chem || 0) * .3; tm.w = tm.l = 0; minutes(tm);
   }
   // now and then a big name moves, and it is not always you
-  if (rnd() < .55) { const st = others(T).slice(0, 25), x = pick(st), a = ts.find(tm => tm.r.includes(x)), b = pick(ts.filter(tm => tm !== a)), y = b.r.filter(q => !q.me && q.ovr < x.ovr).sort((p, q) => q.ovr - p.ovr)[0]; if (y && y.ovr > x.ovr - 12) { a.r.splice(a.r.indexOf(x), 1, y); b.r.splice(b.r.indexOf(y), 1, x); minutes(a); minutes(b); news.push({ k: 'trade', t: `${x.n} is traded to the ${b.n} for ${y.n} and picks.`, v: x.ovr + 1 }); } }
+  if (rnd() < .55) { const st = others(T).slice(0, 25).filter(q => q.safe !== c.year), x = pick(st), a = ts.find(tm => tm.r.includes(x)), b = pick(ts.filter(tm => tm !== a)), y = b.r.filter(q => !q.me && q.safe !== c.year && q.ovr < x.ovr).sort((p, q) => q.ovr - p.ovr)[0]; if (y && y.ovr > x.ovr - 12) { a.r.splice(a.r.indexOf(x), 1, y); b.r.splice(b.r.indexOf(y), 1, x); minutes(a); minutes(b); news.push({ k: 'trade', t: `${x.n} is traded to the ${b.n} for ${y.n} and picks.`, v: x.ovr + 1 }); } }
   for (const x of gone) if (x.ovr >= 74 || (x.yr >= 14 && x.ovr >= 68) || (c.riv && x.n === c.riv.n)) news.push({ k: 'quit', n: x.n, t: `${x.n} retires after ${x.yr - 1} seasons.`, v: x.ovr + 8 + (c.riv && x.n === c.riv.n ? 40 : 0) });
   for (const tm of ts) E.rotate(tm); c.news = news.sort((a, b) => b.v - a.v).slice(0, 3); c.rivOut = !!(c.riv && gone.some(x => x.n === c.riv.n)); return c.news;
 }
@@ -133,7 +134,7 @@ function offers(S) {
   const long = slip > 3 ? 1 : slip > 0 ? 2 : c.year > 12 ? 2 : 4;
   for (const t in T) { const m = tryOn(S, t), rk = rankOf(T, t), room = 1 - clamp((bill(T[t]) - (t === mine ? cost(p) : 0)) / (bill(T[mine]) + 60), .2, 1.1) * .32; const like = m / 34 + room + gauss() * .12; const sal = C * v * clamp(.78 + room * .32 + rnd() * .1 - (rk <= 6 && v < .2 ? .14 : 0), .55, 1); L.push({ t, m, rk, like, sal }); }
   const out = [], put = (x, k) => { if (x && !out.some(o => o.t === x.t)) out.push({ t: x.t, k, rk: x.rk, m: Math.round(x.m), yrs: Math.max(1, x.t === mine ? long + (long > 2 ? 1 : 0) : long - (long > 2 && rnd() < .4 ? 1 : 0)), sal: rnd1(Math.max(2.2 * C / 165, x.sal)) }); };
-  const me = L.find(x => x.t === mine), away = L.filter(x => x.t !== mine).sort((a, b) => b.like - a.like), few = away.slice(0, p.ovr >= 74 ? 16 : p.ovr >= 66 ? 9 : 4);
+  const me = L.find(x => x.t === mine), away = L.filter(x => x.t !== mine).sort((a, b) => b.like - a.like), few = away.slice(0, (p.ovr >= 74 ? 16 : p.ovr >= 66 ? 9 : 4) + (root.M ? Math.round(root.M.draw(S) * 6) : 0)); // a famous player hears from more teams
   if (me.m > 11 || c.year < 4 || c.hist.filter(h => h.t === mine).length > 6 || !few.length) { me.sal = Math.max(me.sal, C * v * (.86 + rnd() * .12)); put(me, 'stay'); }
   put(few.slice().sort((a, b) => a.rk - b.rk)[0], 'win'); put(few.slice().sort((a, b) => b.sal - a.sal).find(x => !out.some(o => o.t === x.t)), 'money'); if (few.length > 6) put(few.slice().sort((a, b) => b.m - a.m || b.sal - a.sal).find(x => !out.some(o => o.t === x.t)), 'role');
   if (!out.length) put(me, 'stay');
@@ -163,7 +164,7 @@ function summer(S) { // call once, right after book()
   c.riv && (c.rivGone = c.rivOut); turnover(S); c.year++; c.form = 0; wearIt(S); c.ship = shipped(S);
 }
 function next(S) { // start the season you are standing in front of
-  const c = S.car; wearIt(S); for (const t in S.T) { S.T[t].w = S.T[t].l = 0; } S.se = E.newSeason(S.T); S.se.trust = Math.round((c.trust || 0) * .5); S.se.fans = c.fans * .7; S.se.old = c.year > 1; S.se.care = c.rec || 0; c.rec = 0; if (c.riv) S.se.riv = c.riv.n;
+  const c = S.car; wearIt(S); for (const t in S.T) { S.T[t].w = S.T[t].l = 0; } S.se = E.newSeason(S.T); S.se.trust = Math.round((c.trust || 0) * .5); S.se.fans = c.fans * .7; S.se.old = c.year > 1; S.se.care = c.rec || 0; c.rec = 0; if (root.M) { const x = help(S); root.M.open(S); S.se.safe = x.care; S.se.trust += x.trust; if (x.chem) { const t = E.myTeam(S.T); t.chem = (t.chem || 0) + x.chem; E.rotate(t); } } if (c.riv) S.se.riv = c.riv.n;
   S.se.car = { y: c.year, rings: rings(c), fade: fade(c.len, c.year) > 0, pts: totals(c).tot[0], last: c.hist.length ? c.hist[c.hist.length - 1].t : '', homes: [...new Set(c.hist.map(h => h.t))] };
   for (const f of c.carry || []) E.effect(S.T, S.se, f); c.carry = []; S.slot = 0; S.A = S.P = S.V = S.X = S.call = null; c.moved = '';
 }
