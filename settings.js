@@ -1,7 +1,7 @@
 /* Settings: what the player picked, and the sheet where he picks it. Loaded before the sound, because the sound asks here first. */
 (function () {
 'use strict';
-const KEY = 'bd-set', START = { voice: true, music: true, fx: true, text: 'normal', season: 'normal', texts: true, auto: true, buzz: true, motion: true };
+const KEY = 'bd-set', START = { voice: true, music: true, fx: true, text: 'normal', season: 'normal', auto: true, buzz: true, motion: true };
 let P = { ...START }; try { P = { ...START, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) {}
 const less = matchMedia('(prefers-reduced-motion: reduce)');
 window.Prefs = {
@@ -16,7 +16,7 @@ window.settings = function (UI) {
   const pickOne = (k, n, L) => `<div class="set seq"><b>${n}</b><div>${L.map(([v, t]) => `<button class="tx" data-a="choose" data-v="${k}:${v}" aria-pressed="${P[k] === v}">${t}</button>`).join('')}</div></div>`;
   const rows = () => { const m = !Snd.on; return `<h3>Sound</h3>${flip('all', 'All sound', '', Snd.on)}${flip('voice', 'Caller voices', 'Off means you read the calls instead', P.voice, m)}${flip('music', 'Recap music', '', P.music, m)}${flip('fx', 'Sound effects', 'Ringtone, crowd, spins and taps', P.fx, m)}
   <h3>Pace</h3>${pickOne('text', 'Call text', [['normal', 'Normal'], ['fast', 'Fast'], ['now', 'Instant']])}${pickOne('season', 'Season', [['normal', 'Normal'], ['fast', 'Fast']])}${flip('auto', 'Recap plays by itself', 'Off means you tap through it')}
-  <h3>Other</h3>${flip('texts', 'Texts during the season', 'Mom will understand')}${flip('motion', 'Animations', less.matches ? 'Your phone is set to reduce motion, so they stay off' : 'Confetti, spins and bouncing')}${navigator.vibrate ? flip('buzz', 'Vibration', '') : ''}
+  <h3>Other</h3>${flip('motion', 'Animations', less.matches ? 'Your phone is set to reduce motion, so they stay off' : 'Confetti, spins and bouncing')}${navigator.vibrate ? flip('buzz', 'Vibration', '') : ''}
   <button class="btn wipe ${sure ? 'yes' : ''}" data-a="wipe">${sure ? 'Tap again to erase everything' : 'Erase my progress'}</button><p class="wn">${sure ? 'Seasons, player types, goals and your current run. There is no way back.' : 'Your settings are saved on this phone.'}</p>`; };
   const paint = () => { const l = $('#st'); if (l) l.innerHTML = rows(); };
   acts.settings = () => {

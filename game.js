@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '2.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '2.1.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -258,7 +258,7 @@ screens.season = async () => {
   const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();
   if (vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
-  const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div style="font-weight:700;font-size:17px;margin-top:10px">${esc(t.n)}</div></div>
+  const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div></div>
   <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Colour is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
   <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">Pause</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t));
@@ -268,8 +268,8 @@ screens.season = async () => {
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
-    const g = E.simDay(S.T, se); if (S.car && C.practice(S)) gained(S.car.focus); const msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
-    paint(g); if (msg && Prefs.get('texts')) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
+    const g = E.simDay(S.T, se); if (S.car && C.practice(S)) gained(S.car.focus); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
+    paint(g);
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
   }
   save(); await wait(500); if (run !== me) return;
@@ -280,7 +280,7 @@ screens.season = async () => {
 acts.fast = (_, b) => { fast = true; b.disabled = true; b.textContent = 'Skipping'; };
 acts.pause = () => { save(); Snd.play('tap'); K.player('season'); };
 acts.season = () => screens.season();
-function gained(k) { const f = $('.field'); if (!f) return; const d = document.createElement('div'); d.className = 'gnd'; d.textContent = `+1 ${PN[k].toLowerCase()}, ${Math.round(C.body(S).e[k])} now`; f.append(d); Snd.play('good'); setTimeout(() => d.remove(), 2600); }
+function gained(k) { const f = $('.tnr'); if (!f) return; const o = f.querySelector('.gnd'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'gnd'; d.textContent = `+1 ${PN[k].toLowerCase()}`; f.append(d); Snd.play('good'); setTimeout(() => d.remove(), 2600); }
 function allStar() {
   const a = E.avg(S.se);
   show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${vet() ? ((n => n ? `All-Star number ${n + 1}.` : 'Your first one.')(S.car.hist.filter(h => h.add.includes('All-Star')).length)) + (S.se.as.start ? ' Voted a starter.' : '') : S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds and ${f1(a[2])} assists at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');

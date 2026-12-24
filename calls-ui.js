@@ -1,4 +1,4 @@
-/* The phone: ringing, talking, choosing, and the texts in between. Shares the helpers in game.js through UI. */
+/* The phone: ringing, talking, choosing. Shares the helpers in game.js through UI. */
 window.phone = function (UI) {
 'use strict';
 const { $, app, esc, acts, wait, show, col, on, store, nick } = UI;
@@ -63,13 +63,5 @@ acts.ignore = async () => {
   const sc = $('.pc'); sc.classList.remove('ringing', 'in'); sc.classList.add('live', 'vm'); $('.cring').outerHTML = '<div class="foot copt" id="op"></div>'; $('#tk').innerHTML = '<p class="you">Voicemail</p>'; await wait(700); if (await speak(a.t, true)) ending(a);
 };
 
-/* ---- a text drops in while the season runs ---- */
-let gone = 0;
-function text(x) {
-  const old = $('.txt'); if (old) old.remove(); const d = document.createElement('button'); d.className = 'txt'; d.dataset.a = 'dismiss'; const bg = bgFor(x.who);
-  d.innerHTML = `<span class="ta" style="background:${bg}"><canvas></canvas></span><span class="tb"><b>${esc(x.who.name)}</b>${esc(x.s)}</span>`; app.firstElementChild.append(d); face(d.querySelector('canvas'), x.who); Snd.play('ping'); clearTimeout(gone); gone = setTimeout(() => leave(d), 2600 + x.s.length * 38);
-}
-const leave = d => { if (!d.isConnected) return; d.classList.add('bye'); setTimeout(() => d.remove(), 300); };
-acts.dismiss = (_, b) => leave(b);
-return { quiet() { Snd.hush(); Snd.stopRing(); talkNow = null; }, ringing, text, face, bgFor, lookFor };
+return { quiet() { Snd.hush(); Snd.stopRing(); talkNow = null; }, ringing, face, bgFor, lookFor };
 };
