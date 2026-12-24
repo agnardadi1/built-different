@@ -599,6 +599,7 @@ function verdict(T, S, A, P) {
   if (A.allRook) pl([0, 2, 1][A.allRook], `All-Rookie ${['', 'First', 'Second'][A.allRook]} Team`);
   if (S.as && S.as.in) pl(3, 'All-Star'); A.lead.forEach(l => { if (l.rank === 1) pl(3, `Led the league in ${l.n.toLowerCase()}`); });
   if (champ) pl(14, 'NBA champion'); else if (rounds) sc += rounds * 2;
+  const big = n => n === 'NBA champion' ? 0 : n === 'MVP' ? 1 : 2; add.sort((x, y) => big(x[0]) - big(y[0])); // biggest first, everywhere they are listed
   sc = Math.round(clamp(sc, 1, 100));
   const L = [[92, 'The greatest rookie season ever'], [80, 'A legend by April'], [66, 'Franchise player'], [52, 'A star is born'], [40, 'They found a starter'], [28, 'Solid rotation guy'], [17, 'End of the bench'], [0, 'Out of the league by June']];
   return { sc, t: L.find(x => (A.allNba ? Math.max(sc, 40) : sc) >= x[0])[1], add, champ, rounds, inPo };
