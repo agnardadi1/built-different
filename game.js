@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.0.3', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.0.4', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -262,18 +262,19 @@ const STOPS = E.STOPS;
 let fast = false;
 const strip = (log, n = 82) => { const mx = Math.max(24, ...log.map(g => g.box ? g.box[0] : 0)); return Array.from({ length: n }, (_, i) => log[i] ? bar(log[i], mx) : '<i class="t"></i>').join(''); };
 const bar = (g, mx) => g.box ? `<i class="${g.w ? 'w' : ''}" style="height:${Math.max(4, g.box[0] / mx * 100)}%"></i>` : `<i class="s"></i>`;
+const two = (a, id) => `<div class="sb2"><div><b class="cond" ${id ? 'id="a3"' : ''}>${f1(a[3])}</b><span>steals</span></div><div><b class="cond" ${id ? 'id="a4"' : ''}>${f1(a[4])}</b><span>blocks</span></div></div>`; // the defensive half of the box score
 const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}<em>${r}</em>` : `${g.sit}. You watched from the bench<em>${r}</em>`; }
+function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}, ${pl(g.box[3], 'steal')}, ${pl(g.box[4], 'block')}<em>${r}</em>` : `${g.sit}. You watched from the bench<em>${r}</em>`; }
 const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
   const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();
   if (vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
-  <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div></div>
+  <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div>${two(E.avg(se), 1)}</div>
   <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Colour is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
   <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t));
-  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
+  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
   if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
   paint(se.log[se.log.length - 1]); fast = Prefs.get('season') === 'fast'; await wait(se.day ? 500 : 900);
   const stop = STOPS[S.slot] || 82;
@@ -294,7 +295,7 @@ acts.season = () => screens.season();
 function gained(k) { const f = $('.tnr'); if (!f) return; const o = f.querySelector('.gnd'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'gnd'; d.textContent = `+1 ${PN[k].toLowerCase()}`; f.append(d); Snd.play('good'); setTimeout(() => d.remove(), 2600); }
 function allStar() {
   const a = E.avg(S.se);
-  show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${vet() ? ((n => n ? `All-Star number ${n + 1}.` : 'Your first one.')(S.car.hist.filter(h => h.add.includes('All-Star')).length)) + (S.se.as.start ? ' Voted a starter.' : '') : S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds and ${f1(a[2])} assists at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');
+  show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${vet() ? ((n => n ? `All-Star number ${n + 1}.` : 'Your first one.')(S.car.hist.filter(h => h.add.includes('All-Star')).length)) + (S.se.as.start ? ' Voted a starter.' : '') : S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds, ${f1(a[2])} assists, ${f1(a[3])} steals and ${f1(a[4])} blocks at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');
   confetti(['#141414', '#ffffff', '#f47b2a']);
 }
 
@@ -310,7 +311,7 @@ function seasonEnd() {
   const t = E.myTeam(S.T), sd = E.seedOf(S.T, t.t), a = E.avg(S.se), inn = E.mySeries(S.T, S.P), pi = S.P.playin.find(x => x.teams.includes(t.t));
   const line = inn ? (pi ? 'You survived the play-in. Now it gets real.' : `The ${ord(sd)} seed in the ${t.conf}. You're in the playoffs.`) : pi ? 'You lost in the play-in. That\'s the season.' : `${ord(sd)} in the ${t.conf}. No playoffs this year.`;
   show(`<div class="field" style="padding-bottom:24px"><div style="font-weight:700">Regular season over</div><div class="cond" style="font-size:min(31vw,138px);margin-top:10px">${t.w}–${t.l}</div><p style="font-weight:650;font-size:18px;margin-top:12px">${line}</p></div>
-  <div class="season" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="mid2"><div class="avgs"><div><b class="cond">${f1(a[0])}</b><span>points</span></div><div><b class="cond">${f1(a[1])}</b><span>rebounds</span></div><div><b class="cond">${f1(a[2])}</b><span>assists</span></div></div><div><div class="strip">${strip(S.se.log)}</div><p style="font-size:14px;padding-top:8px" class="mute">${S.se.gp} games, ${Math.round(S.se.min / Math.max(1, S.se.gp))} minutes a night.</p></div></div></div>
+  <div class="season" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="mid2"><div class="avgs"><div><b class="cond">${f1(a[0])}</b><span>points</span></div><div><b class="cond">${f1(a[1])}</b><span>rebounds</span></div><div><b class="cond">${f1(a[2])}</b><span>assists</span></div>${two(a)}</div><div><div class="strip">${strip(S.se.log)}</div><p style="font-size:14px;padding-top:8px" class="mute">${S.se.gp} games, ${Math.round(S.se.min / Math.max(1, S.se.gp))} minutes a night.</p></div></div></div>
   <div class="foot"><button class="btn" data-a="${inn ? 'po' : 'towrap'}">${inn ? 'Go to the playoffs' : 'See your season'}</button></div>`, '', fld(t.t));
 }
 acts.po = () => go('playoffs');
@@ -324,7 +325,7 @@ screens.playoffs = () => {
   <div class="foot">${over ? `<button class="btn" data-a="${champ || !won ? 'poend' : 'pnext'}">${champ ? 'Lift the trophy' : won ? `On to the ${E.RN[P.round + 1].replace('NBA ', '').toLowerCase()}` : 'See your season'}</button>` : `<button class="btn" data-a="game">Play game ${s.g.length + 1}</button>${vet() ? '<div class="two"><button class="btn sec" data-a="series">Finish series</button><button class="btn sec" data-a="allpo">Finish playoffs</button></div>' : '<button class="btn sec" data-a="series">Play out the series</button>'}`}</div>`, '', fld(t.t));
   app.firstElementChild.classList.remove('in');
 };
-const gRow = (g, i, me) => { const my = me ? g.a : g.b, op = me ? g.b : g.a; return `<div class="gm"><span class="cond" style="color:${my > op ? 'var(--win)' : 'var(--mute)'}">${my}–${op}</span><span>Game ${i + 1}<br><span class="mute" style="font-size:14px">${my > op ? 'Win' : 'Loss'}</span></span><em>${g.box ? `${g.box[0]} pts, ${g.box[1]} reb, ${g.box[2]} ast` : ''}</em></div>`; };
+const gRow = (g, i, me) => { const my = me ? g.a : g.b, op = me ? g.b : g.a; return `<div class="gm"><span class="cond" style="color:${my > op ? 'var(--win)' : 'var(--mute)'}">${my}–${op}</span><span>Game ${i + 1}<br><span class="mute" style="font-size:14px">${my > op ? 'Win' : 'Loss'}</span></span><em>${g.box ? `${g.box[0]} pts, ${g.box[1]} reb, ${g.box[2]} ast<br>${g.box[3]} stl, ${g.box[4]} blk` : ''}</em></div>`; };
 acts.game = () => { const s = E.mySeries(S.T, S.P); if (!s.win) E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); };
 acts.series = async () => { const s = E.mySeries(S.T, S.P); while (!s.win) { E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); const me = run; app.querySelectorAll('.foot').forEach(f => f.style.visibility = s.win ? '' : 'hidden'); await wait(420); if (run !== me) return; } };
 acts.allpo = () => { const t = E.myTeam(S.T).t; for (;;) { const s = E.mySeries(S.T, S.P); while (!s.win) E.playGame(S.T, S.se, S.P, s); if (s.win !== t || S.P.round === 3) break; E.finishRound(S.T, S.se, S.P); } save(); screens.playoffs(); };
