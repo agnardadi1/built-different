@@ -347,3 +347,21 @@ canvas.conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .mc .ok{font-style:normal;font-weight:750;font-size:14.500px;color:#0b5d3b;padding-right:4px;max-width:84px;text-align:right}
 .msay{background:var(--fa);color:var(--fc);display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}.msay .cface{width:96px}.msay b{font-size:17px}.msay .say2{margin-top:4px;min-height:3.9em}.msay .btn{grid-column:span 2}
 @media(max-height:620px){.bank>b,.fnf>b{font-size:min(23vw,80px)}.mc{padding:10px 10px 11px 12px;margin-bottom:7px}}
+/* ---------- real rookies: today, and what he can become ---------- */
+.part .rdy{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:12.500px;font-weight:750;color:var(--ink);line-height:1.2}.part .rdy::before{content:"";width:8px;height:8px;border-radius:50%;background:#d8452b;flex:none}.part .rdy.N::before{background:#e8a800}.part .rdy.R{color:var(--ink)}.part.on .rdy{color:inherit}.part.on .rdy::before{background:currentColor!important}
+.part .rdy.ok::before{background:var(--win)}
+.pr div b{flex:none}.pr strong.gw{display:flex;align-items:baseline;gap:7px}.pr .gw small{font-size:17px;display:inline-flex;align-items:center;gap:1px;color:var(--mute);min-width:29px}.pr .gw svg{width:10px;height:10px}
+.toast .grw2{display:flex;align-items:flex-end;gap:8px}.toast .to{display:flex;align-items:flex-end;gap:6px;opacity:0;transform:translateX(-16px);transition:opacity .3s,transform .5s var(--spring)}.toast .to.on{opacity:1;transform:none}.toast .to svg{width:24px;margin-bottom:9px}.toast .to b{font-size:54px}.toast em{font-style:normal;display:block;font-size:14px;font-weight:650;margin-top:8px;opacity:0;transition:opacity .4s .2s}.toast em.on{opacity:1}
+.bar span em{font-style:normal;margin-left:4px;opacity:.85}.bar span em svg{width:13px;height:8px;margin-right:4px}.bar u.pt{position:relative}.bar u.pt i{position:relative;z-index:1}.bar u.pt s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(115deg,currentColor 0 2.500px,transparent 2.500px 6px);opacity:.75;animation:fadeP .5s .7s backwards}@keyframes fadeP{from{opacity:0}}
+.cbm,.cbn{display:block;animation:wd .35s var(--out)}.cbm{margin-top:7px;font-weight:750;font-size:16px}.cbm b{font-size:46px;display:block;margin-top:3px}.cbn{font-size:14px;margin-top:5px}
+@media(max-width:350px){.toast .to b{font-size:44px}.toast .grw2 #tv{font-size:88px}.toast .to svg{width:19px}.cbm b{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.toast .to,.toast em{transition:none}}
+@media(max-height:620px){.ovr:has(.cbm) .ov{font-size:112px}.ovr:has(.cbm){padding-top:4px}.cbm{margin-top:3px;font-size:15px}.cbm b{display:inline-block;font-size:30px;margin:0 0 0 5px;vertical-align:-3px}.cbn{margin-top:2px;font-size:13px}.reveal .bars{gap:5px;margin-top:0}}
+@media(max-width:350px){.reveal .bar .num{white-space:nowrap;font-size:12px}.reveal .bar span em{margin-left:2px}.reveal .bar span em svg{width:9px;margin-right:2px}.reveal .bar div{gap:3px}}
+/* ---------- raw rookies: now and what he could become ---------- */
+.t4 b small{font-size:18px;margin-left:6px;opacity:.55;font-stretch:75%}.sk .cond small{font-size:17px;margin-left:6px;opacity:.6;font-stretch:80%}
+.whs{font-size:13.5px;font-weight:550;margin-top:5px}.plys .sk{padding-bottom:11px}
+.grn .trr{gap:6px}.grn .trr>div{padding:7px 14px}.grn .trr strong{font-size:38px}
+.gov{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;line-height:1.3}.gov b{font-size:64px}
+.ply .po span{line-height:1.25}
+@media(max-height:620px){.grn .trr:has(>:nth-child(4))~.kit{visibility:hidden}.grn .trr{gap:4px}.grn .trr>div{padding:4px 11px}.grn .trr strong{font-size:29px}.grn .trr span{font-size:13px}.grn .trr b{font-size:15.5px}.gov b{font-size:46px}.gov{font-size:14.5px}.grn>p{font-size:14.5px!important}.grw .sk{padding:4px 0}.grw .sk .cond{font-size:26px}}

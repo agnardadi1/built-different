@@ -67,6 +67,8 @@ def line(v):
     r=v['r'];g=v['g'];return [round(f(r[c])/g,1) for c in('pts','trb','ast','stl','blk')]
 def pct(r,a,b): return round(100*f(r[a])/f(r[b])) if f(r[b])>=20 else -1
 players=[];pix={}
+def whole_any(y,pid):
+    c=[v for k,v in rows.items() if k[0]==y and k[1]==pid and k[2] in MULTI] or [v for k,v in rows.items() if k[0]==y and k[1]==pid]; return c[0] if c else None
 def person(pid):
     if pid not in pix:
         i=info[pid]; pix[pid]=len(players); players.append([i['player'],int(f(i['ht_in_in'],78)),len(seasons[pid])])
@@ -122,7 +124,21 @@ for pid,L in cur.items():
 T={}
 for t,L in teams.items():
     L.sort(key=lambda x:-x[6]); T[t]=dict(n=names[(CUR,t)],r=L[:14])
-json.dump(dict(built='2026-12-01',people=players,pools=P,teams=T),open(out,'w'),separators=(',',':'),ensure_ascii=False)
+# what everybody was as a rookie, from his real first season. None when he started before 1980 or hardly played
+first={p:min(int(x) for x in seasons[p]) for p in pix}
+for p,i in pix.items():
+    v=whole_any(first[p],p); players[i].append([rate(s,v['raw'][s],v['mp']) for s in sk] if v else 0)
+# the usual distance between a rookie and the season you pick, by skill and by how good that season was
+EDGE=(55,65,75,85,92,100);gap=[]
+for i,s in enumerate(sk):
+    B=[[] for _ in EDGE]
+    for p in P.values():
+        for q in p['p']:
+            r0=players[q[0]][3]
+            if r0: B[next(j for j,e in enumerate(EDGE) if q[11+i]<e or e==100)].append(max(0,q[11+i]-r0[i]))
+    gap.append([sorted(x)[len(x)//2] if x else 0 for x in B])
+print('gap',gap,'no rookie season',sum(1 for x in players if not x[3]))
+json.dump(dict(gap=gap,built='2026-12-01',people=players,pools=P,teams=T),open(out,'w'),separators=(',',':'),ensure_ascii=False)
 print(len(P),'pools',len(players),'people',len(T),'teams');print(multi[:12])
 ix={s:i for i,s in enumerate(sk)}
 allr={}

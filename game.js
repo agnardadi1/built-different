@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '2.2.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,7 +65,7 @@ function home() {
   const dare = X.dare(), td = X.today(), saved = store.get(KEY), p = {}; E.PARTS.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
   <div class="ver">v${VERSION}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a player out of real NBA stars. Then live his whole career.</p>'}</div>
+  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
   ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">$${E.BUDGET}</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${saved && saved.phase ? 'Daily' : td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook;
@@ -127,18 +127,21 @@ const bud = () => S.mode === 'budget', openParts = () => E.PARTS.map(p => p.k).f
 const cost = (c, k) => E.price(k, c.v[k]), canBuy = (c, k) => !bud() || cost(c, k) <= E.maxSpend(S.money, openParts(), k);
 const canSpin = () => bud() ? S.money - E.RESPIN >= E.reserve(openParts()) : S.re > 0;
 const pips = () => `<div class="pips" aria-label="${filled()} of 7 parts">${E.PARTS.map((_, i) => `<i class="${i < filled() ? 'on' : ''}"></i>`).join('')}${bud() ? `<b class="cash num" aria-label="Money left">$<span id="cash">${S.money}</span></b>` : ''}</div>`;
-const val = (k, p) => k === 'ht' || k === 'en' ? `<span class="seal">Sealed</span>` : `<strong class="cond">${p.val}</strong>`;
+const grows = p => p.r !== undefined && p.r < p.val; // a career rookie: r is where he starts, val is what he can become
+const ARROW = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h32M26 4l9 8-9 8" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ready = (c, k) => { const g = c.v[k] - c.r[k]; return !S.career || !E.SK.includes(k) || c.v[k] < 60 ? '' : g >= 14 ? 'Raw as a rookie' : g >= 6 ? 'Needed time' : 'Ready right away'; };
+const val = (k, p) => k === 'ht' || k === 'en' ? `<span class="seal">Sealed</span>` : `<strong class="cond ${grows(p) ? 'gw' : ''}">${p.r === undefined ? p.val : p.r}${grows(p) ? `<small aria-label="can become ${p.val}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V2M2 6l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${p.val}</small>` : ''}</strong>`;
 const plist = fresh => `<div class="plist scroll">${E.PARTS.map(({ k, n }) => { const p = S.parts[k]; return p ? `<div class="pr ${fresh === k ? 'new' : ''} ${bud() ? 'm' : ''}" style="${sw(p)}"><i></i><div><b>${n}</b><span>${esc(p.n)}</span></div>${bud() ? `<em class="num">$${p.cost}</em>` : ''}${val(k, p)}</div>` : `<div class="pr e"><i></i><div><b>${n}</b></div></div>`; }).join('')}</div>`;
 screens.build = (fresh) => {
   if (S.cur) return choose(true);
   const done = filled() === 7, p = fresh && S.parts[fresh];
   const st = p ? fld(p.t, p.ty) : '--fa:#f47b2a;--fc:#141414';
   const me = show(`<div class="field">${pips()}
-   ${p ? (fresh === 'ht' || fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">${fresh === 'ht' ? 'Sealed until the combine' : 'Sealed until the end'}</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond" id="tv">0</b></div>`) : `<div class="tname"><b class="wide" style="font-size:38px">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `Seven parts. $${E.BUDGET}.` : 'Seven spins. Seven parts.'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : S.career ? '<span style="margin:10px 0 0">Endurance is how many seasons you get. Choose somebody who lasted.</span>' : ''}</div>`}
+   ${p ? (fresh === 'ht' || fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">${fresh === 'ht' ? 'Sealed until the combine' : 'Sealed until the end'}</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span>${grows(p) ? `<div class="grw2"><b class="cond num" id="tv">0</b><span class="to" id="tp">${ARROW}<b class="cond num" id="tq">${p.r}</b></span></div><em id="tn">Rookie, then his best</em>` : '<b class="cond" id="tv">0</b>'}</div>`) : `<div class="tname"><b class="wide" style="font-size:min(38px,4.100vh)">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `Seven parts. $${E.BUDGET}.` : 'Seven spins. Seven parts.'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : S.career ? '<span style="margin:10px 0 0">You get them as rookies. Growing into the real thing is up to you.</span>' : ''}</div>`}
    ${fig(S.parts, { fresh, no: S.no, cls: fresh ? '' : 'idle' })}</div>
    ${plist(fresh)}<div class="foot">${done ? `<button class="btn" data-a="tocombine">Go to the combine</button>` : `<button class="btn" data-a="spin">${filled() ? 'Spin again' : 'Spin'}</button>`}</div>`, 'build', st);
   if (p && bud()) { const c = $('#cash'), from = S.money + p.cost; c.textContent = from; wait(350).then(() => { if (run !== me) return; if (Prefs.calm) c.textContent = S.money; else { const t0 = performance.now(); (function f(t) { if (!c.isConnected) return; const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(from + (S.money - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); } }); }
-  if (p) Snd.play('pick'); if (p && $('#tv')) wait(450).then(() => { if (run !== me) return; countUp($('#tv'), p.val, 800); if (p.val >= 90) wait(700).then(() => { if (run !== me) return; Snd.play('good'); confetti(['#ffffff', '#ffc72c', '#141414']); }); });
+  if (p) Snd.play('pick'); if (p && $('#tv')) wait(450).then(async () => { if (run !== me) return; countUp($('#tv'), p.r === undefined ? p.val : p.r, grows(p) ? 600 : 800); if (grows(p)) { await wait(750); if (run !== me) return; $('#tp').classList.add('on'); $('#tn').classList.add('on'); Snd.play('pick'); countUp($('#tq'), p.val, 700, x => Math.max(p.r, Math.round(x))); } if (p.val >= 90) wait(700).then(() => { if (run !== me) return; Snd.play('good'); confetti(['#ffffff', '#ffc72c', '#141414']); }); });
 };
 acts.spin = async () => {
   S.cur = E.spin(S.seen, S.seed); S.seen.push(S.cur); save();
@@ -167,7 +170,7 @@ acts.open = v => {
   const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% from three, ${f1(c.a3)} tries` : 'Hardly shot threes'], fi: [pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], ht: ['Hidden, take a guess'], en: [S.career ? 'You play exactly as many seasons as he did. Hidden' : 'Seasons played. Hidden, take a guess'] };
   const w = document.createElement('div'); w.id = 'sh';
   w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}"><button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button><h2 class="wide">${esc(c.n)}</h2><p class="sub mute">${E.POSN[c.pos]}, ${yr(c.y)} ${esc(nick(p.team))}. ${f1(c.s[0])} points a game.${bud() ? ` You have <b style="color:var(--ink)">$${S.money}</b>, and ${openParts().length} part${openParts().length > 1 ? 's' : ''} to buy.` : ''}</p>
-  <div class="parts">${E.PARTS.map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part ${k === 'en' ? 'w' : ''}" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b><span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span></button>`; }).join('')}</div>
+  <div class="parts">${E.PARTS.map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part ${k === 'en' ? 'w' : ''}" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b><span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span>${ok && ready(c, k) ? `<small class="rdy ${ready(c, k) === "Ready right away" ? "ok" : ready(c, k)[0]}">${ready(c, k)}</small>` : ''}</button>`; }).join('')}</div>
   <button class="btn" id="take" data-a="take" disabled>Choose a part to take</button></div>`;
   app.firstElementChild.append(w); shown = performance.now();
 };
@@ -175,15 +178,16 @@ acts.close = () => { const w = $('#sh'); if (!w) return; w.querySelectorAll('.sc
 acts.part = (k, b) => { sel.k = k; app.querySelectorAll('.part').forEach(x => x.classList.toggle('on', x === b)); const t = $('#take'); t.disabled = false; t.textContent = `Take ${poss(last(sel.c.n))} ${PN[k].toLowerCase()}${bud() ? ` for $${cost(sel.c, k)}` : ''}`; };
 acts.take = async () => {
   if (!sel || !sel.k || S.parts[sel.k]) return; const { c, k, p } = sel; if (!canBuy(c, k)) return; sel = null;
-  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: c.v[k] }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
+  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: c.v[k], ...(S.career && E.SK.includes(k) ? { r: c.r[k] } : {}) }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
   Prefs.buzz(12);
   acts.close(); await wait(230); screens.build(k);
 };
 
 /* ---------- draft night ---------- */
-const meB = () => E.build(Object.fromEntries(E.PARTS.map(p => [p.k, S.parts[p.k].val])));
+const isRaw = () => !!S.parts.sh && S.parts.sh.r !== undefined; // careers start with real rookie numbers, everything else with the season you picked
+const meB = () => E.build(E.startOf(S.parts)), pkB = () => E.build(E.peakOf(S.parts)); // today, and everything he could become
 acts.tocombine = () => { // the class shows up and everybody gets measured
-  const me = { n: S.n, v: Object.fromEntries(E.PARTS.map(p => [p.k, S.parts[p.k].val])), b: meB() }, cls = E.draftClass(me, bud());
+  const me = { n: S.n, v: E.startOf(S.parts), b: meB(), pot: isRaw() ? E.peakOf(S.parts) : undefined }, cls = E.draftClass(me, bud(), isRaw());
   S.cb = CB.run(cls, S.seed); S.cls = CB.pack(cls); go('combine');
 };
 screens.combine = () => UI.combine.show();
@@ -193,7 +197,7 @@ acts.todraft = () => {
   const mine = d.picks.find(p => p.c.me); S.pick = mine ? mine.no : 0;
   S.board = d.picks.map(p => ({ no: p.no, t: p.t, n: p.c.n, pos: p.c.pos, me: p.c.me }));
   S.watch = cls.filter(c => !c.me).sort((a, b) => b.look - a.look).slice(0, 8).map(c => ({ n: c.n, pos: c.pos }));
-  S.rank = cls.filter(c => c.b.ovr > mb.ovr).length + 1; const top = cls.filter(c => !c.me).sort((a, b) => b.b.ovr - a.b.ovr)[0]; S.topR = { n: top.n, ovr: top.b.ovr };
+  S.rank = cls.filter(c => c.b.ovr > mb.ovr).length + 1; const top = cls.filter(c => !c.me).sort((a, b) => b.b.ovr - a.b.ovr)[0]; S.topR = { n: top.n, ovr: top.b.ovr }; if (isRaw()) { const mp = pkB().ovr; S.rankP = cls.filter(c => !c.me && E.build(c.pot || c.v).ovr > mp).length + 1; }
   go('draft');
 };
 screens.draft = async () => {
@@ -221,20 +225,21 @@ const drow = p => { const c = col(p.t); return `<div class="dr" style="--a:${c.a
 let skipD = false; acts.skipd = () => { skipD = true; };
 acts.reveal = () => screens.reveal();
 screens.reveal = async () => {
-  const b = meB(), t = E.myTeam(S.T), px = innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
+  const b = meB(), pk = isRaw() ? pkB() : null, t = E.myTeam(S.T), px = innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
   const me = show(`<div class="top"><h2 class="wide" style="font-size:28px">${esc(S.n)}</h2></div>
-  <div class="ovr"><div class="ov cond num" id="ov">??</div><div><b style="font-size:19px">Overall</b><p id="rl">${E.htStr(b.ht)}, ${E.POSN[b.pos].toLowerCase()}. The last thing nobody knows.</p></div></div>
+  <div class="ovr"><div class="ov cond num" id="ov">??</div><div><b style="font-size:19px">${pk ? 'Overall today' : 'Overall'}</b><p id="rl">${E.htStr(b.ht)}, ${E.POSN[b.pos].toLowerCase()}. The last thing nobody knows.</p></div></div>
   <div class="reveal"><div class="ruler" style="height:${px * 107}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" style="bottom:${b.ht * px}px;opacity:1"></div>${fig(suited(), { no: S.no, style: `height:${78 * body * px}px;transform:scale(${(b.ht / 78).toFixed(3)})` })}</div><div class="bars" id="br"></div></div>
   <div class="foot"><button class="btn light" data-a="team" id="nx" style="visibility:hidden">Meet your team</button></div>`, 'wrap', fld(t.t));
   S.phase = 'reveal'; save();
   await wait(900); if (run !== me) return;
   const br = $('#br'); // one skill at a time, then the number they add up to
-  for (const k of E.SK) { br.insertAdjacentHTML('beforeend', `<div class="bar"><div><span>${PN[k]}</span><span class="num">${Math.round(b.e[k])}</span></div><u><i style="width:${b.e[k]}%"></i></u></div>`); Snd.play('pick'); await wait(420); if (run !== me) return; }
-  br.insertAdjacentHTML('beforeend', '<p style="font-size:14px;font-weight:600;line-height:1.3">Your height is already in these. It moves everything except shooting.</p>');
+  for (const k of E.SK) { br.insertAdjacentHTML('beforeend', `<div class="bar"><div><span>${PN[k]}</span><span class="num">${Math.round(b.e[k])}${pk && Math.round(pk.e[k]) > Math.round(b.e[k]) ? `<em>${ARROW}${Math.round(pk.e[k])}</em>` : ''}</span></div><u class="${pk ? 'pt' : ''}"><i style="width:${b.e[k]}%"></i>${pk && pk.e[k] > b.e[k] ? `<s style="left:${b.e[k]}%;width:${pk.e[k] - b.e[k]}%"></s>` : ''}</u></div>`); Snd.play('pick'); await wait(420); if (run !== me) return; }
+  br.insertAdjacentHTML('beforeend', `<p style="font-size:14px;font-weight:600;line-height:1.3">${pk ? 'Striped is what you can grow into. Your height is already in these.' : 'Your height is already in these. It moves everything except shooting.'}</p>`);
   await wait(1000); if (run !== me) return;
   const ov = $('#ov'); countUp(ov, b.ovr, 1700); await wait(1750); if (run !== me) return;
   Snd.play('slam'); Prefs.buzz(24); if (!Prefs.calm) ov.animate([{ transform: 'scale(1.22)' }, { transform: 'scale(.96)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   $('#rl').textContent = S.rank === 1 ? 'Best in the class.' : `${ord(S.rank)} best in a class of 61.`; if (S.rank <= 3) { const c = col(t.t); confetti([c.b, '#ffffff', '#ffc72c']); }
+  if (pk) { await wait(900); if (run !== me) return; $('#rl').insertAdjacentHTML('beforeend', `<span class="cbm">Could become <b class="cond num" id="pv">${b.ovr}</b></span>${S.rankP === 1 ? '<span class="cbn">Nobody in the class has more potential.</span>' : ''}`); Snd.play('good'); countUp($('#pv'), pk.ovr, 900, x => Math.max(b.ovr, Math.round(x))); }
   $('#nx').style.visibility = '';
 };
 

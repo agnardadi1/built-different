@@ -4,7 +4,7 @@ A phone game about building a basketball rookie out of real NBA players. Spin a 
 
 No build step. It is plain HTML, CSS and JavaScript, so Vercel can serve the folder as it is.
 
-Three ways to play: a career, a single season, and a single season on a $100 budget where every part has a price. A career lasts exactly as many seasons as the player you took endurance from really played. You can retire any summer before that. Three blocks of training every summer and one practice focus during the season make a skill up to 8 points better than what you picked.
+Three ways to play: a career, a single season, and a single season on a $100 budget where every part has a price. A career lasts exactly as many seasons as the player you took endurance from really played. You can retire any summer before that. In a career every skill starts at what that player really was in his own rookie season and can grow to the season you picked. It comes out over about five years, faster with minutes, training and practice.
 
 ## Files
 
@@ -27,7 +27,7 @@ Three ways to play: a career, a single season, and a single season on a $100 bud
 - `ranks.json`: 10,000 simulated seasons, used for how rare each player type is
 - `body.js`: paints the player in team colours, using the layers in `art/`
 - `teams.js`: team colours by era
-- `data.json`: players, ratings and current rosters (as of December 1, 2026)
+- `data.json`: players, ratings, rookie ratings and current rosters (as of December 1, 2026)
 
 ## Tools
 

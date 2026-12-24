@@ -37,6 +37,6 @@ function verdict(me, o) {
 }
 const show = (k, x) => { const u = LIST.find(q => q[0] === k)[3], n = v => v % 1 ? v.toFixed(1) : String(v); return u === 'len' ? [`${Math.floor(x / 12)}'${n(x % 12)}"`, `${Math.round(x * 2.54)} cm`] : u === 'in' ? [`${n(x)}"`, `${Math.round(x * 2.54)} cm`] : u === 's' ? [x.toFixed(2), 'seconds'] : [String(x), 'of 25']; };
 /* the class goes to the save without anything that can be worked out again */
-const pack = cls => cls.map(c => ({ n: c.n, v: c.v, look: +c.look.toFixed(2), me: c.me ? 1 : undefined })), unpack = L => L.map(c => { const b = E.build(c.v); return { ...c, b, pos: b.pos, me: !!c.me }; });
+const pack = cls => cls.map(c => ({ n: c.n, v: c.v, pot: c.pot, look: +c.look.toFixed(2), me: c.me ? 1 : undefined })), unpack = L => L.map(c => { const b = E.build(c.v); return { ...c, b, pos: b.pos, me: !!c.me }; });
 const api = { LIST, measure, run, show, pack, unpack, RIM: 120 }; root.CB = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
