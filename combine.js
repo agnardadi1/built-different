@@ -15,7 +15,7 @@ function measure(v, id) {
   r.ht = h; r.wing = half(h + 4.2 + (v.de - 70) * .035 + g('wing') * 1.8); r.reach = half(h * 1.325 + (r.wing - h - 4) * .45 + g('reach') * .6);
   const mv = 35.2 + (v.fi - 70) * .16 - (h - 78) * .55 + l.mv * 1.9; r.mv = half(clamp(mv, 23, 46)); r.sv = half(clamp(mv * .62 + 7.6 + l.sv * .9, 19, Math.min(38.5, r.mv - 1.5)));
   r.lane = to(clamp(11.25 - (v.de - 70) * .012 + (h - 78) * .072 - l.lane * .19, 10.05, 12.95), 2); r.run = to(clamp(3.27 - (v.fi - 70) * .0025 + (h - 78) * .014 - l.run * .05, 2.95, 3.7), 2);
-  r.shot = Math.round(clamp(curve(v.sh, [[30, 7], [50, 10], [65, 13], [78, 16], [90, 19], [99, 21.5]]) + l.shot * 1.7, 2, 25));
+  r.shot = Math.round(clamp(curve(v.old ? v.sh : E.fit('sh', v.sh, v.ht), [[30, 7], [50, 10], [65, 13], [78, 16], [90, 19], [99, 21.5]]) + l.shot * 1.7, 2, 25));
   return { r, luck: LUCK.reduce((a, k) => a + l[k], 0) / Math.sqrt(LUCK.length) };
 }
 const spots = c => { const L = c.slice().sort((a, b) => b.look - a.look); return p => L.indexOf(p) + 1; };

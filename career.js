@@ -20,7 +20,7 @@ const raw = S => S.parts.sh.r !== undefined, base0 = (S, k) => raw(S) ? S.parts[
 const worn = S => fade(S.car.len, S.car.year) * (1 - Math.min(.35, (S.car.care || 0) * .04)) * help(S).fade; // recovery work softens the end, it never moves it
 function body(S) { // what your seven parts are worth this season
   const c = S.car, f = worn(S), g = c.gain || {}, v = {}; for (const k of SK) v[k] = clamp(base0(S, k) + (g[k] || 0) - f * WEAR[k], 25, 99);
-  v.ht = S.parts.ht.val; v.en = c.len; return E.build(v);
+  v.ht = S.parts.ht.val; v.en = c.len; if (!S.parts.ht.f) v.old = 1; return E.build(v);
 }
 function wearIt(S) { // put this season's body on the player in the league
   const p = E.meOf(S.T), b = body(S); Object.assign(p, { ovr: b.ovr, o: b.o, d: b.d, s36: b.s36.slice(), usg: b.usg, bonus: 0, en: b.en, old: S.car.year > 1 }); E.rotate(E.myTeam(S.T)); return b;

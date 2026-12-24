@@ -3,8 +3,8 @@
 'use strict';
 const SK = ['sh', 'fi', 'pl', 're', 'de'];
 const PARTS = [
-  { k: 'sh', n: 'Shooting' }, { k: 'fi', n: 'Finishing' }, { k: 'pl', n: 'Playmaking' },
-  { k: 're', n: 'Rebounding' }, { k: 'de', n: 'Defense' }, { k: 'ht', n: 'Height' }, { k: 'en', n: 'Endurance' }];
+  { k: 'ht', n: 'Height' }, { k: 'sh', n: 'Shooting' }, { k: 'fi', n: 'Finishing' }, { k: 'pl', n: 'Playmaking' },
+  { k: 're', n: 'Rebounding' }, { k: 'de', n: 'Defense' }, { k: 'en', n: 'Endurance' }]; // height first: the body decides what the rest is worth
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const POSN = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' };
 const EAST = ['ATL', 'BOS', 'BRK', 'CHO', 'CHI', 'CLE', 'DET', 'IND', 'MIA', 'MIL', 'NYK', 'ORL', 'PHI', 'TOR', 'WAS'];
@@ -30,7 +30,7 @@ function debut(row) {
   const f = DB.people[row[0]][3], o = {}; SK.forEach((k, i) => { const v = row[11 + i]; o[k] = Math.max(30, Math.min(v, f ? f[i] : v - (DB.gap || GAP)[i][EDGE.findIndex(e => v < e)])); }); return o;
 }
 /* what a set of parts is worth on day one. Parts without r are finished products */
-const startOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].r === undefined ? parts[k].val : parts[k].r; return v; }, peakOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].val; return v; };
+const startOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].r === undefined ? parts[k].val : parts[k].r; if (!parts.ht.f) v.old = 1; return v; }, peakOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].val; if (!parts.ht.f) v.old = 1; return v; };
 function pool(key) { const p = DB.pools[key]; return { key, team: p.n, abbr: p.t, y: p.y, dec: +key.split('|')[1], players: p.p.map(card) }; }
 const mix = (a, b) => { let h = (a ^ Math.imul(b + 1, 0x9E3779B1)) >>> 0; h = Math.imul(h ^ h >>> 16, 0x85ebca6b) >>> 0; h = Math.imul(h ^ h >>> 13, 0xc2b2ae35) >>> 0; return (h ^ h >>> 16) >>> 0; };
 // with a seed, the same seed always gives the same row of teams, whatever you pick on the way
@@ -53,6 +53,16 @@ const maxSpend = (money, open, k) => money - reserve(open.filter(x => x !== k));
 
 /* ---------- turning seven parts into a player ---------- */
 const posOf = ht => ht <= 75 ? 'PG' : ht <= 77 ? 'SG' : ht <= 80 ? 'SF' : ht <= 82 ? 'PF' : 'C';
+/* What a body does to every skill, in points, by inches. Nothing is free: what a giant gains inside he pays for with the ball in his hands */
+const FIT = {
+  sh: [[66, 3], [73, 3], [76, 1], [78, 0], [81, -1], [84, -5], [87, -12], [91, -19]],
+  fi: [[66, -7], [69, -5], [73, -2], [76, -1], [78, 0], [81, 1], [84, 4], [87, 6], [91, 8]],
+  pl: [[66, 8], [69, 7], [73, 5], [76, 2], [78, 0], [81, -3], [84, -6], [87, -11], [91, -16]],
+  re: [[66, -9], [69, -8], [73, -5], [76, -2], [78, 0], [81, 3], [84, 7], [87, 11], [91, 14]],
+  de: [[66, -7], [69, -5], [73, -2], [76, -1], [78, 0], [81, 1], [84, 4], [87, 8], [91, 10]]
+};
+const FREAK = [[67, 2.2], [70, 1.3], [73, .4], [76, .2], [79, 0], [81, -.4], [83, 0], [85, .7], [87, 1.7], [91, 3.4]]; // too quick or too long to have an answer for
+const shift = (k, ht) => FIT[k] ? Math.round(curve(ht, FIT[k])) : 0, fit = (k, x, ht) => FIT[k] && ht ? clamp(x + shift(k, ht), 25, 99) : x;
 function build(v) {
   const h = clamp(v.ht, 66, 90) - 78.5;
   const e = {
@@ -62,12 +72,12 @@ function build(v) {
     re: v.re + h * 1.0,
     de: v.de + h * .6
   };
-  for (const k of SK) e[k] = clamp(e[k], 25, 99);
+  for (const k of SK) e[k] = v.old ? clamp(e[k], 25, 99) : fit(k, v[k], v.ht); // old: a run from before height came first keeps its old numbers
   // Elite skills are worth more than the same points spread around.
   const w = { sh: .23, fi: .24, pl: .2, re: .13, de: .2 };
   const avg = sum(SK, k => w[k] * e[k]);
   const peak = SK.map(k => e[k]).sort((a, b) => b - a);
-  const mix = avg * .78 + (peak[0] + peak[1]) / 2 * .22;
+  const mix = avg * .78 + (peak[0] + peak[1]) / 2 * .22 + (v.old ? 0 : curve(v.ht, FREAK));
   const ovr = Math.round(clamp(curve(mix, [[45, 44], [60, 57], [68, 64], [74, 68], [79, 71], [83, 74.5], [86, 78], [89, 82], [91.5, 86.5], [93.5, 91], [95, 95], [97, 99]]), 42, 99));
   const imp = (ovr - 71.5) / 2.45 + Math.max(0, ovr - 84) * .18;                       // total impact per 100 possessions
   const offLean = (e.sh * .37 + e.fi * .33 + e.pl * .3) - (e.de * .7 + e.re * .3);
@@ -107,12 +117,12 @@ function rookie(used, budget, top, raw) { // top: 0 to 1, a prospect who picked 
     let best = null;
     const looks = top ? 14 + Math.floor(top * 60) : 1 + Math.floor(savvy * 7);
     for (let i = 0; i < looks; i++) {
-      const c = pick(ps), k = pick(left);
-      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : c.v[k];
+      const c = pick(ps), k = v.ht ? pick(left) : 'ht';
+      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : fit(k, c.v[k], v.ht);
       const cost = budget ? price(k, c.v[k]) : 0; if (budget && cost > maxSpend(money, left, k)) continue;
       const worth = val - cost * thrift; if (!best || worth > best.worth) best = { c, k, worth, cost };
     }
-    if (!best) { const k = left[0], c = ps.slice().sort((a, b) => price(k, a.v[k]) - price(k, b.v[k]))[0]; best = { c, k, cost: price(k, c.v[k]) }; }
+    if (!best) { const k = v.ht ? left[0] : 'ht', c = ps.slice().sort((a, b) => price(k, a.v[k]) - price(k, b.v[k]))[0]; best = { c, k, cost: price(k, c.v[k]) }; }
     money -= best.cost;
     v[best.k] = best.c.v[best.k]; r0[best.k] = SK.includes(best.k) ? best.c.r[best.k] : v[best.k]; from[best.k] = best.c.n; left.splice(left.indexOf(best.k), 1);
   }
@@ -337,7 +347,7 @@ function situation(T, S, who) { // everything a call may ask about or mention
   const vets = t.r.filter(x => !x.me && !x.rk && x.m > 14).sort((x, y) => y.ovr - x.ovr), sd = seedOf(T, t.t), P = who.parts || {}, nm = k => P[k] ? L(P[k].n) : 'somebody';
   return { m: p.m, ovr: p.ovr, ht: p.ht, hts: htStr(p.ht), pct: t.w / Math.max(1, t.w + t.l), rec: `${t.w}–${t.l}`, seed: sd, seedo: NTH(sd), conf: t.conf, win: up ? run : 0, lose: up ? 0 : run, inj: S.out > 0,
     hot: g.length > 8 && m5 > a[0] * 1.13, cold: g.length > 8 && m5 < a[0] * .87, fansup: S.fans >= 2, vet: vets[0] && vets[0].n, mate: vets[1] && vets[1].n, n: String(p.n).split(' ')[0], no: who.no,
-    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
+    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.ht && P.ht.f ? fit('sh', P.sh.val, P.ht.val) : P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
 }
 const STORY = { minutes: .35, load: .35, role: .3, dealt: 1, deadline: .5, reporter: .25, tank: .6, knock: .25 };
 /* what has happened since game `day` */
@@ -352,7 +362,7 @@ function person(T, S, key) {
   if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0)) % A.coach.length]; // nobody keeps that job forever
   if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
-  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } }
+  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else out.name = 'Your draft night rival'; }
   return out;
 }
 function rivalOf(T, S) {
@@ -660,6 +670,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);
