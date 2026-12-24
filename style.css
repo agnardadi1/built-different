@@ -143,7 +143,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #2b6cff;outline-offse
 .ruler span{position:absolute;left:0;border-top:2px solid currentColor;width:12px;font-size:13px;font-weight:700}.ruler span em{position:absolute;left:18px;top:-10px;font-style:normal;white-space:nowrap}
 .ruler .fig{position:absolute;bottom:0;left:44px;transform-origin:34% 100%;transition:transform 1.5s var(--spring)}
 .ov{font-size:min(50vw,205px);flex:none}.ovr{display:flex;gap:14px;align-items:center;padding:14px 16px 0}.ovr p{font-weight:600;font-size:15px;line-height:1.35;margin-top:4px}
-.mark{position:absolute;left:0;right:0;border-top:2.5px dashed currentColor;opacity:0;transition:opacity .4s .9s;height:0;font-weight:800;font-size:15px;text-align:right;bottom:0;z-index:1}.bars{display:grid;gap:9px;margin-top:12px}
+.mark{position:absolute;left:58px;right:0;border-top:2.5px dashed currentColor;opacity:0;transition:opacity .4s .9s;height:0;font-weight:800;font-size:15px;text-align:right;bottom:0;z-index:1}.bars{display:grid;gap:9px;margin-top:12px}
 .bar{font-size:14px;font-weight:650}.bar div{display:flex;justify-content:space-between}
 .bar u{display:block;height:8px;border-radius:4px;background:#ffffff40;overflow:hidden;margin-top:3px;text-decoration:none}
 .bar u i{display:block;height:100%;border-radius:4px;background:currentColor;transform-origin:0;animation:grow 1s var(--out) backwards}@keyframes grow{from{transform:scaleX(0)}}
@@ -267,3 +267,4 @@ canvas.conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .seq div{display:flex;gap:6px}.seq .tx{min-height:44px;font-size:14px;padding:0 12px}.wipe{margin-top:22px;background:var(--soft);color:#b3161b}.wipe.yes{background:#b3161b;color:#fff}.sets .wn{max-width:none;margin:10px 0 0;font-size:14px;font-weight:500;text-align:center;color:var(--mute)}
 @media(max-width:350px){.seq{flex-wrap:wrap;gap:6px}.seq div{width:100%}.seq .tx{flex:1}}
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
+.wrap .kit .fig,.wrap .ruler .fig,.wrap .hero .fig,.wrap .benched .fig,.wrap .phot .fig,.wrap .mid .fig{background:radial-gradient(ellipse 50% 50% at 50% 50%,#ffffff66,#ffffff30 50%,#fff0)}

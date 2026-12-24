@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '1.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '1.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,8 +38,8 @@ function mount(root) {
     Body.draw(a, o.parts, { ...base, skip: o.fresh }); if (b) Body.draw(b, o.parts, { ...base, only: o.fresh });
   });
 }
-/* once drafted, the jersey belongs to whoever he plays for */
-const suited = () => { const t = E.myTeam(S.T); return { ...S.parts, de: { ...S.parts.de, t: t.t, ty: 2027, team: nick(t.n).replace('Trail ', '') } }; };
+/* once drafted, the whole uniform belongs to whoever he plays for */
+const suited = () => { const t = E.myTeam(S.T); const kit = {}; for (const { k } of E.PARTS) kit[k] = { ...S.parts[k], t: t.t, ty: 2027 }; kit.de.team = nick(t.n).replace('Trail ', ''); return kit; };
 const ANY = ['CHI', 'LAL', 'BOS', 'SAC', 'ORL', 'MIA', 'PHO', 'SEA', 'TOR', 'CHO', 'NYK', 'UTA', 'GSW', 'HOU', 'MIL', 'IND', 'DEN', 'POR'];
 const rndPart = () => ({ t: E.pick(ANY), ty: E.pick([1986, 1996, 2006, 2026]) });
 
@@ -208,7 +208,8 @@ screens.draft = async () => {
   if (S.pick) { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = S.pick; $('#dt').textContent = t.n; $('#dp').textContent = 'are on the clock'; await wait(2000); }
   else { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = '0'; $('#dt').textContent = 'Sixty names. Not yours.'; $('#dp').textContent = 'Then the phone rings.'; await wait(2400); }
   if (run !== me) return;
-  const again = show(`<div class="top" style="font-weight:700;font-size:17px;opacity:.95">${S.pick ? `Pick ${S.pick}, ${esc(t.n)}` : `Undrafted. Signed by the ${esc(t.n)}`}</div><div class="mid" style="justify-content:flex-start;padding-top:10px"><h1 class="wide big">${esc(S.n)}</h1><p style="font-weight:600;font-size:17px">${S.pick ? `The ${esc(t.n)} take ${/^[aeiou]/i.test(E.POSN[meB().pos]) ? 'an' : 'a'} ${E.POSN[meB().pos].toLowerCase()} made of spare parts.` : 'One team saw a hole in their depth chart and picked up the phone.'}</p><div style="flex:1;min-height:0;display:flex;justify-content:center">${fig(suited(), { fresh: S.pick ? 'de' : '', cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="reveal">See what they got</button></div>`, 'wrap', c);
+  const again = show(`<div class="top" style="font-weight:700;font-size:17px;opacity:.95">${S.pick ? `Pick ${S.pick}, ${esc(t.n)}` : `Undrafted. Signed by the ${esc(t.n)}`}</div><div class="mid" style="justify-content:flex-start;padding-top:10px"><h1 class="wide big">${esc(S.n)}</h1><p style="font-weight:600;font-size:17px">${S.pick ? `The ${esc(t.n)} take ${/^[aeiou]/i.test(E.POSN[meB().pos]) ? 'an' : 'a'} ${E.POSN[meB().pos].toLowerCase()} made of spare parts.` : 'One team saw a hole in their depth chart and picked up the phone.'}</p><div class="kit" style="flex:1;min-height:0;display:flex;justify-content:center">${fig(S.parts, { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="reveal">See what they got</button></div>`, 'wrap', c);
+  wait(1100).then(() => { const w = $('.kit'); if (run !== again || !w) return; w.innerHTML = fig(suited(), { cls: 'idle', no: S.no, style: 'height:100%' }); mount(w); Snd.play('slam'); Prefs.buzz(18); if (!Prefs.calm) w.animate([{ transform: 'scale(1.09,.93)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); });
   const k = col(t.t); if (S.pick && S.pick <= 30) { confetti([k.b, '#ffffff', '#f47b2a', '#ffc72c']); Snd.play('crowd'); } S.phase = 'reveal'; save();
 };
 const drow = p => { const c = col(p.t); return `<div class="dr" style="--a:${c.a};--b:${c.b}"><span class="cond">${p.no}</span><i></i><b>${esc(p.n)}</b><span>${p.pos}</span></div>`; };
