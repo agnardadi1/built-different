@@ -68,7 +68,38 @@ for y in {k[0] for k in rim}: # guards against guards, wings against wings, in t
 for k,v in rows.items():
     if k in rim:
         a,b=own_kind[k[0],grp(k)];z=.5*(rim[k]-m1)/s1+.5*((rim[k]-a)/b+(-.12,.12,.12)[grp(k)]);v['raw']['fi']=.68*(m0+z*s0*1.08)+.32*v['raw']['fi']
-    if v['r']['player'] in CROWN: v['raw']['fi']+=.5+.3*CROWN[v['r']['player']] # they won the dunk contest. It counts for something
+    if v['r']['player'] in CROWN: v['raw']['fi']+=.8+.3*CROWN[v['r']['player']] # they won the dunk contest. It counts for something
+# before 1997 nobody wrote down where a shot came from. So learn from the years where they did: what does the ordinary
+# stat line of a great finisher look like? Then read the old stat lines the same way
+import numpy as np
+RUNNER={1984:'Julius Erving',1985:'Michael Jordan',1986:'Dominique Wilkins',1987:'Jerome Kersey',1988:'Dominique Wilkins',1989:'Clyde Drexler',1990:'Kenny Smith',1991:'Shawn Kemp',1992:'Larry Johnson',1993:'Clarence Weatherspoon',1994:'Robert Pack',1995:'Isaiah Rider',1996:'Michael Finley'}
+SECOND=collections.Counter(RUNNER.values())
+def look(k):
+    v=rows[k];r=v['r'];m=36/v['mp'];x2=f(r['x2pa'])*m;ftp=(f(r['ft'])+30)/(f(r['fta'])+40);p2=(f(r['x2p'])+30)/(f(r['x2pa'])+62);g=grp(k)
+    return [1,f(r['x2p'])*m,x2,p2*10,f(r['fta'])*m,f(r['fta'])/max(60,f(r['x2pa']))*5,f(r['orb'])*m,f(r['blk'])*m,ftp*5,f(r['x3pa'])*m,f(r['ast'])*m,g==0,g==1,(f(info[k[1]]['ht_in_in'],78)-78)/4]
+T=[k for k in rim if ok(k) and k[0]<=2012] # the game changed after that
+z97={k:.5*(rim[k]-m1)/s1+.5*((rim[k]-own_kind[k[0],grp(k)][0])/own_kind[k[0],grp(k)][1]+(-.12,.12,.12)[grp(k)]) for k in T}
+A_=np.array([look(k) for k in T],float);yy=np.array([z97[k] for k in T]);w_,*_=np.linalg.lstsq(A_,yy,rcond=None);pr_=A_@w_;print('old finishing model, r',round(float(np.corrcoef(pr_,yy)[0,1]),3));grow=yy.std()/pr_.std()
+for k,v in rows.items():
+    if k not in rim and f(v['r']['x2pa'])>0: v['raw']['fi']=.6*(m0+float(np.dot(look(k),w_))*(.5+.5*grow)*s0*1.08)+.4*v['raw']['fi']
+    v['fi0']=v['raw']['fi']
+    if v['r']['player'] in SECOND: v['raw']['fi']+=.55*SECOND[v['r']['player']]
+# defense: the box score misses the best ones, so what they won counts too. Steals and blocks crowns, votes, and a reputation built over years
+sh_={}
+for a in rd('Player Award Shares'):
+    if a['award'].replace('nba ','')=='dpoy': sh_[int(a['season']),a['player_id']]=(f(a['share']),a['winner']=='TRUE')
+lead=collections.defaultdict(float)
+for y in {k[0] for k in rows}:
+    L=[k for k in rows if k[0]==y and rows[k]['g']>=50 and not (k[2] not in MULTI and any((y,k[1],m) in rows for m in MULTI))]
+    for c,W in(('stl',1.15),('blk',1.0)):
+        for i,k in enumerate(sorted(L,key=lambda k:-f(rows[k]['r'][c])/rows[k]['g'])[:10]): lead[y,k[1]]+=W*(1-i*.085)
+name_=collections.defaultdict(float)
+for (y,pid),x in alld.items(): name_[pid]+=.22*x
+for (y,pid),(x,won) in sh_.items(): name_[pid]+=.45 if won else .25*x
+for (y,pid),x in lead.items(): name_[pid]+=.13*x
+for k,v in rows.items():
+    q=(k[0],k[1]);v['de0']=v['raw']['de']+lead[q]*.7+1.5*sh_.get(q,(0,))[0]
+    v['raw']['de']+=lead[q]+2.2*sh_.get(q,(0,))[0]+1.35*min(2.5,name_[k[1]])
 # shooting: how he compared with everybody else in his own years, not how many threes the league happened to take.
 # Threes made, threes hit, touch from the line and the long twos, then what he proved over a whole career
 from statistics import NormalDist
@@ -180,7 +211,7 @@ for t,L in teams.items():
 # what everybody was as a rookie, from his real first season. None when he started before 1980 or hardly played
 first={p:min(int(x) for x in seasons[p]) for p in pix}
 for p,i in pix.items():
-    v=whole_any(first[p],p); players[i].append([rate(s,v['sh0'] if s=='sh' else v['raw'][s],v['mp']) for s in sk] if v else 0)
+    v=whole_any(first[p],p); players[i].append([rate(s,v[{'sh':'sh0','de':'de0','fi':'fi0'}[s]] if s in('sh','de','fi') else v['raw'][s],v['mp']) for s in sk] if v else 0)
 # the usual distance between a rookie and the season you pick, by skill and by how good that season was
 EDGE=(55,65,75,85,92,100);gap=[]
 for i,s in enumerate(sk):

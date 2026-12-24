@@ -25,12 +25,12 @@ function card(row) {
   return { id: row[0], n, y: row[1], pos: row[2], s: row.slice(3, 8), p3: row[8], a3: row[9], p2: row[10], v: { sh: row[11], fi: row[12], pl: row[13], re: row[14], de: row[15], ht, en }, r: debut(row) };
 }
 /* the same player as a rookie: his own first season, or the usual distance when nobody measured it */
-const EDGE = [55, 65, 75, 85, 92, 101], GAP = [[0, 4, 8, 12, 17, 14], [0, 0, 4, 9, 10, 12], [0, 3, 5, 6, 8, 11], [0, 0, 0, 3, 9, 13], [0, 1, 3, 7, 11, 16]]; // from tools/build_data.py. Kept here too, so older data still works
+const EDGE = [55, 65, 75, 85, 92, 101], GAP = [[0, 4, 8, 12, 17, 14], [0, 0, 4, 8, 10, 10], [0, 3, 5, 6, 8, 11], [0, 0, 0, 3, 9, 13], [0, 1, 4, 8, 13, 18]]; // from tools/build_data.py. Kept here too, so older data still works
 function debut(row) {
   const f = DB.people[row[0]][3], o = {}; SK.forEach((k, i) => { const v = row[11 + i]; o[k] = Math.max(30, Math.min(v, f ? f[i] : v - (DB.gap || GAP)[i][EDGE.findIndex(e => v < e)])); }); return o;
 }
 /* what a set of parts is worth on day one. Parts without r are finished products */
-const startOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].r === undefined ? parts[k].val : parts[k].r; if (!parts.ht.f) v.old = 1; return v; }, peakOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].val; if (!parts.ht.f) v.old = 1; return v; };
+const startOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].r === undefined ? parts[k].val : parts[k].r; if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; return v; }, peakOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].val; if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; return v; };
 function pool(key) { const p = DB.pools[key]; return { key, team: p.n, abbr: p.t, y: p.y, dec: +key.split('|')[1], players: p.p.map(card) }; }
 const mix = (a, b) => { let h = (a ^ Math.imul(b + 1, 0x9E3779B1)) >>> 0; h = Math.imul(h ^ h >>> 16, 0x85ebca6b) >>> 0; h = Math.imul(h ^ h >>> 13, 0xc2b2ae35) >>> 0; return (h ^ h >>> 16) >>> 0; };
 // with a seed, the same seed always gives the same row of teams, whatever you pick on the way
@@ -63,7 +63,12 @@ const FIT = {
 };
 const FREAK = [[67, 2.2], [70, 1.3], [73, .4], [76, .2], [79, 0], [81, -.4], [83, 0], [85, .7], [87, 1.7], [91, 3.4]]; // too quick or too long to have an answer for
 const shift = (k, ht) => FIT[k] ? Math.round(curve(ht, FIT[k])) : 0, fit = (k, x, ht) => FIT[k] && ht ? clamp(x + shift(k, ht), 25, 99) : x;
-function build(v) {
+/* A skill was earned in a body. Valančiūnas rebounds like that at 6'11", so on a 6'9" body it is worth a little less, and Curry's jumper on a giant a lot less.
+   Growing into a better body for it helps, but not all the way: a small body does not make a big man's jumper any prettier */
+const UP = { sh: .35, pl: .35, fi: .7, re: .75, de: .7 };
+const gapOf = (k, ht, from) => { if (!FIT[k]) return 0; const d = curve(ht, FIT[k]) - curve(from, FIT[k]); return Math.round(d > 0 ? d * UP[k] : d); }, move = (k, x, ht, from) => FIT[k] ? clamp(x + gapOf(k, ht, from), 25, 99) : x;
+const BODY = FREAK.map(([a, b]) => [a, b + (a > 86 ? .7 : 1.3)]); // skills lose a little on the way over, so a finished player gets a little back
+function build(v) { // v.z: the skills are already moved over to this body
   const h = clamp(v.ht, 66, 90) - 78.5;
   const e = {
     sh: v.sh,
@@ -72,12 +77,12 @@ function build(v) {
     re: v.re + h * 1.0,
     de: v.de + h * .6
   };
-  for (const k of SK) e[k] = v.old ? clamp(e[k], 25, 99) : fit(k, v[k], v.ht); // old: a run from before height came first keeps its old numbers
+  for (const k of SK) e[k] = v.z ? clamp(v[k], 25, 99) : v.old ? clamp(e[k], 25, 99) : fit(k, v[k], v.ht); // old: a run from before height came first keeps its old numbers
   // Elite skills are worth more than the same points spread around.
   const w = { sh: .23, fi: .24, pl: .2, re: .13, de: .2 };
   const avg = sum(SK, k => w[k] * e[k]);
   const peak = SK.map(k => e[k]).sort((a, b) => b - a);
-  const mix = avg * .78 + (peak[0] + peak[1]) / 2 * .22 + (v.old ? 0 : curve(v.ht, FREAK));
+  const mix = avg * .78 + (peak[0] + peak[1]) / 2 * .22 + (v.old ? 0 : curve(v.ht, v.z ? BODY : FREAK));
   const ovr = Math.round(clamp(curve(mix, [[45, 44], [60, 57], [68, 64], [74, 68], [79, 71], [83, 74.5], [86, 78], [89, 82], [91.5, 86.5], [93.5, 91], [95, 95], [97, 99]]), 42, 99));
   const imp = (ovr - 71.5) / 2.45 + Math.max(0, ovr - 84) * .18;                       // total impact per 100 possessions
   const offLean = (e.sh * .37 + e.fi * .33 + e.pl * .3) - (e.de * .7 + e.re * .3);
@@ -118,15 +123,15 @@ function rookie(used, budget, top, raw) { // top: 0 to 1, a prospect who picked 
     const looks = top ? 14 + Math.floor(top * 60) : 1 + Math.floor(savvy * 7);
     for (let i = 0; i < looks; i++) {
       const c = pick(ps), k = v.ht ? pick(left) : 'ht';
-      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : fit(k, c.v[k], v.ht);
+      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : move(k, c.v[k], v.ht, c.v.ht);
       const cost = budget ? price(k, c.v[k]) : 0; if (budget && cost > maxSpend(money, left, k)) continue;
       const worth = val - cost * thrift; if (!best || worth > best.worth) best = { c, k, worth, cost };
     }
     if (!best) { const k = v.ht ? left[0] : 'ht', c = ps.slice().sort((a, b) => price(k, a.v[k]) - price(k, b.v[k]))[0]; best = { c, k, cost: price(k, c.v[k]) }; }
     money -= best.cost;
-    v[best.k] = best.c.v[best.k]; r0[best.k] = SK.includes(best.k) ? best.c.r[best.k] : v[best.k]; from[best.k] = best.c.n; left.splice(left.indexOf(best.k), 1);
+    const on = x => SK.includes(best.k) ? move(best.k, x, v.ht, best.c.v.ht) : x; v[best.k] = on(best.c.v[best.k]); r0[best.k] = SK.includes(best.k) ? on(best.c.r[best.k]) : v[best.k]; from[best.k] = best.c.n; left.splice(left.indexOf(best.k), 1);
   }
-  const b = build(raw ? r0 : v); return { n, v: raw ? r0 : v, pot: raw ? v : undefined, from, b, pos: b.pos };
+  v.z = r0.z = 1; const b = build(raw ? r0 : v); return { n, v: raw ? r0 : v, pot: raw ? v : undefined, from, b, pos: b.pos };
 }
 
 /* ---------- league ---------- */
@@ -359,7 +364,7 @@ function situation(T, S, who) { // everything a call may ask about or mention
   const vets = t.r.filter(x => !x.me && !x.rk && x.m > 14).sort((x, y) => y.ovr - x.ovr), sd = seedOf(T, t.t), P = who.parts || {}, nm = k => P[k] ? L(P[k].n) : 'somebody';
   return { m: p.m, ovr: p.ovr, ht: p.ht, hts: htStr(p.ht), pct: t.w / Math.max(1, t.w + t.l), rec: `${t.w}–${t.l}`, seed: sd, seedo: NTH(sd), conf: t.conf, win: up ? run : 0, lose: up ? 0 : run, inj: S.out > 0,
     hot: g.length > 8 && m5 > a[0] * 1.13, cold: g.length > 8 && m5 < a[0] * .87, fansup: S.fans >= 2, vet: vets[0] && vets[0].n, mate: vets[1] && vets[1].n, n: String(p.n).split(' ')[0], no: who.no,
-    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.ht && P.ht.f ? fit('sh', P.sh.val, P.ht.val) : P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
+    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.ht && P.ht.f === 1 ? fit('sh', P.sh.val, P.ht.val) : P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
 }
 const STORY = { minutes: .35, load: .35, role: .3, dealt: 1, deadline: .5, reporter: .25, tank: .6, knock: .25 };
 /* what has happened since game `day` */
@@ -719,6 +724,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

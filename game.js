@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.2.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.3.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -45,7 +45,13 @@ const ANY = ['CHI', 'LAL', 'BOS', 'SAC', 'ORL', 'MIA', 'PHO', 'SEA', 'TOR', 'CHO
 const rndPart = () => ({ t: E.pick(ANY), ty: E.pick([1986, 1996, 2006, 2026]) });
 
 /* ---------- screen helpers ---------- */
-function show(html, cls = '', style = '') { run++; shown = performance.now(); app.innerHTML = `<div class="scr in ${cls}" style="${style}">${html}</div>`; mount(); return run; }
+function show(html, cls = '', style = '') { run++; shown = performance.now(); app.innerHTML = `<div class="scr in ${cls}" style="${style}">${html}</div>`; mount(); tint(); return run; }
+/* the phone's own bars take the color of the screen you are on */
+function tint() {
+  const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); if (old && old.content === c) return;
+  const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; if (old) old.replaceWith(m); else document.head.append(m); if (innerWidth < 600) document.documentElement.style.background = document.body.style.background = c;
+}
+const $m = () => document.querySelector('meta[name=theme-color]');
 function countUp(el, to, ms = 900, fmt = Math.round) {
   if (!el) return; if (Prefs.calm) { el.textContent = fmt(to); return; }
   const t0 = performance.now(); const st = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st);
@@ -131,10 +137,11 @@ const filled = () => Object.keys(S.parts).length;
 const bud = () => S.mode === 'budget', openParts = () => E.PARTS.map(p => p.k).filter(k => !S.parts[k]);
 const cost = (c, k) => E.price(k, c.v[k]), canBuy = (c, k) => !bud() || cost(c, k) <= E.maxSpend(S.money, openParts(), k);
 const bodyTurn = () => !S.parts.ht, freeBody = () => bodyTurn() && S.bre !== 0; // the first spin is for a body, and it comes with one spin on the house
-const sized = (k, x) => S.parts.ht && S.parts.ht.f && E.SK.includes(k) ? Math.round(E.fit(k, x, S.parts.ht.val)) : x; // what a skill is worth on the body you have
+const sized = (k, x) => S.parts.ht && S.parts.ht.f === 1 && E.SK.includes(k) ? Math.round(E.fit(k, x, S.parts.ht.val)) : x; // what a skill is worth on the body you have
 const KIND = h => h <= 74 ? ['Small guard', 'Quick, slippery and great with the ball. The big guys will eat you alive inside.'] : h <= 77 ? ['Guard', 'Good hands and a clean jumper. You give up a bit under the rim.'] : h <= 79 ? ['Wing', 'Nothing given, nothing taken. Every skill is exactly what you pick.'] : h <= 82 ? ['Forward', 'More rebounds and a bit more size inside. The passing gets a little harder.'] : h <= 85 ? ['Big man', 'A menace on the boards right away. Find a great shooter and you have a stretch big.'] : h <= 88 ? ['Giant', 'You own the paint on both ends. Shooting and passing cost you a lot.'] : ['Freak of nature', 'Nobody can move you. Nobody has ever seen one of these hit threes either.'];
 const tall = () => S.parts.ht ? `transform-origin:50% 100%;scale:${E.clamp(1 + (S.parts.ht.val - 78) * .011, .88, 1.1).toFixed(3)}` : '';
 const effects = h => E.SK.map(k => { const d = E.shift(k, h); return `<div class="fx1"><span>${PN[k]}</span><b class="num ${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '+' : ''}${d || 'Same'}</b></div>`; }).join('');
+const onMe = (k, x, c) => { const h = S.parts.ht; return !h || !E.SK.includes(k) || !h.f ? x : h.f === 2 ? E.move(k, x, h.val, c.v.ht) : Math.round(E.fit(k, x, h.val)); }; // what his skill is worth on your body, before you take it
 const canSpin = () => freeBody() ? true : bud() ? S.money - E.RESPIN >= E.reserve(openParts()) : S.re > 0;
 const pips = () => `<div class="pips" aria-label="${filled()} of 7 parts">${E.PARTS.map((_, i) => `<i class="${i < filled() ? 'on' : ''}"></i>`).join('')}${bud() ? `<b class="cash num" aria-label="Money left">$<span id="cash">${S.money}</span></b>` : ''}</div>`;
 const grows = p => p.r !== undefined && p.r < p.val; // a career rookie: r is where he starts, val is what he can become
@@ -181,22 +188,23 @@ acts.open = v => {
   const p = E.pool(S.cur), c = p.players[+v]; sel = { c, k: null, p };
   if (bodyTurn()) { // the first pick: only the body, and what it does to everything that comes after
     const h = c.v.ht, K = KIND(h), w = document.createElement('div'); w.id = 'sh'; sel.k = 'ht';
-    w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}">${XB}<h2 class="wide">${esc(c.n)}</h2><div class="bodh"><b class="cond num">${E.htStr(h)}</b><p><b>${K[0]}</b><span>${E.POSN[E.posOf(h)]}, ${E.cm(h)} cm</span></p></div><p class="sub">${K[1]}</p><h3>What this body does to your skills</h3><div class="fxs">${effects(h)}</div><button class="btn" id="take" data-a="take">Take ${poss(esc(last(c.n)))} body${bud() ? ` for $${cost(c, 'ht')}` : ''}</button></div>`;
+    w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}">${XB}<h2 class="wide">${esc(c.n)}</h2><div class="bodh"><b class="cond num">${E.htStr(h)}</b><p><b>${K[0]}</b><span>${E.POSN[E.posOf(h)]}, ${E.cm(h)} cm</span></p></div><p class="sub">${K[1]}</p><h3>Compared with a 6'6" body</h3><div class="fxs">${effects(h)}</div><button class="btn" id="take" data-a="take">Take ${poss(esc(last(c.n)))} body${bud() ? ` for $${cost(c, 'ht')}` : ''}</button></div>`;
     app.firstElementChild.append(w); shown = performance.now(); return;
   }
   const pc = (x, t) => x < 0 ? null : `${x}% ${t}`;
   const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% on ${f1(c.a3)} threes` : 'Hardly shot threes'], fi: [pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], en: [S.career ? 'You play as many seasons as he did. Hidden' : 'Seasons he played. Hidden'] };
   const w = document.createElement('div'); w.id = 'sh';
-  w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}"><button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button><h2 class="wide">${esc(c.n)}</h2><p class="sub mute">${E.POSN[c.pos]}, ${yr(c.y)} ${esc(nick(p.team))}. ${f1(c.s[0])} points a game.${S.parts.ht.f ? ` Graded for your ${E.htStr(S.parts.ht.val)} body.` : ''}${bud() ? ` You have <b style="color:var(--ink)">$${S.money}</b>, and ${openParts().length} part${openParts().length > 1 ? 's' : ''} to buy.` : ''}</p>
-  <div class="parts">${E.PARTS.filter(x => x.k !== 'ht').map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b>${!t && E.SK.includes(k) ? grade(sized(k, c.v[k]), S.parts.ht.f ? Math.round(E.fit(k, c.v[k], S.parts.ht.val)) - c.v[k] : 0) : ''}<span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span>${ok && ready(c, k) ? `<small class="rdy ${ready(c, k) === "Ready right away" ? "ok" : ready(c, k)[0]}">${ready(c, k)}</small>` : ''}</button>`; }).join('')}</div>
+  w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}"><button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button><h2 class="wide">${esc(c.n)}</h2><p class="sub mute">${E.POSN[c.pos]}, ${yr(c.y)} ${esc(nick(p.team))}. ${f1(c.s[0])} points a game.${S.parts.ht.f ? ` He is ${E.htStr(c.v.ht)}, you are ${E.htStr(S.parts.ht.val)}.` : ''}${bud() ? ` You have <b style="color:var(--ink)">$${S.money}</b>, and ${openParts().length} part${openParts().length > 1 ? 's' : ''} to buy.` : ''}</p>
+  <div class="parts">${E.PARTS.filter(x => x.k !== 'ht').map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b>${!t && E.SK.includes(k) ? grade(onMe(k, c.v[k], c), onMe(k, c.v[k], c) - c.v[k]) : ''}<span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span>${ok && ready(c, k) ? `<small class="rdy ${ready(c, k) === "Ready right away" ? "ok" : ready(c, k)[0]}">${ready(c, k)}</small>` : ''}</button>`; }).join('')}</div>
   <button class="btn" id="take" data-a="take" disabled>Choose a part to take</button></div>`;
   app.firstElementChild.append(w); shown = performance.now();
 };
 acts.close = () => { const w = $('#sh'); if (!w) return; w.querySelectorAll('.scrim,.sheet').forEach(x => x.classList.add('bye')); setTimeout(() => w.remove(), 280); };
 acts.part = (k, b) => { sel.k = k; app.querySelectorAll('.part').forEach(x => x.classList.toggle('on', x === b)); const t = $('#take'); t.disabled = false; t.textContent = `Take ${poss(last(sel.c.n))} ${PN[k].toLowerCase()}${bud() ? ` for $${cost(sel.c, k)}` : ''}`; };
+const onMe2 = (k, x, c) => S.parts.ht && S.parts.ht.f === 2 ? onMe(k, x, c) : x; // a run that started under the old rule keeps it
 acts.take = async () => {
   if (!sel || !sel.k || S.parts[sel.k] || (bodyTurn() && sel.k !== 'ht')) return; const { c, k, p } = sel; if (!canBuy(c, k)) return; sel = null;
-  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: c.v[k], ...(k === 'ht' ? { f: 1 } : {}), ...(S.career && E.SK.includes(k) ? { r: c.r[k] } : {}) }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
+  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: onMe2(k, c.v[k], c), ...(k === 'ht' ? { f: 2 } : {}), ...(S.career && E.SK.includes(k) ? { r: onMe2(k, c.r[k], c) } : {}), ...(E.SK.includes(k) && S.parts.ht.f === 2 ? { o: [S.career ? c.r[k] : c.v[k], c.v[k]], d: onMe(k, c.v[k], c) - c.v[k] } : {}) }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
   Prefs.buzz(12);
   acts.close(); await wait(230); screens.build(k);
 };
