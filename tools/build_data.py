@@ -69,6 +69,38 @@ for k,v in rows.items():
     if k in rim:
         a,b=own_kind[k[0],grp(k)];z=.5*(rim[k]-m1)/s1+.5*((rim[k]-a)/b+(-.12,.12,.12)[grp(k)]);v['raw']['fi']=.68*(m0+z*s0*1.08)+.32*v['raw']['fi']
     if v['r']['player'] in CROWN: v['raw']['fi']+=.5+.3*CROWN[v['r']['player']] # they won the dunk contest. It counts for something
+# shooting: how he compared with everybody else in his own years, not how many threes the league happened to take.
+# Threes made, threes hit, touch from the line and the long twos, then what he proved over a whole career
+from statistics import NormalDist
+ND=NormalDist()
+CONTEST={1986:'Larry Bird',1987:'Larry Bird',1988:'Larry Bird',1989:'Dale Ellis',1990:'Craig Hodges',1991:'Craig Hodges',1992:'Craig Hodges',1993:'Mark Price',1994:'Mark Price',1995:'Glen Rice',1996:'Tim Legler',1997:'Steve Kerr',1998:'Jeff Hornacek',2000:'Jeff Hornacek',2001:'Ray Allen',2002:'Peja Stojaković',2003:'Peja Stojaković',2004:'Voshon Lenard',2005:'Quentin Richardson',2006:'Dirk Nowitzki',2007:'Jason Kapono',2008:'Jason Kapono',2009:'Daequan Cook',2010:'Paul Pierce',2011:'James Jones',2012:'Kevin Love',2013:'Kyrie Irving',2014:'Marco Belinelli',2015:'Stephen Curry',2016:'Klay Thompson',2017:'Eric Gordon',2018:'Devin Booker',2019:'Joe Harris',2020:'Buddy Hield',2021:'Stephen Curry',2022:'Karl-Anthony Towns',2023:'Damian Lillard',2024:'Damian Lillard',2025:'Tyler Herro'}
+RACK=collections.Counter(CONTEST.values())
+S4={}
+for k,v in rows.items():
+    r=v['r'];L=lg[k[0]];m36=36/v['mp'];l3=L['x3p']/L['x3pa'];lf=L['ft']/L['fta'];vol=L['x3pa']/L['mp']*36
+    m=f(r['x3p'])*m36;n=40+20*min(3,vol);p=(f(r['x3p'])+l3*.94*n)/(f(r['x3pa'])+n)-l3;t=(f(r['ft'])+lf*40)/(f(r['fta'])+40)-lf
+    s=shot.get(k);j=None
+    if s:
+        fa=f(r['fga']);A=[(fa*f(s[f'percent_fga_from_x{z}_range']),f(s[f'fg_percent_from_x{z}_range'])) for z in('10_16','16_3p')];n2=sum(a for a,_ in A);mk=sum(a*b for a,b in A);j=mk*m36*.75+((mk+.40*60)/(n2+60)-.40)*14
+    S4[k]=(m,p,t,j)
+yrs=sorted({k[0] for k in S4});dist={}
+for y in yrs:
+    Z=[S4[k] for k in S4 if abs(k[0]-y)<=1 and ok(k)];dist[y]=[sorted(z[i] for z in Z if z[i] is not None) for i in range(4)]
+def zz(y,i,x):
+    d=dist[y][i]
+    if x is None or not d: return None
+    return ND.inv_cdf(max(.02,min(.997,(bisect.bisect_left(d,x)+bisect.bisect_right(d,x)+1)/2/(len(d)+1))))
+now_={}
+for k,(m,p,t,j) in S4.items():
+    y=k[0];a,b,c,d=(zz(y,i,x) for i,x in enumerate((m,p,t,j)));d=c*.8+.1 if d is None else d
+    now_[k]=.43*a+.23*b*min(1,.45+.55*max(0,a+.6))+.17*c+.29*d+.10*min(6,m) # a hot hand on two tries a night is not the same as a hot hand on eight
+life={};by=collections.defaultdict(list)
+for k in now_:
+    if k[2] in MULTI or not any((k[0],k[1],m) in rows for m in MULTI): by[k[1]].append(k)
+for pid,K in by.items(): # his best seasons, and he needs a few of them
+    K=sorted(((now_[k],rows[k]['mp']) for k in K if rows[k]['mp']>=700),reverse=True)[:7];life[pid]=(sum(x for x,_ in K)+.2*(8-len(K)))/8 if K else 0
+for k,v in rows.items():
+    pr=life.get(k[1],0)+.13*min(3,RACK[v['r']['player']]);v['raw']['sh']=.62*now_[k]+.48*max(pr,-.5);v['sh0']=now_[k]*.95+.1*max(pr,0)
 base={s:sorted(v['raw'][s] for k,v in rows.items() if v['mp']>=1000 and k[2] not in MULTI) for s in sk}
 med={s:base[s][len(base[s])//2] for s in sk}
 CURVE=[(0,38),(.1,48),(.3,57),(.5,64),(.7,71),(.85,79),(.94,86),(.98,91),(.995,95),(.9995,98),(1,99)]
@@ -148,7 +180,7 @@ for t,L in teams.items():
 # what everybody was as a rookie, from his real first season. None when he started before 1980 or hardly played
 first={p:min(int(x) for x in seasons[p]) for p in pix}
 for p,i in pix.items():
-    v=whole_any(first[p],p); players[i].append([rate(s,v['raw'][s],v['mp']) for s in sk] if v else 0)
+    v=whole_any(first[p],p); players[i].append([rate(s,v['sh0'] if s=='sh' else v['raw'][s],v['mp']) for s in sk] if v else 0)
 # the usual distance between a rookie and the season you pick, by skill and by how good that season was
 EDGE=(55,65,75,85,92,100);gap=[]
 for i,s in enumerate(sk):
