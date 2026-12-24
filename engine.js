@@ -62,6 +62,9 @@ const FIT = {
   de: [[66, -7], [69, -5], [73, -2], [76, -1], [78, 0], [81, 1], [84, 4], [87, 8], [91, 10]]
 };
 const FREAK = [[67, 2.2], [70, 1.3], [73, .4], [76, .2], [79, 0], [81, -.4], [83, 0], [85, .7], [87, 1.7], [91, 3.4]]; // too quick or too long to have an answer for
+/* The number you see. Inside the game an 83 is one of the ten best in the league, and everybody who has played 2K reads that as a decent starter.
+   So overalls are shown on that scale. Nothing is played or decided with it */
+const oz = o => Math.round(curve(o, [[40, 52], [55, 64], [62, 70], [68, 74.6], [71, 77.4], [74, 80], [76, 82.4], [78, 84.6], [80, 87], [83, 90], [86, 92.4], [91, 95], [95, 97.4], [99, 99]]));
 const shift = (k, ht) => FIT[k] ? Math.round(curve(ht, FIT[k])) : 0, fit = (k, x, ht) => FIT[k] && ht ? clamp(x + shift(k, ht), 25, 99) : x;
 /* A skill was earned in a body. Valančiūnas rebounds like that at 6'11", so on a 6'9" body it is worth a little less, and Curry's jumper on a giant a lot less.
    Growing into a better body for it helps, but not all the way: a small body does not make a big man's jumper any prettier */
@@ -724,6 +727,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

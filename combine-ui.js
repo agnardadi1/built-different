@@ -4,6 +4,7 @@ window.combineUI = function (UI) {
 const { $, app, esc, acts, wait, show, fig, ord, last, countUp, confetti } = UI, S = () => UI.S();
 const ORANGE = '--fa:#f47b2a;--fc:#141414', PURPLE = '--fa:#1d1160;--fc:#ffffff', GREEN = '--fa:#0f6b43;--fc:#ffffff', INK = '--fa:#141414;--fc:#ffffff';
 const NAME = Object.fromEntries(CB.LIST.map(x => [x[0], x[1]])), rk = k => { const o = S().cb, n = o.rank[k]; return `${ord(n)} of ${o.of}`; };
+const roomy = matchMedia('(min-width:900px) and (min-height:520px)');
 const top = (t, step) => `<div class="top cbt"><h2 class="wide">${t}</h2>${step < 3 ? '<button class="chip dk" data-a="cbskip">Skip</button>' : ''}</div>`;
 const stat = (k, id) => { const [a, b] = CB.show(k, S().cb.r[k]); return `<div class="cbs" id="${id || 'c-' + k}"><span>${NAME[k]}</span><b class="cond num">${a}</b><em>${b}, ${rk(k)}</em></div>`; };
 const foot = (t, a, v) => `<div class="foot"><button class="btn light" id="nx" data-a="${a}" ${v !== undefined ? `data-v="${v}"` : ''}>${t}</button></div>`;
@@ -11,7 +12,7 @@ const hide = () => app.querySelectorAll('.cbs').forEach(x => x.classList.add('of
 
 /* 1: the height nobody knew */
 async function tape() {
-  const s = S(), r = s.cb.r, H = innerHeight < 620 ? 236 : innerHeight < 760 ? 280 : 320, px = H / 98, small = .7;
+  const s = S(), r = s.cb.r, H = roomy.matches ? Math.min(620, innerHeight * .56) : innerHeight < 620 ? 236 : innerHeight < 760 ? 280 : 320, px = H / 98, small = .7;
   const me = show(`${top('The combine', 0)}<p class="cbp" id="sy">Shoes off. Stand against the wall.</p>
   <div class="cbh off" id="hh"><b class="cond num">${E.htStr(r.ht)}</b><em>${E.cm(r.ht)} cm, ${rk('ht')}</em></div>
   <div class="cbw"><div class="ruler" style="height:${H}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" id="mk"></div>${fig(s.parts, { no: s.no, style: `height:${78 * 1.2 * px}px;transform:scale(${small})` })}</div>
@@ -24,7 +25,7 @@ async function tape() {
 }
 /* 2: how close he gets to the top of the backboard. The rim is at ten feet and everything is drawn to the same scale */
 async function jump() {
-  const s = S(), r = s.cb.r, H = innerHeight < 620 ? 268 : innerHeight < 760 ? 370 : 520, px = H / 162, th = r.reach + r.mv, over = th - CB.RIM, n = v => v % 1 ? v.toFixed(1) : v;
+  const s = S(), r = s.cb.r, H = roomy.matches ? Math.min(680, innerHeight * .62) : innerHeight < 620 ? 268 : innerHeight < 760 ? 370 : 520, px = H / 162, th = r.reach + r.mv, over = th - CB.RIM, n = v => v % 1 ? v.toFixed(1) : v;
   const me = show(`${top('Now jump', 1)}<p class="cbp" id="sy">The rim is ten feet up. How far past it can you reach?</p>
   <div class="cbw"><div class="hoop" style="height:${H}px"><div class="brd" style="bottom:${(CB.RIM + 6) * px}px;height:${24 * px}px"></div><div class="rim" style="bottom:${CB.RIM * px}px"></div><div class="mark" id="mk"></div><div class="jp" id="jp">${fig(s.parts, { no: s.no, style: `height:${r.ht * 1.2 * px}px` })}</div></div>
   <div class="cbc">${stat('sv')}${stat('mv')}<div class="cbs" id="c-top"><span>Highest touch</span><b class="cond num">${E.htStr(Math.round(th))}</b><em>${over >= 0 ? `${n(over)}" over the rim` : `${n(-over)}" under the rim`}</em></div></div></div>${foot('On to the floor drills', 'cbstep', 2)}`, 'wrap cb', PURPLE);

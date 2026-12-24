@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.3.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '4.0.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -45,11 +45,19 @@ const ANY = ['CHI', 'LAL', 'BOS', 'SAC', 'ORL', 'MIA', 'PHO', 'SEA', 'TOR', 'CHO
 const rndPart = () => ({ t: E.pick(ANY), ty: E.pick([1986, 1996, 2006, 2026]) });
 
 /* ---------- screen helpers ---------- */
-function show(html, cls = '', style = '') { run++; shown = performance.now(); app.innerHTML = `<div class="scr in ${cls}" style="${style}">${html}</div>`; mount(); tint(); return run; }
+function show(html, cls = '', style = '') { run++; shown = performance.now(); app.innerHTML = `<div class="scr in ${cls}" style="${style}">${html}</div>`; side(); mount(); tint(); return run; }
+const roomy = matchMedia('(min-width:900px) and (min-height:520px)');
+/* the window changed between a phone shape and a computer shape: redraw what was measured for the other one */
+roomy.addEventListener('change', () => { app.querySelectorAll('.side').forEach(x => x.remove()); app.querySelectorAll('.hasme').forEach(x => x.classList.remove('hasme')); if ($('.reveal')) screens.reveal(); else if ($('.cb') && S && S.cb) UI.combine.show(); else { side(); if (S) mount(); } });
+/* on a computer there is room for your player next to the numbers */
+function side() {
+  const f = app.querySelector('.scr>.field'); if (!roomy.matches || !f || !S || !S.T || !S.parts || !S.parts.en || f.querySelector('.fig') || f.matches('.clock,.bank,.fnf,.natf') || f.querySelector('.ser,.seg')) return;
+  f.classList.add('hasme'); f.insertAdjacentHTML('beforeend', fig(suited(), { no: S.no, cls: 'idle side' }));
+}
 /* the phone's own bars take the color of the screen you are on */
 function tint() {
   const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); if (old && old.content === c) return;
-  const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; if (old) old.replaceWith(m); else document.head.append(m); if (innerWidth < 600) document.documentElement.style.background = document.body.style.background = c;
+  const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; if (old) old.replaceWith(m); else document.head.append(m); if (innerWidth < 600) document.documentElement.style.background = document.body.style.background = app.style.background = c;
 }
 const $m = () => document.querySelector('meta[name=theme-color]');
 function countUp(el, to, ms = 900, fmt = Math.round) {
@@ -75,7 +83,7 @@ function home() {
   <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
-  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">$${E.BUDGET}</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${saved && saved.phase ? 'Daily' : td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook;
+  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">$${E.BUDGET}</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${saved && saved.phase ? 'Daily' : td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) UI.tips.show('news');
   if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
@@ -159,6 +167,7 @@ screens.build = (fresh) => {
    ${p ? (fresh === 'ht' ? `<div class="toast bod"><span style="font-weight:700">${poss(esc(last(p.n)))} body</span><b class="cond num">${E.htStr(p.val)}</b><em>${KIND(p.val)[0]}</em></div>` : fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">Sealed until the end</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span>${grows(p) ? `<div class="grw2"><b class="cond num" id="tv">0</b><span class="to" id="tp">${ARROW}<b class="cond num" id="tq">${sized(fresh, p.r)}</b></span></div><em id="tn">Rookie, then his best</em>` : '<b class="cond" id="tv">0</b>'}</div>`) : `<div class="tname"><b class="wide" style="font-size:min(38px,4.100vh)">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `$${E.BUDGET}. Body first.` : 'First, pick a body'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : S.career ? '<span style="margin:10px 0 0">Then six skills, and you get them as rookies. Growing into the real thing is up to you.</span>' : '<span style="margin:10px 0 0">Then build around it, one spin at a time.</span>'}</div>`}
    ${fig(S.parts, { fresh, no: S.no, cls: fresh ? '' : 'idle', style: tall() })}</div>
    ${plist(fresh)}<div class="foot">${done ? `<button class="btn" data-a="tocombine">Go to the combine</button>` : `<button class="btn" data-a="spin">${bodyTurn() ? 'Spin for a body' : filled() > 1 ? 'Spin again' : 'Spin for a skill'}</button>`}</div>`, 'build', st);
+  if (done) UI.tips.show('done'); else if (!filled()) UI.tips.show(bud() ? 'budget' : 'start'); else if (p && grows(p)) UI.tips.show('rookie');
   if (p && bud()) { const c = $('#cash'), from = S.money + p.cost; c.textContent = from; wait(350).then(() => { if (run !== me) return; if (Prefs.calm) c.textContent = S.money; else { const t0 = performance.now(); (function f(t) { if (!c.isConnected) return; const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(from + (S.money - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); } }); }
   if (p) Snd.play('pick'); if (p && $('#tv')) wait(450).then(async () => { if (run !== me) return; countUp($('#tv'), sized(fresh, p.r === undefined ? p.val : p.r), grows(p) ? 600 : 800); if (grows(p)) { await wait(750); if (run !== me) return; $('#tp').classList.add('on'); $('#tn').classList.add('on'); Snd.play('pick'); countUp($('#tq'), sized(fresh, p.val), 700, x => Math.max(sized(fresh, p.r), Math.round(x))); } if (sized(fresh, p.val) >= 90) wait(700).then(() => { if (run !== me) return; Snd.play('good'); confetti(['#ffffff', '#ffc72c', '#141414']); }); });
 };
@@ -178,13 +187,14 @@ function choose(quiet) {
   show(`<div class="field">${quiet ? '' : '<div class="bloom"></div>'}${pips()}<div class="tname pop"><span>${esc(city(p.team))}, ${p.dec}s</span><b class="cond" style="font-size:min(clamp(40px,14.5vw,68px),${(138 / Math.max(...nick(p.team).split(' ').map(w => w.length))).toFixed(1)}vw)">${esc(nick(p.team))}</b></div>${fig(S.parts, { no: S.no, style: tall() })}</div>
   <div class="lh"><span>${bodyTurn() ? 'Whose body?' : 'Pick a player'}</span><button class="chip" data-a="respin" ${canSpin() ? '' : 'disabled'}>${freeBody() ? 'Free re-spin' : bud() ? `Re-spin, $${E.RESPIN}` : S.re ? 'Re-spin, 1 left' : 'Re-spin used'}</button></div>
   <div class="scroll">${bodyTurn() ? p.players.map((c, i) => [c, i]).sort((a, b) => b[0].v.ht - a[0].v.ht || (a[0].n < b[0].n ? -1 : 1)).map(([c, i], j) => `<button class="row bdy" data-a="open" data-v="${i}" style="animation-delay:${Math.min(j, 9) * 35 + 150}ms"><b>${esc(c.n)}</b><strong class="cond num">${E.htStr(c.v.ht)}</strong><em>${KIND(c.v.ht)[0]}, ${E.cm(c.v.ht)} cm</em></button>`).join('') : p.players.map((c, i) => `<button class="row" data-a="open" data-v="${i}" style="animation-delay:${Math.min(i, 9) * 35 + 150}ms"><b>${esc(c.n)}</b><em>${c.pos} · ${yr(c.y)}</em><span class="st">${['pts', 'reb', 'ast', 'stl', 'blk'].map((l, j) => `<span><b>${f1(c.s[j])}</b> ${l}</span>`).join('')}</span></button>`).join('')}<div style="height:env(safe-area-inset-bottom)"></div></div>`, 'build', quiet ? fld(p.abbr, p.y) : fld(p.abbr, p.y));
-  const scr = app.firstElementChild; scr.classList.remove('in');
+  const scr = app.firstElementChild; scr.classList.remove('in'); UI.tips.show(bodyTurn() ? 'body' : 'skill');
   if (!quiet && !Prefs.calm) $('.field').style.background = '#141414';
 }
 acts.respin = () => { if (!canSpin()) return; if (freeBody()) S.bre = 0; else if (bud()) S.money -= E.RESPIN; else S.re = 0; S.cur = null; acts.spin(); };
 let sel = null;
 const XB = '<button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button>';
 acts.open = v => {
+  if (!S || !S.cur || $('#sh')) return; // a second press while the last sheet is still closing
   const p = E.pool(S.cur), c = p.players[+v]; sel = { c, k: null, p };
   if (bodyTurn()) { // the first pick: only the body, and what it does to everything that comes after
     const h = c.v.ht, K = KIND(h), w = document.createElement('div'); w.id = 'sh'; sel.k = 'ht';
@@ -199,7 +209,7 @@ acts.open = v => {
   <button class="btn" id="take" data-a="take" disabled>Choose a part to take</button></div>`;
   app.firstElementChild.append(w); shown = performance.now();
 };
-acts.close = () => { const w = $('#sh'); if (!w) return; w.querySelectorAll('.scrim,.sheet').forEach(x => x.classList.add('bye')); setTimeout(() => w.remove(), 280); };
+acts.close = () => { const w = $('#sh'); if (!w) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); w.querySelectorAll('.scrim,.sheet').forEach(x => x.classList.add('bye')); setTimeout(() => w.remove(), 280); };
 acts.part = (k, b) => { sel.k = k; app.querySelectorAll('.part').forEach(x => x.classList.toggle('on', x === b)); const t = $('#take'); t.disabled = false; t.textContent = `Take ${poss(last(sel.c.n))} ${PN[k].toLowerCase()}${bud() ? ` for $${cost(sel.c, k)}` : ''}`; };
 const onMe2 = (k, x, c) => S.parts.ht && S.parts.ht.f === 2 ? onMe(k, x, c) : x; // a run that started under the old rule keeps it
 acts.take = async () => {
@@ -251,7 +261,7 @@ const drow = p => { const c = col(p.t); return `<div class="dr" style="--a:${c.a
 let skipD = false; acts.skipd = () => { skipD = true; };
 acts.reveal = () => screens.reveal();
 screens.reveal = async () => {
-  const b = meB(), pk = isRaw() ? pkB() : null, t = E.myTeam(S.T), px = innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
+  const b = meB(), pk = isRaw() ? pkB() : null, t = E.myTeam(S.T), px = roomy.matches ? Math.min(6, innerHeight * .74 / 107) : innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
   const me = show(`<div class="top"><h2 class="wide" style="font-size:28px">${esc(S.n)}</h2></div>
   <div class="ovr"><div class="ov cond num" id="ov">??</div><div><b style="font-size:19px">${pk ? 'Overall today' : 'Overall'}</b><p id="rl">${E.htStr(b.ht)}, ${E.POSN[b.pos].toLowerCase()}. The last thing nobody knows.</p></div></div>
   <div class="reveal"><div class="ruler" style="height:${px * 107}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" style="bottom:${b.ht * px}px;opacity:1"></div>${fig(suited(), { no: S.no, style: `height:${78 * body * px}px;transform:scale(${(b.ht / 78).toFixed(3)})` })}</div><div class="bars" id="br"></div></div>
@@ -262,7 +272,7 @@ screens.reveal = async () => {
   for (const k of E.SK) { br.insertAdjacentHTML('beforeend', `<div class="bar"><div><span>${PN[k]}</span><span class="num">${Math.round(b.e[k])}${pk && Math.round(pk.e[k]) > Math.round(b.e[k]) ? `<em>${ARROW}${Math.round(pk.e[k])}</em>` : ''}</span></div><u class="${pk ? 'pt' : ''}"><i style="width:${b.e[k]}%"></i>${pk && pk.e[k] > b.e[k] ? `<s style="left:${b.e[k]}%;width:${pk.e[k] - b.e[k]}%"></s>` : ''}</u></div>`); Snd.play('pick'); await wait(420); if (run !== me) return; }
   br.insertAdjacentHTML('beforeend', `<p style="font-size:14px;font-weight:600;line-height:1.3">${pk ? 'Striped is what you can grow into. Your height is already in these.' : 'Your height is already in these.'}</p>`);
   await wait(1000); if (run !== me) return;
-  const ov = $('#ov'); countUp(ov, b.ovr, 1700); await wait(1750); if (run !== me) return;
+  const ov = $('#ov'); countUp(ov, E.oz(b.ovr), 1700); await wait(1750); if (run !== me) return;
   Snd.play('slam'); Prefs.buzz(24); if (!Prefs.calm) ov.animate([{ transform: 'scale(1.22)' }, { transform: 'scale(.96)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   $('#rl').textContent = S.rank === 1 ? 'Best in the class.' : `${ord(S.rank)} best in a class of 61.`; if (S.rank <= 3) { const c = col(t.t); confetti([c.b, '#ffffff', '#ffc72c']); }
   if (pk && S.rankP === 1) { await wait(900); if (run !== me) return; $('#rl').insertAdjacentHTML('beforeend', '<span class="cbn">Nobody in the class has more potential.</span>'); Snd.play('good'); } // how good he could get stays a secret
@@ -272,12 +282,12 @@ screens.reveal = async () => {
 /* ---------- team ---------- */
 acts.team = () => go('team');
 const role = m => m >= 31 ? 'You start tonight' : m >= 25 ? 'In the rotation, pushing to start' : m >= 16 ? 'Off the bench' : m >= 9 ? 'Spot minutes' : 'End of the bench';
-const depthHtml = (t, p) => { const at = E.vsDepth(p, t.r).pos; const L = t.r.filter(x => x === p || x.pos === at).sort((a, b) => b.m - a.m).slice(0, 5); if (!L.includes(p)) L[4] = p; return { at, h: L.map(x => `<div class="dp ${x.me ? 'me' : ''}"><b>${esc(x.n)}</b><span class="cond">${x.ovr}</span><span class="mute">${Math.round(x.m)} min</span></div>`).join('') }; };
+const depthHtml = (t, p) => { const at = E.vsDepth(p, t.r).pos; const L = t.r.filter(x => x === p || x.pos === at).sort((a, b) => b.m - a.m).slice(0, 5); if (!L.includes(p)) L[4] = p; return { at, h: L.map(x => `<div class="dp ${x.me ? 'me' : ''}"><b>${esc(x.n)}</b><span class="cond">${E.oz(x.ovr)}</span><span class="mute">${Math.round(x.m)} min</span></div>`).join('') }; };
 screens.team = () => {
   const t = E.myTeam(S.T), p = E.meOf(S.T), d = depthHtml(t, p), rk = E.ranked(S.T).indexOf(t) + 1; const others = t.r.filter(x => !x.me && x.pos !== d.at).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
   show(`<div class="field" style="padding-bottom:22px"><button class="chip dk tsk" data-a="player" data-v="team">Your skills</button><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p.m)}. Projected ${ord(rk)} of 30 teams.</p></div>
-  <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${x.ovr}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
-  <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t));
+  <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${E.oz(x.ovr)}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
+  <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t)); UI.tips.show('team');
 };
 acts.tip = () => { if (S.car && S.car.year > 1) return go('season'); S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); M.open(S); go('season'); };
 const vet = () => !!(S.car && S.car.year > 1); // any season after the first
@@ -327,7 +337,7 @@ function allStar() {
 const ringing = () => UIphone.ringing();
 
 const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI);
+const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */
@@ -372,10 +382,10 @@ screens.wrap = () => { if (!S.V) return acts.towrap(); UIrecap.start(); };
 /* straight back into the spins with the same player: new ones, or the same seven with new choices */
 acts.rerun = v => { UIrecap.stop(); const { n, no, look, mode, seed, dare } = S; S = blank({ n, no, look, mode, seed: v === 'same' && seed !== undefined ? seed : X.newSeed(), dare: v === 'same' ? dare : undefined }); go('build'); };
 acts.again = () => { UIrecap.stop(); store.del(KEY); S = null; home(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && $('.taps')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && $('.taps')) { if (e.key === 'ArrowRight') { e.preventDefault(); acts.next(); } if (e.key === 'ArrowLeft') { e.preventDefault(); acts.prev(); } } });
 
 /* if something does break, say so instead of doing nothing */
-const broke = () => { if (document.getElementById('oops')) return; const b = document.createElement('button'); b.id = 'oops'; b.textContent = 'Something broke. Tap to reload, your player is saved.'; b.onclick = () => location.reload(); document.body.append(b); };
+const broke = () => { if (document.getElementById('oops')) return; const b = document.createElement('button'); b.id = 'oops'; b.textContent = 'Something broke. Press here to reload, your player is saved.'; b.onclick = () => location.reload(); document.body.append(b); };
 addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) broke(); }); addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError) { if (!/fetch|load|network|decod|play/i.test(e.reason.message)) broke(); } });
 
 /* ---------- no zooming, anywhere ---------- */

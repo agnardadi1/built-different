@@ -11,7 +11,7 @@ const store = S => { const c = S.car; return c.gm = c.gm || { last: '', flops: 0
 const cost = x => Math.pow(Math.max(0, x.ovr - 60), 1.75), bill = tm => sum(tm.r, cost);
 const minutes = tm => tm.r.filter(x => !x.rk).sort((a, b) => b.ovr - a.ovr).forEach((x, i) => { x.bm = Math.max(3, [35, 33.5, 32, 30.5, 28, 24, 21, 18, 15, 12, 9, 6, 5, 4, 3][i] || 3); });
 const fix = tm => { minutes(tm); E.rotate(tm); };
-const yr = x => x.yr || (x.rk ? 1 : 5);
+let YRS = null; const yr = x => x.yr || (x.rk ? 1 : (YRS = YRS || E.years())[x.n] || 5);
 const worth = x => cost(x) * (yr(x) <= 3 ? 1.25 : yr(x) <= 9 || x.ovr >= 87 ? 1 : yr(x) <= 12 ? .75 : .5); // what another team would pay
 /* what a roster would be worth if these players changed places */
 function tryNet(tm, out, inn) { const t = { ...tm, r: tm.r.filter(x => !out.includes(x)).concat(inn).map(x => ({ ...x })) }; fix(t); return t.net; }

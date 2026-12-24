@@ -4,7 +4,7 @@ window.moneyUI = function (UI) {
 const { $, app, esc, acts, show, store, col, yr } = UI, S0 = () => UI.S(), GREEN = '--fa:#0b5d3b;--fc:#ffffff', $M = M.usd;
 let from = 'hub';
 const NOTE = '<svg class="gui" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.2">' + Array.from({ length: 15 }, (_, i) => `<ellipse cx="330" cy="104" rx="${116 - i * 1.5}" ry="42" transform="rotate(${i * 12} 330 104)"/>`).join('') + '</svg>'; // the pattern on a banknote
-const redraw = f => { const b = $('.mny'), y = b ? b.scrollTop : 0; UI.save(); f(); app.firstElementChild.classList.remove('in'); $('.mny').scrollTop = y; UI.shown(0); };
+const redraw = f => { const b = $('.mny'), y = b ? b.scrollTop : 0; UI.save(); f(); app.firstElementChild.classList.remove('in'); $('.mny').scrollTop = y; UI.shown(); }; // two fast presses must not hire somebody and let him go
 
 function money(f) {
   if (f) from = f; const S = S0(), c = M.wallet(S), led = c.led, over = S.phase === 'cwrap', can = p => c.bank >= p && !over, st = M.stake(S);
