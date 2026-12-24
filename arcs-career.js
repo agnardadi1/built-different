@@ -96,10 +96,10 @@ A.summer = [
   o('A gym', 'Bounce a ball for her', 'I\'m so proud. I\'m also going to check.', 's2 d.4'),
   o('A beach', 'She can hear it', 'Good. Stay there. You looked like a ghost in May.', 'fresh c.5'),
   o('My mother\'s kitchen', 'Obviously', 'That explains why she called me.', 'f1 c.9')]],
-['s-flag', 'press', c => c.ovr >= 80 && c.y > 1, 3, 'Wearing the flag', ['The national team wants you this summer. It\'s six weeks.', 'Your coach wants you on a couch. Who wins?'], [
-  o('I\'m playing', 'For the flag', 'You cried during the anthem. I have it in high quality.', 'f3 s1 risk'),
+['s-flag', 'press', c => c.nat, 60, 'Wearing the flag', ['The national team wants you this summer. It\'s six weeks.|{natl}', 'Your coach wants you on a couch. Who wins?'], [
+  o('I\'m playing', 'For the flag', 'You cried during the anthem. I have it in high quality.', 'f1', { x: 'flag' }),
   o('I\'m resting', 'Couch wins', 'Your coach just sent me a thank you card.', 'fresh t1'),
-  o('Ask my mother', 'She has a flag ready', 'She answered before I finished the question.', 'f2 c.4')]]
+  o('Ask my mother', 'She has a flag ready', 'She answered before I finished the question.', 'f1', { x: 'flag' })]]
 ];
 /* ---- the last call. The body is empty, or you decided ---- */
 A.last = {

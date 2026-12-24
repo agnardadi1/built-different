@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.1.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.2.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -84,9 +84,13 @@ const kitParts = () => { const p = {}; E.PARTS.forEach(x => p[x.k] = { c: KIT })
 const TABS = [['who', 'Name'], ['hair', 'Hair'], ['hc', 'Hair color'], ['beard', 'Beard'], ['face', 'Expression'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['tat', 'Tattoos'], ['extra', 'Extras']];
 const EXTRA = [['ear', 'Earrings', ['None', 'Hoops', 'Studs']], ['glass', 'Glasses', ['None', 'Goggles', 'Shades', 'Round']]];
 const TOGGLE = [['band', 'Headband'], ['chain', 'Chain'], ['black', 'Eye black']];
+const homeLand = () => { const r = (navigator.languages || [navigator.language || '']).map(x => (String(x).split('-')[1] || (/^is/.test(x) ? 'IS' : '')).toUpperCase()).find(x => N.BY[x]); return r || 'US'; }; // the phone's own region, until you choose
+acts.setland = c => { if (mk && !S) { mk.nat = c; const b = $('#ld'); if (b) b.innerHTML = landTxt(c); } acts.close(); };
+const landTxt = c => `<i>${N.flag(c)}</i><span>Plays for ${esc(N.name(c))}</span><em>Change</em>`;
 acts.fresh = mode => {
+  S = null;
   const da = mode === 'dare' && X.dare(), dy = mode === 'daily'; if (da) mode = da.mode;
-  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
+  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', nat: o.nat || homeLand(), look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
   show(`<div class="top mkh"><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : mode === 'career' ? 'Who goes the distance?' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
   <div class="figwrap" id="pv"><div class="fig" id="mf"><canvas></canvas></div></div>
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
@@ -97,7 +101,7 @@ acts.tab = k => {
   mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: Prefs.calm ? 'auto' : 'smooth' }); });
   $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map(c => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : key}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
   const pics = (names, key) => names.map((n, i) => `<button class="pic" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}"><canvas data-k="${key}" data-i="${i}"></canvas><span>${n}</span></button>`).join('');
-  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
+  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.career ? `<button class="land" id="ld" data-a="land">${landTxt(mk.nat)}</button>` : ''}${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
     : k === 'hair' ? pics(Body.HAIR, 'hair') : k === 'beard' ? pics(Body.BEARD, 'beard') : k === 'face' ? pics(Body.FACE, 'face')
     : k === 'hc' ? sw(Body.HAIRC, 'hc') : k === 'skin' ? sw(Body.SKINS, 'skin') : k === 'eyes' ? sw(Body.EYES, 'eyes')
     : k === 'tat' ? Body.TATS.map((n, i) => `<button class="tx" data-a="set" data-v="tat:${i}" aria-pressed="${L.tat === i}">${n}</button>`).join('')
@@ -118,8 +122,8 @@ const bounce = () => { if (!Prefs.calm) $('#mf').animate([{ scale: '1 1' }, { sc
 acts.shuffle = () => { mk.look = Body.random(); if (!mk.typed) mk.n = E.madeUp(18); acts.tab(mk.tab); bounce(); };
 const blank = o => ({ v: 1, mode: '', parts: {}, seen: [], re: 1, bre: 1, cur: null, money: o.mode ? E.BUDGET : undefined, ...o });
 acts.begin = () => {
-  const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, own: mk.typed ? n : mk.own });
-  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined }); document.activeElement && document.activeElement.blur(); go('build');
+  const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, nat: mk.nat, own: mk.typed ? n : mk.own });
+  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined }); document.activeElement && document.activeElement.blur(); go('build');
 };
 
 /* ---------- building ---------- */
@@ -277,7 +281,7 @@ const strip = (log, n = 82) => { const mx = Math.max(24, ...log.map(g => g.box ?
 const bar = (g, mx) => g.box ? `<i class="${g.w ? 'w' : ''}" style="height:${Math.max(4, g.box[0] / mx * 100)}%"></i>` : `<i class="s"></i>`;
 const two = (a, id) => `<div class="sb2"><div><b class="cond" ${id ? 'id="a3"' : ''}>${f1(a[3])}</b><span>steals</span></div><div><b class="cond" ${id ? 'id="a4"' : ''}>${f1(a[4])}</b><span>blocks</span></div></div>`; // the defensive half of the box score
 const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}, ${pl(g.box[3], 'steal')}, ${pl(g.box[4], 'block')}<em>${r}</em>` : `${g.sit}. You watched from the bench<em>${r}</em>`; }
+function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}, ${pl(g.box[3], 'steal')}, ${pl(g.box[4], 'block')}<em>${r}</em>` : (h => `${g.sit}${h && S.se.out ? `, ${pl(S.se.out, 'more game')}` : ''}. ${h ? esc(h.why) : 'You watched from the bench'}.<em>${r}</em>`)((S.se.hurt || []).slice(-1).find(x => x.inj === g.sit)); }
 const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
   const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();

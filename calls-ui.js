@@ -52,7 +52,7 @@ acts.say = async v => {
   const r = E.reply(S.T, S.se, c, v); if (r) { if (!path) path = btn; if (await speak(r.say)) options(r.opts); return; }
   const a = E.answer(S.T, S.se, c, v); if (a.x && S.car) a.t += '|' + C.act(S, a.x); finish(c, /sure$/.test(v) ? path : btn, a); mood(a.good); Snd.play(a.good ? 'good' : 'bad'); if (await speak(a.t, true)) ending(a);
 };
-function finish(c, answer, a) { const S = UI.S(); (S.calls = S.calls || []).push({ id: c.id, who: c.who, t: c.title, a: answer, r: a.t.replace('|', ' ').trim(), good: a.good, missed: a.missed }); S.call = null; if (c.slot !== 9) S.slot++; else if (!S.car.ended) S.car.step = S.car.mv ? 'move' : 'hub'; UI.save(); }
+function finish(c, answer, a) { const S = UI.S(); (S.calls = S.calls || []).push({ id: c.id, who: c.who, t: c.title, a: answer, r: a.t.replace('|', ' ').trim(), good: a.good, missed: a.missed }); S.call = null; if (c.slot !== 9) S.slot++; else if (!S.car.ended) S.car.step = S.car.natGo ? 'nat' : S.car.mv ? 'move' : 'hub'; UI.save(); }
 function ending(a) {
   $('#tk').insertAdjacentHTML('beforeend', `<div class="fx2">${(a.p ? [[2, 'They will hold you to that']] : []).concat(a.fx || []).map(([up, t], i) => `<span class="${up === 2 ? 'pr2' : up ? 'up' : 'dn'}" style="animation-delay:${i * .12}s">${up === 2 ? '' : up ? '▲ ' : '▼ '}${esc(t)}</span>`).join('')}</div>`); $('#tk').scrollTop = 1e5;
   $('#op').innerHTML = `<button class="btn light" data-a="hangup">Hang up</button>`;

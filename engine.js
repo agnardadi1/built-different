@@ -245,6 +245,19 @@ function boxLine(p, m, tm) {
 }
 /* durability: long careers come from bodies that hold up */
 const durable = en => clamp((en - 3) / 15, 0, 1);
+/* Injuries. One roll a night, and the same roll says why it happened: if you would have been fine without the thing you chose, that thing is the reason */
+const REST = .45, PUSH = .85;
+function hurt(S, p, d, dur) {
+  const base = (.021 - .0155 * dur) * (p.m / 30) * (1 - .15 * (S.care || 0)) * (S.safe || 1), nat = S.heavy ? 1.35 : 1, push = 1 + PUSH * Math.min(2, S.push || 0), ease = S.rest ? REST : 1, u = rnd(), now = base * nat * push * ease;
+  if (u >= now) { if (S.rest && u < base * nat * push) { S.saved = (S.saved || 0) + 1; credit(S, S.restI, 1.6); } return; }
+  const k = S.push && u >= base * nat * ease ? 'push' : S.heavy && u >= base * ease ? 'nat' : !S.rest && p.m >= 32 && u >= base * REST ? 'load' : 'luck'; let n = 2 + Math.floor(-Math.log(rnd()) * (9 - 5 * dur));
+  if (k === 'push') { n = Math.round(n * 1.4) + 1; if (rnd() < .25) n = Math.max(n, 18 + Math.floor(rnd() * 20)); credit(S, S.pushI, -n * .3); } // a knock you play on can turn into something real
+  S.out = Math.min(n, 50); S.inj = n >= 18 ? pick(['Torn calf muscle', 'Stress fracture', 'Bad high ankle sprain', 'Knee surgery']) : pick(['Ankle sprain', 'Hamstring strain', 'Knee soreness', 'Bruised hip', 'Back spasms', 'Calf strain']);
+  const f = S.pushI !== undefined && S.felt[S.pushI], why = k === 'push' ? `You kept playing when your body said no${f ? ` (${f.b})` : ''}` : k === 'nat' ? 'You never really rested after the national team' : k === 'load' ? `${Math.round(p.m)} minutes a night and no rest days` : pick(['Bad luck. You landed on somebody\'s foot', 'Bad luck. Nobody did anything wrong', 'Bad luck, on a play that happens every night']);
+  (S.hurt = S.hurt || []).push({ d, inj: S.inj, n: S.out, k, why }); S.news.push({ d, k: 'inj', t: `${S.inj}. Out ${S.out} game${S.out > 1 ? 's' : ''}. ${why}.` });
+}
+const credit = (S, i, v) => { if (i !== undefined && S.felt && S.felt[i]) { S.felt[i].v += v; S.felt[i][v > 0 ? 'up' : 'dn'] = (S.felt[i][v > 0 ? 'up' : 'dn'] || 0) + 1; } };
+const pushOn = S => { S.push = Math.min(2, (S.push || 0) + 1); S.rest = 0; S.pushI = (S.felt || []).length; }, restOn = S => { S.rest = 1; S.push = 0; S.restI = (S.felt || []).length; };
 function simDay(T, S) {
   const mt = myTeam(T), p = mt.r.find(x => x.me); const d = S.day; let mine = null;
   for (const [h, a] of S.g[d]) {
@@ -254,8 +267,7 @@ function simDay(T, S) {
       const home = H === mt, opp = home ? A : H;
       const dur = durable(p.en);
       if (!S.out) {
-        const pr = (.021 - .0155 * dur) * (p.m / 30) * (S.push ? 1.6 : 1) * (1 - .15 * (S.care || 0)) * (S.safe || 1);
-        if (rnd() < pr) { S.out = 2 + Math.floor(-Math.log(rnd()) * (9 - 5 * dur)); S.out = Math.min(S.out, 38); S.inj = pick(['Ankle sprain', 'Hamstring strain', 'Knee soreness', 'Bruised hip', 'Back spasms', 'Calf strain']); S.news.push({ d, k: 'inj', t: `${S.inj}. Out ${S.out} game${S.out > 1 ? 's' : ''}.` }); }
+        hurt(S, p, d, dur);
       }
       let sit = false, why = '';
       if (S.out > 0) { sit = true; why = S.inj; S.out--; }
@@ -422,7 +434,7 @@ function miss(T, S, call) {
   if (call.from === 'agent') {
     const safe = { minutes: 'quiet', load: 'some', role: 'whatever', deadline: 'stay', reporter: 'nocom', tank: 'less', knock: 'manage' }[call.id], row = call.gen && root.CALLS.list.find(r => r[0] === call.id)[6];
     const k = safe || String([2, 1, 0].find(i => row[i].length === 4) ?? 2), r = answer(T, S, call, k); t = say.replace('{pick}', call.opts.find(o => o[0] === k)[1]); fxl = r.fx || [];
-  } else S.news.push({ d: S.day, k: 'call', id: call.id, a: 'miss', good: false, t: call.title });
+  } else { felt(S, call, 'miss', fxl, S.lastV); S.news.push({ d: S.day, k: 'call', id: call.id, a: 'miss', good: false, t: call.title }); }
   S.missed = (S.missed || 0) + 1; return { good: false, missed: true, t, fx: fxl };
 }
 /* a text that fits last night's game, or an old choice coming back */
@@ -438,29 +450,52 @@ function textFor(T, S, g, who = {}) {
   const L = A.TEXTS.filter(x => !had(x[0]) && !(S.old && GREEN.test(x[3])) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
   const x = pick(L); return say(x[0], x[1], x[3], c);
 }
-const SOFT = .72; // five calls a season instead of three, so each one moves things a little less
+const SOFT = 1.1;
+/* a picture of everything a call can move, before and after, so the game can say what really changed */
+function snap(T, S) {
+  const t = myTeam(T), p = meOf(T), c = 1 - clamp((t.crowd || 0) * .006, 0, .16);
+  return { t: t.t, m: p.m, l: p.s36.map((x, i) => x * p.m / 36 * (i ? 1 : c)), net: t.net, d: p.d, trust: S.trust || 0, fans: S.fans || 0, push: S.push || 0, rest: S.rest || 0, fresh: S.fresh || 0, out: S.out || 0, cash: S.cash || 0, fine: S.fine || 0 };
+}
+const one = x => `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
+function changed(T, S, a, extra = []) { // returns [lines for the screen, how good it was]
+  const b = snap(T, S), L = [], put = (x, min, s) => { if (Math.abs(x) >= min) L.push([x > 0, s]); }; let v = 0;
+  if (b.t !== a.t) { L.push([true, `New team: ${T[b.t].n}`]); v += (b.net - a.net) * .6 + (b.l[0] - a.l[0]) * .5; }
+  const dl = b.l.map((x, i) => x - a.l[i]), stk = dl[3] + dl[4], w = (b.net - a.net) * 2.66;
+  put(b.m - a.m, .35, `${one(b.m - a.m)} minutes a night`); put(dl[0], .1, `${one(dl[0])} points a game`); put(dl[1], .1, `${one(dl[1])} rebounds a game`); put(dl[2], .1, `${one(dl[2])} assists a game`); put(stk, .1, `${one(stk)} steals and blocks`);
+  if (b.t === a.t) { put(b.d - a.d, .05, b.d > a.d ? 'Better on defense' : 'Worse on defense'); put(w, .25, `${one(w)} wins over a season`); }
+  put(b.trust - a.trust, .1, b.trust > a.trust ? 'Coach trusts you more' : 'Coach trusts you less');
+  if (b.fans !== a.fans && !extra.some(x => /fans/.test(x[1]))) extra = extra.concat([root.M ? root.M.fromChoice(S, (b.fans - a.fans) / .6) : [b.fans > a.fans, b.fans > a.fans ? 'More fans' : 'Fewer fans']]);
+  L.push(...extra); if (b.cash !== a.cash) { const x = b.cash - a.cash; L.push([x > 0, `${x > 0 ? '+' : '−'}$${Math.abs(x)}K`]); } if (b.fine > a.fine) L.push([false, `−$${(b.fine - a.fine) / 1000}K fine`]);
+  if (b.push > a.push) L.push([false, 'Injury risk almost doubled']); if (b.rest > a.rest) L.push([true, 'Less than half the injury risk'], [false, 'One game off in nine']); if (b.fresh > a.fresh) L.push([true, 'Fresher for the playoffs']); if (b.out > a.out) L.push([false, `Out ${b.out} game${b.out > 1 ? 's' : ''}`]);
+  if (b.t === a.t) v += dl[0] + dl[1] * .6 + dl[2] * .9 + stk * 1.3 + (b.m - a.m) * .12 + w * .8; v += (b.trust - a.trust) * .25 + (b.fans - a.fans) * .15 + (b.fresh > a.fresh ? .4 : 0) - Math.max(0, b.push - a.push) * .3 - (b.fine > a.fine ? .5 : 0) - Math.max(0, b.out - a.out) * .1;
+  return [L, v];
+}
+function felt(S, call, k, L, v) { // kept for the pause page and the end of the season
+  const o = k === 'miss' ? 'You let it ring' : (call.opts.find(x => x[0] === String(k).split('.')[0]) || [])[1] || ''; (S.felt = S.felt || []).push({ d: S.day, id: call.id, t: call.title, b: o, L, v });
+}
+const FUN = [[2, 'Just for fun. Nothing changed.']];
+/* the best and the worst answer of the season, once everything that came of it is known */
+function calls(S) { const F = (S.felt || []).filter(x => Math.abs(x.v) >= .35), b = F.slice().sort((x, y) => y.v - x.v); return { best: b[0] && b[0].v > 0 ? b[0] : null, worst: b.length && b[b.length - 1].v < 0 ? b[b.length - 1] : null }; }
 function effect(T, S, fx) {
   if (S.carry && fx) S.carry.push(fx); // in the summer: do it again when the season starts
-  const p = meOf(T), t = myTeam(T), out = []; const before = Math.round(p.m); let bonus = 0;
+  const p = meOf(T), t = myTeam(T), out = [], a = snap(T, S); let bonus = 0;
   for (const w of fx.split(' ').filter(Boolean)) {
     const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = (+v || 0) * (k === '$' || k === 'out' ? 1 : SOFT);
     if (k === 'm') bonus += x;
-    else if (k === 't') { S.trust += x; bonus += x * .5; out.push([x > 0, x > 0 ? 'Coach trusts you more' : 'Coach trusts you less']); }
-    else if (k === 'c') { t.chem = (t.chem || 0) + x * .8; out.push([x > 0, x > 0 ? 'Team chemistry up' : 'Team chemistry down']); }
+    else if (k === 't') { S.trust += x; bonus += x * .5; }
+    else if (k === 'c') t.chem = (t.chem || 0) + x * .8;
     else if (k === 'f' && x) { S.fans += x * .6; out.push(root.M ? root.M.fromChoice(S, x) : [x > 0, x > 0 ? 'More fans' : 'Fewer fans']); }
-    else if (k === 's') { p.s36[0] *= 1 + x / 100; p.o += x * .035; out.push([x > 0, x > 0 ? 'Scoring up' : 'Scoring down']); }
-    else if (k === 'a') { p.s36[2] *= 1 + x / 100; p.o += x * .015; out.push([x > 0, 'Assists up']); }
-    else if (k === 'r') { p.s36[1] *= 1 + x / 100; out.push([true, 'Rebounds up']); }
-    else if (k === 'd') { p.d += x; out.push([x > 0, x > 0 ? 'Defense up' : 'Defense down']); }
-    else if (k === '$') { S.cash = (S.cash || 0) + x; out.push([x > 0, `${x > 0 ? '+' : '−'}$${Math.abs(x)}K`]); }
-    else if (k === 'out') { if (!(S.out > 0)) S.inj = 'Rest'; S.out = Math.max(S.out, x); out.push([false, `Out ${S.out} game${S.out > 1 ? 's' : ''}`]); }
-    else if (k === 'risk') { S.push = 1; out.push([false, 'Higher injury risk']); }
-    else if (k === 'rest') { S.rest = 1; out.push([true, 'Rest days, fewer games']); }
-    else if (k === 'fresh') { S.fresh = Math.max(S.fresh || 0, .6); out.push([true, 'Fresher for April']); }
+    else if (k === 's') { p.s36[0] *= 1 + x / 100; p.o += x * .035; }
+    else if (k === 'a') { p.s36[2] *= 1 + x / 100; p.o += x * .015; }
+    else if (k === 'r') p.s36[1] *= 1 + x / 100;
+    else if (k === 'd') { p.d += x; for (const i of [3, 4]) p.s36[i] *= 1 + x * .16; }
+    else if (k === '$') S.cash = (S.cash || 0) + x;
+    else if (k === 'out') { if (!(S.out > 0)) S.inj = 'Rest'; S.out = Math.max(S.out, x); }
+    else if (k === 'risk') pushOn(S);
+    else if (k === 'rest') restOn(S);
+    else if (k === 'fresh') S.fresh = Math.max(S.fresh || 0, .6);
   }
-  p.bonus = clamp((p.bonus || 0) + bonus, -14, 14); rotate(t); const now = Math.round(p.m);
-  if (now !== before) out.unshift([now > before, `${now > before ? '+' : '−'}${Math.abs(now - before)} minute${Math.abs(now - before) > 1 ? 's' : ''} a night`]);
-  return out;
+  p.bonus = clamp((p.bonus || 0) + bonus, -14, 14); rotate(t); const [L, v] = changed(T, S, a, out); S.lastV = v; return L;
 }
 function trade(T, S, to, sell) {
   const from = myTeam(T), p = meOf(T), dst = T[to];
@@ -478,15 +513,15 @@ function answer(T, S, call, path) {
     const o = node(call, path), won = o.ch == null || rnd() < o.ch, F = s => root.CALLS.fill(s, call.c); const fxl = effect(T, S, won ? o.fx : o.fx2);
     if (o.p && call.slot < 4) { const w = since(S, 0); S.prom.push({ k: o.p, day: S.day, due: Math.min(4, call.slot + 2), was: { pts: w.pts, ast: w.ast, stk: w.stk }, goal: call.c.goal, up: call.c.upn }); }
     S.news.push({ d: S.day, k: 'call', id: call.id, a: path, good: won, t: call.title });
-    const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl, p: !!o.p && call.slot < 4, x: won ? o.x : '' };
+    felt(S, call, path, fxl, S.lastV); const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl.length ? fxl : FUN, p: !!o.p && call.slot < 4, x: won ? o.x : '' };
   }
   k = k.split('.')[0];
   if (call.gen) {
     const o = root.CALLS.list.find(r => r[0] === call.id)[6][+k], won = o.length === 4 || rnd() < o[2], [text, fx] = o.length === 4 ? [o[2], o[3]] : won ? [o[3], o[4]] : [o[5], o[6]];
-    const fxl = effect(T, S, fx); S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good: won, t: call.title });
-    return { good: won, t: root.CALLS.fill(text, call.c), fx: fxl };
+    const fxl = effect(T, S, fx); felt(S, call, k, fxl, S.lastV); S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good: won, t: call.title });
+    return { good: won, t: root.CALLS.fill(text, call.c), fx: fxl.length ? fxl : FUN };
   }
-  const mt = myTeam(T), p = meOf(T); const b = n => { p.bonus = (p.bonus || 0) + n; rotate(mt); };
+  const was = snap(T, S), mt = myTeam(T), p = meOf(T); const b = n => { p.bonus = (p.bonus || 0) + n; rotate(mt); };
   const before = Math.round(p.m); const now = () => Math.round(p.m);
   const mv = () => now() > before ? `|${before} to ${now()} minutes a night` : now() < before ? `|Down from ${before} to ${now()} minutes` : `|Still ${now()} minutes a night`;
   const dep = vsDepth(p, mt.r); let good = true, t = '';
@@ -494,8 +529,8 @@ function answer(T, S, call, path) {
     case 'minutes:coach': if (rnd() < clamp(.62 + dep.d * .03, .25, .9)) { b(4.5); S.trust++; t = `He respected that you came in yourself. ${mv()}`; } else { b(1); good = false; t = `He heard you out, then told you to defend better. ${mv()}`; } break;
     case 'minutes:gm': if (rnd() < clamp(.5 + dep.d * .035, .15, .85)) { b(6.5); S.trust--; t = `The GM made a call and the coach got the message. He's not happy about it. ${mv()}`; } else { b(-3); S.trust -= 2; good = false; t = `The coach found out who called. ${mv()}`; } break;
     case 'minutes:quiet': { const x = avg(S), pace = p.s36[0] ? x[0] / Math.max(.1, p.s36[0] * p.m / 36) : 1; if (pace > .97 || rnd() < .35) { b(3); S.trust++; t = `Two weeks later the coach brought it up on his own. ${mv()}`; } else { good = false; t = `Nobody noticed. ${mv()}`; } break; }
-    case 'load:rest': S.rest = 1; mt.chem = (mt.chem || 0) + .3; rotate(mt); t = `You'll sit roughly one game in nine from here. Keep an eye on 65.`; break;
-    case 'load:play': S.push = 1; S.fans++; t = `The fans love it. The trainers don't. Your injury risk goes up.`; break;
+    case 'load:rest': restOn(S); mt.chem = (mt.chem || 0) + .3; rotate(mt); t = `You'll sit roughly one game in nine from here. That cuts your injury risk by more than half. Keep an eye on 65.`; break;
+    case 'load:play': pushOn(S); S.fans++; t = `The fans love it. The trainers don't. Your injury risk goes up.`; break;
     case 'load:some': b(-3); t = `Everyone can live with that. ${mv()}`; break;
     case 'role:shots': p.s36 = p.s36.map((x, i) => i === 0 ? x * 1.12 : i === 2 ? x * .92 : x); p.usg += 2.5; mt.chem = (mt.chem || 0) - .5; rotate(mt); S.fans++; t = `The plays are yours now. More points, and a little less for everybody else.`; break;
     case 'role:glue': p.s36 = p.s36.map((x, i) => i === 0 ? x * .92 : x * 1.1); mt.chem = (mt.chem || 0) + .9; b(1.5); S.trust++; t = `The locker room noticed before the box score did. The team plays better with you.`; break;
@@ -514,34 +549,48 @@ function answer(T, S, call, path) {
     case 'tank:sit': S.shut = S.day - 1; t = `Season over. Get some rest.|${S.gp} games${S.gp20 < 65 ? `, too few for All-NBA` : ''}`; break;
     case 'tank:fight': S.fans += 3; b(2); S.trust--; t = `You played, and the building got loud for the first time in months. ${mv()}`; break;
     case 'tank:less': b(-6); t = `Nobody's thrilled, nobody's angry. ${mv()}`; break;
-    case 'knock:skip': if (!S.out) S.inj = 'Rest'; S.out = Math.max(S.out, 6); S.fresh = 1; t = `You'll go into April with fresh legs.|${S.out} games off`; break;
-    case 'knock:through': S.push = 1; S.fans++; t = S.out ? `You'll be back the day you're cleared.|About ${S.out} game${S.out > 1 ? 's' : ''} from now` : `You're out there every night. If it goes, it goes.`; break;
+    case 'knock:skip': if (!S.out) S.inj = 'Rest'; S.out = Math.max(S.out, 6); S.push = 0; S.fresh = 1; t = `You'll go into April with fresh legs.|${S.out} games off`; break;
+    case 'knock:through': pushOn(S); S.fans++; t = S.out ? `You'll be back the day you're cleared.|About ${S.out} game${S.out > 1 ? 's' : ''} from now` : `You're out there every night. If it goes, it goes.`; break;
     case 'knock:manage': b(-4); S.fresh = .5; t = `Sensible. ${mv()}`; break;
   }
   S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good, t: call.title + ': ' + (call.opts.find(o => o[0] === k) || [])[1] });
-  return { good, t };
+  const [L, v] = changed(T, S, was); felt(S, call, k, L, v); const show = /minutes/.test(t) ? L.filter(x => !/minutes a night/.test(x[1])) : L; return { good, t, fx: show.length ? show : L.length ? [] : FUN };
 }
 
 /* ---------- league numbers and awards ---------- */
-function field(T, S) { // everybody's season line
-  const out = [];
+/* luck that belongs to a player for the whole season, so the race in January and the vote in April agree */
+const luck = (S, n, k) => { S.nz = S.nz || 1 + Math.floor(rnd() * 1e6); return (Math.imul(hash(`${n}|${k}|${S.nz}`) ^ 0x5bd1e995, 0x9E3779B1) >>> 0) / 4294967296; };
+const nudge = (S, n, k) => clamp(Math.sqrt(-2 * Math.log(luck(S, n, k + 'a') + 1e-6)) * Math.cos(6.28318 * luck(S, n, k + 'b')), -2.6, 2.6);
+function field(T, S) { // everybody's season line, as of today
+  const out = [], part = S.day / 82;
   for (const t in T) for (const p of T[t].r) {
-    if (p.me) { const a = avg(S); out.push({ me: true, n: p.n, t, rk: !p.old, pos: p.pos, gp: S.gp, m: S.gp ? S.min / S.gp : 0, s: a, o: p.o, d: p.d, ovr: p.ovr, elig: S.gp20 >= 65, st: S.log.filter(g => g.box && g.m >= 24).length }); continue; }
+    if (p.me) { const a = avg(S); out.push({ me: true, n: p.n, t, rk: !p.old, pos: p.pos, gp: S.gp, m: S.gp ? S.min / S.gp : 0, s: a, o: p.o, d: p.d, ovr: p.ovr, elig: S.gp20 + 82 - S.day >= 65, st: S.log.filter(g => g.box && g.m >= 24).length }); continue; }
     if (p.m < 8) continue;
-    const gp = rnd() < .3 ? 40 + Math.floor(rnd() * 25) : 65 + Math.floor(rnd() * 17);
+    const all = luck(S, p.n, 'h') < .3 ? 40 + Math.floor(luck(S, p.n, 'g') * 25) : 65 + Math.floor(luck(S, p.n, 'g') * 17), gp = Math.round(all * part);
     const cr = 1 - clamp(T[t].crowd * .006, 0, .16), m = p.m;
-    out.push({ n: p.n, t, rk: !!p.rk, pos: p.pos, gp, m, s: p.s36.map((x, i) => x * m / 36 * (i ? 1 : cr) * (1 + gauss() * .05)), o: p.o + gauss() * .5, d: p.d + gauss() * .4, ovr: p.ovr, elig: gp >= 65 });
+    out.push({ n: p.n, t, rk: !!p.rk, pos: p.pos, gp, m, s: p.s36.map((x, i) => x * m / 36 * (i ? 1 : cr) * (1 + nudge(S, p.n, i) * .05)), o: p.o + nudge(S, p.n, 'o') * .5, d: p.d + nudge(S, p.n, 'd') * .4, ovr: p.ovr, elig: S.day - gp <= 17 });
   }
   return out;
 }
-function awards(T, S) {
-  const F = field(T, S), wins = t => T[t].w;
+function score(T, S) { // the votes, whenever you ask
+  const F = field(T, S), left = 1 - S.day / 82, wins = t => T[t].w + left * 82 * (T[t].w + 5) / (T[t].w + T[t].l + 10);
   F.forEach(x => {
     const box = x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2;
     x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42; x.q = x.val; // before anybody votes
     if (x.me) x.val += root.M ? root.M.votes(S) * .6 : S.fans * .25;
     x.mvp = x.val + (wins(x.t) - 41) * .2; x.dp = x.d * 2.6 * x.m / 34 + x.s[3] * 1.2 + x.s[4] * 1.7 + (wins(x.t) - 41) * .05;
   });
+  return F;
+}
+const PO = ['mvp', 'dp', 'roy'];
+/* who is winning what right now: the top five and where you stand */
+function race(T, S) {
+  const F = score(T, S), out = {}, few = Math.min(30, S.day * .4);
+  for (const k of PO) { const L = F.filter(x => k === 'roy' ? x.rk && x.gp >= few : x.elig).sort((a, b) => k === 'roy' ? b.val - a.val : b[k] - a[k]), i = L.findIndex(x => x.me), row = (x, j) => ({ no: j + 1, n: x.n, t: x.t, me: x.me, s: x.s.map(v => +v.toFixed(1)) }); out[k] = { top: L.slice(0, 5).map(row), rank: i < 0 ? null : i + 1, mine: i > 4 ? row(L[i], i) : null }; }
+  out.miss = 17 - (S.day - S.gp20); return out; // how many more nights you can sit and still be on the ballot
+}
+function awards(T, S) {
+  const F = score(T, S);
   const by = (k, f) => F.filter(f || (() => true)).sort((a, b) => b[k] - a[k]);
   const el = x => x.elig, strip = x => ({ n: x.n, t: x.t, me: x.me, s: x.s.map(v => +v.toFixed(1)), gp: x.gp });
   const mvp = by('mvp', el), dp = by('dp', el), roy = by('val', x => x.rk && x.gp >= 30);
@@ -557,7 +606,7 @@ function awards(T, S) {
   };
 }
 function allStar(T, S) { // checked at the break
-  const F = field(T, S); const t = myTeam(T); const c = F.filter(x => T[x.t].conf === t.conf);
+  const F = field(T, S); const t = myTeam(T); const c = F.filter(x => T[x.t].conf === t.conf && x.gp > S.day * .5);
   c.forEach(x => x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + (x.s[0] + x.s[1] * 1.1 + x.s[2] * 1.4 + x.s[3] * 2 + x.s[4] * 2) * .42 + (x.me ? (root.M ? root.M.votes(S) : S.fans * .4) - Math.max(0, S.day * .7 - S.gp) * .3 - 2 : 0));
   c.sort((a, b) => b.val - a.val); const r = c.findIndex(x => x.me) + 1; return { in: r <= 12, start: r <= 5, rank: r };
 }
@@ -670,6 +719,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);
