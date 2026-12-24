@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '0.7', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '0.8', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +13,7 @@ const PN = Object.fromEntries(E.PARTS.map(p => [p.k, p.n]));
 const last = n => { const w = n.split(' '); return w.length > 2 && /^(Jr\.|Sr\.|I+|IV)$/.test(w[w.length - 1]) ? w.slice(1).join(' ') : w.slice(1).join(' ') || n; };
 const nick = n => /Trail Blazers$/.test(n) ? 'Trail Blazers' : n.split(' ').pop();
 const city = n => n.slice(0, n.length - nick(n).length).trim();
-const yr = y => `${y - 1}–${String(y).slice(2)}`;
+const yr = y => `${y - 1}\u2060–\u2060${String(y).slice(2)}`; // word joiners keep it on one line
 const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const f1 = x => x.toFixed(1);
 const poss = n => n + (/s$/.test(n) ? '’' : '’s');
@@ -65,7 +65,7 @@ function home() {
   slots = []; const homeLook = lookOf();
   const past = store.get(PAST) || [], saved = store.get(KEY), p = {}; E.PARTS.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
-  <div class="ver">v${VERSION}</div>
+  <div class="ver">v${VERSION}</div>${soundBtn()}
   <div class="top"><h1 class="wide">Built<br>Different</h1><p>Build a rookie out of real NBA players. Nobody has ever won MVP and a ring in the same rookie season.</p></div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${saved && saved.phase ? `<button class="btn" data-a="resume">Continue with ${esc(saved.n)}</button>` : ''}<div class="modes"><button class="btn ${saved && saved.phase ? 'light' : ''}" data-a="fresh">${saved && saved.phase ? 'New player' : 'Build a player'}</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div>
@@ -73,7 +73,10 @@ function home() {
   if (!calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
-acts.resume = () => { S = store.get(KEY); screens[S.phase](); };
+const soundBtn = () => `<button class="snd" data-a="sound" aria-label="Sound" aria-pressed="${Snd.on}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w1" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="w0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>`;
+acts.sound = (_, b) => b.setAttribute('aria-pressed', Snd.toggle());
+function upgrade() { const se = S.se; if (!se || se.prom) return; Object.assign(se, { prom: [], kept: [], texts: [], calls: [] }); S.call = null; S.slot = E.STOPS.filter(x => x <= se.day).length; }
+acts.resume = () => { S = store.get(KEY); upgrade(); screens[S.phase](); };
 /* ---------- the creator ---------- */
 let mk = null; // name, number, look and the open tab while you create
 const KIT = { a: '#f7f7f7', b: '#141414' };
@@ -239,12 +242,13 @@ screens.team = () => {
 acts.tip = () => { S.se = E.newSeason(S.T); S.slot = 0; go('season'); };
 
 /* ---------- season ---------- */
-const STOPS = [20, 52, 68];
+const STOPS = E.STOPS;
 let fast = false;
 const strip = (log, n = 82) => { const mx = Math.max(24, ...log.map(g => g.box ? g.box[0] : 0)); return Array.from({ length: n }, (_, i) => log[i] ? bar(log[i], mx) : '<i class="t"></i>').join(''); };
 const bar = (g, mx) => g.box ? `<i class="${g.w ? 'w' : ''}" style="height:${Math.max(4, g.box[0] / mx * 100)}%"></i>` : `<i class="s"></i>`;
 const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}<em>${r}</em>` : `${g.sit}. You watched from the bench<em>${r}</em>`; }
+const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
   const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
@@ -257,12 +261,13 @@ screens.season = async () => {
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
-    const g = E.simDay(S.T, se); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
-    paint(g); if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? 520 : 150); else if (se.day % 3 === 0) await wait(28);
+    const g = E.simDay(S.T, se), msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
+    paint(g); if (msg) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
+    if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? 520 : 150); else if (se.day % 3 === 0) await wait(28);
   }
   save(); await wait(500); if (run !== me) return;
-  if (S.slot === 1 && !se.as) { se.as = E.allStar(S.T, se); save(); if (se.as.in) return allStar(); }
-  if (S.slot < 3) { const heard = store.get('spareparts-calls') || []; S.call = E.nextCall(S.T, se, S.slot, { parts: S.parts, no: S.no, seen: heard }); store.set('spareparts-calls', [S.call.id, ...heard.filter(x => x !== S.call.id)].slice(0, 95)); save(); return ringing(); }
+  if (S.slot === 3 && !se.as) { se.as = E.allStar(S.T, se); save(); if (se.as.in) return allStar(); }
+  if (S.slot < STOPS.length) { const heard = store.get('spareparts-calls') || []; S.call = E.nextCall(S.T, se, S.slot, { ...who(), seen: heard }); store.set('spareparts-calls', [S.call.id, ...heard.filter(x => x !== S.call.id)].slice(0, 125)); save(); return ringing(); }
   seasonEnd();
 };
 acts.fast = (_, b) => { fast = true; b.disabled = true; b.textContent = 'Skipping'; };
@@ -273,21 +278,10 @@ function allStar() {
   confetti(['#141414', '#ffffff', '#f47b2a']);
 }
 
-/* ---------- calls ---------- */
-const AGENT = 'Dana Reyes';
-function ringing() {
-  show(`<div class="mid" style="text-align:center;gap:64px"><div class="ava cond">DR</div><div><h2 class="wide" style="font-size:33px">${AGENT}</h2><p style="font-size:17px;color:#c4c4c4;margin-top:6px">Your agent is calling</p></div></div><div class="foot"><button class="btn answer" data-a="pickup">Answer</button></div>`, 'call');
-  if (navigator.vibrate) try { navigator.vibrate([120, 80, 120]); } catch (e) {}
-}
-acts.pickup = () => {
-  const c = S.call;
-  show(`<div class="top chead"><div class="ava sm cond">DR</div><div>${AGENT}<span>${esc(c.title)}</span></div></div><div class="mid scroll" style="justify-content:safe center">${c.lines.map((l, i) => `<p class="say" style="animation-delay:${i * 1.1 + .15}s">${esc(l)}</p>`).join('')}</div><div class="foot">${c.opts.map((o, i) => `<button class="opt" data-a="say" data-v="${o[0]}" style="animation-delay:${1.7 + i * .12}s"><b>${esc(o[1])}</b><span>${esc(o[2])}</span></button>`).join('')}</div>`, 'call');
-};
-acts.say = v => {
-  const c = S.call; if (!c) return; const o = c.opts.find(x => x[0] === v), r = E.answer(S.T, S.se, c, v);
-  (S.calls = S.calls || []).push({ t: c.title, a: o[1], r: r.t, good: r.good, fx: r.fx }); S.call = null; S.slot++; save();
-  show(`<div class="top chead"><div class="ava sm cond">DR</div><div>${AGENT}<span>${esc(o[1])}</span></div></div><div class="mid"><p class="say" style="font-size:26px;animation-delay:.2s">${esc(r.t)}</p>${r.fx && r.fx.length ? `<div class="fx">${r.fx.map(([up, t], i) => `<span class="${up ? 'up' : 'dn'}" style="animation-delay:${.7 + i * .12}s">${esc(t)}</span>`).join('')}</div>` : ''}</div><div class="foot"><button class="btn light" data-a="season">Hang up</button></div>`, 'call');
-};
+const ringing = () => UIphone.ringing();
+
+const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, calm, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => meB(), sound: soundBtn, quick: () => { shown = 0; } };
+const UIphone = UI.phone = phone(UI), UIrecap = recap(UI);
 
 /* ---------- end of season and playoffs ---------- */
 function seasonEnd() {
@@ -317,62 +311,22 @@ acts.poend = () => { while (!S.P.champ) E.finishRound(S.T, S.se, S.P); save(); c
   const c = col(t.t); show(`<div class="mid"><div class="cond" style="font-size:min(23vw,104px)">Champions</div><p style="font-size:20px;font-weight:650">${esc(S.n)} and the ${esc(t.n)}. ${t.w} wins, then sixteen more.</p><div style="flex:1;min-height:0;display:flex;justify-content:center;max-height:52%">${fig(suited(), { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="towrap">See your season</button></div>`, 'wrap', fld(t.t)); confetti([c.b, '#ffffff', '#ffc72c', '#f47b2a']); };
 
 /* ---------- the recap ---------- */
-let slides = [], si = 0;
 acts.towrap = () => {
   while (!S.P.champ) E.finishRound(S.T, S.se, S.P);
   if (!S.V) {
-    S.V = E.verdict(S.T, S.se, S.A, S.P); const t = E.myTeam(S.T), past = store.get(PAST) || [];
-    past.unshift({ mode: S.mode || '', sc: S.V.sc, n: S.n, t: t.n, w: t.w, l: t.l, a: E.avg(S.se).map(x => +x.toFixed(1)), pick: S.pick, add: S.V.add.map(x => x[0]), ovr: E.meOf(S.T).ovr, v: S.V.t }); store.set(PAST, past.slice(0, 40));
+    S.V = E.verdict(S.T, S.se, S.A, S.P); S.V.type = E.typeOf(S.T, S.se, S.A, S.P, meB()); const t = E.myTeam(S.T), past = store.get(PAST) || [];
+    past.unshift({ mode: S.mode || '', sc: S.V.sc, n: S.n, t: t.n, w: t.w, l: t.l, a: E.avg(S.se).map(x => +x.toFixed(1)), pick: S.pick, add: S.V.add.map(x => x[0]), ovr: E.meOf(S.T).ovr, v: S.V.t, ty: S.V.type.n }); store.set(PAST, past.slice(0, 40));
   }
-  si = 0; go('wrap');
+  UIrecap.reset(); go('wrap');
 };
-screens.wrap = () => { if (!S.V) return acts.towrap(); slides = makeSlides(); slide(si); };
-function slide(i) {
-  si = i; const s = slides[i];
-  show(`<div class="bars2">${slides.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div><div class="slide">${s.h}</div>${s.end ? '' : `<div class="taps"><button data-a="prev" aria-label="Back"></button><button data-a="next" aria-label="Next"></button></div>`}`, 'wrap', s.c);
-  app.firstElementChild.classList.remove('in'); app.querySelectorAll('.slide>*').forEach((x, j) => x.style.setProperty('--i', j)); if (s.f) s.f();
-}
-acts.next = () => { if (si < slides.length - 1) { slide(si + 1); if (!slides[si].end) shown = 0; } }; acts.prev = () => { slide(Math.max(0, si - 1)); shown = 0; };
-function makeSlides() {
-  const se = S.se, T = S.T, t = E.myTeam(T), p = E.meOf(T), a = E.avg(se), A = S.A, P = S.P, V = S.V, b = meB(), out = []; const H = fld(t.t), add = (c, h, f, end) => out.push({ c, h, f, end });
-  const BALL = '--fa:#f47b2a;--fc:#141414', INK = '--fa:#141414;--fc:#ffffff', WHITE = '--fa:#ffffff;--fc:#141414', GOLD = '--fa:#ffc72c;--fc:#141414';
-  const num = (id, v, ms, fm) => () => countUp($('#' + id), v, ms || 1500, fm);
-  const teams = [...new Set(se.teams)].map(x => T[x].n);
-  add(H, `<h2 class="wide">${esc(poss(S.n))} rookie season</h2><p>${se.gp} games for the ${teams.map(esc).join(' and the ')}. ${S.pick === 1 ? 'First pick, first year.' : S.pick ? `Pick ${S.pick} in the draft.` : 'Nobody drafted you.'}</p><div class="fill">${fig(suited(), { cls: 'idle', no: S.no })}</div><p style="text-align:center;font-size:15px">Tap to go through it</p>`);
-  const pr = A.lead[0].rank;
-  add(BALL, `<h2 class="wide">You scored this many points</h2><div class="huge cond num" id="w1">0</div><p>${f1(a[0])} a night in ${Math.round(se.min / Math.max(1, se.gp))} minutes. ${pr === 1 ? 'Nobody in the league scored more.' : pr && pr <= 50 ? `${ord(pr)} in the league. ${esc(A.lead[0].top.n)} led it with ${f1(A.lead[0].top.s[0])}.` : `${esc(A.lead[0].top.n)} led the league with ${f1(A.lead[0].top.s[0])}.`}</p><div style="margin-top:auto"><div class="strip wstrip">${strip(se.log)}</div><p style="font-size:14px;margin-top:8px">Every game you played. Solid bars are wins.</p></div>`, num('w1', se.tot[0], 1800, x => Math.round(x).toLocaleString('en-US')));
-  const gs = se.log.filter(g => g.box), sc = g => g.box[0] + g.box[1] * .9 + g.box[2] * 1.2 + (g.box[3] + g.box[4]) * 1.5 + (g.w ? 3 : 0);
-  if (gs.length) {
-    const bg = gs.reduce((x, y) => sc(y) > sc(x) ? y : x), dd = gs.filter(g => g.box.filter(x => x >= 10).length === 2).length, td = gs.filter(g => g.box.filter(x => x >= 10).length >= 3).length, n40 = gs.filter(g => g.box[0] >= 40).length, n30 = gs.filter(g => g.box[0] >= 30).length;
-    add(fld(bg.o), `<h2 class="wide">The night against the ${esc(nick(T[bg.o].n))}</h2><div class="huge cond num" id="w2">0</div><p>points in game ${bg.d + 1}${bg.home ? '' : ', in their building'}. You ${bg.w ? 'won' : 'lost'} ${Math.max(bg.my, bg.op)}–${Math.min(bg.my, bg.op)}.</p><div class="five" style="grid-template-columns:repeat(4,1fr);margin-top:auto">${['reb', 'ast', 'stl', 'blk'].map((l, i) => `<div><b class="cond">${bg.box[i + 1]}</b><span>${l}</span></div>`).join('')}</div><p>${[n40 && `${n40} forty-point game${n40 > 1 ? 's' : ''}`, !n40 && n30 && `${n30} thirty-point game${n30 > 1 ? 's' : ''}`, td && `${td} triple-double${td > 1 ? 's' : ''}`, dd && `${dd} double-double${dd > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'It was the best you had this year.'}</p>`, num('w2', bg.box[0], 1200));
-  }
-  const ks = E.SK.slice().sort((x, y) => b.e[y] - b.e[x]), hi = S.parts[ks[0]], lo = S.parts[ks[4]];
-  add(fld(hi.t, hi.ty), `<h2 class="wide">${esc(poss(last(hi.n)))} ${PN[ks[0]].toLowerCase()} carried you</h2><p>It played at ${Math.round(b.e[ks[0]])} once your height was in. ${esc(poss(last(lo.n)))} ${PN[ks[4]].toLowerCase()} was the weak spot, at ${Math.round(b.e[ks[4]])}.</p><div class="fill">${fig({ [ks[0]]: hi }, { fresh: ks[0] })}</div>`);
-  if (bud()) { // what each part turned out to be worth once height was in
-    const worth = E.PARTS.filter(x => x.k !== 'ht').map(({ k, n }) => { const q = S.parts[k], w = k === 'en' ? E.price('sh', Math.min(99, 38 + q.val * 2.75)) : E.price(k, b.e[k]); return { k, n, q, w, d: w - q.cost }; }).sort((x, y) => y.d - x.d), top = worth.find(x => x.k !== 'en' || x.q.val >= 18), low = worth[worth.length - 1];
-    add('--fa:#0f6b43;--fc:#ffffff', `<h2 class="wide">${top.d > 0 ? `${esc(poss(last(top.q.n)))} ${top.n.toLowerCase()} was a steal` : 'You paid full price'}</h2><p>${top.d > 0 ? `You paid $${top.q.cost}. ${top.k === 'en' ? 'A career that long is' : 'With your height it is'} worth $${top.w}.` : 'Nothing beat its price tag this time.'} ${low.d < 0 ? `${esc(poss(last(low.q.n)))} ${low.n.toLowerCase()} was the bad buy, down $${-low.d}.` : ''}</p><div style="margin-top:auto"><div class="trow"><span>Part</span><span>Paid, then worth</span></div>${worth.map(x => `<div class="trow"><b>${x.n}</b><span class="cond num">$${x.q.cost}&ensp;$${x.w}</span></div>`).join('')}</div><p>${S.money ? `You left $${S.money} on the table.` : 'You spent every dollar.'}</p>`);
-  }
-  const tw = E.twin(T, se);
-  add(INK, `<h2 class="wide">The closest real season to yours</h2><p style="font-size:24px;font-weight:750;line-height:1.2">${esc(tw.n)}, ${yr(tw.y)} ${esc(nick(tw.t))}</p><div style="margin-top:auto;display:grid;gap:26px"><div><p style="margin-bottom:10px">${esc(S.n)}</p><div class="five">${['pts', 'reb', 'ast', 'stl', 'blk'].map((l, i) => `<div><b class="cond">${f1(a[i])}</b><span>${l}</span></div>`).join('')}</div></div><div style="color:var(--ball)"><p style="margin-bottom:10px">${esc(tw.n)}</p><div class="five">${['pts', 'reb', 'ast', 'stl', 'blk'].map((l, i) => `<div><b class="cond">${f1(tw.s[i])}</b><span>${l}</span></div>`).join('')}</div></div></div>`);
-  if (S.calls) add(WHITE, `<h2 class="wide">You picked up ${S.calls.length === 3 ? 'three times' : 'the phone'}</h2><div style="display:grid;gap:18px;margin:auto 0">${S.calls.map(c => `<div><b style="font-size:19px;font-weight:800">${esc(c.a)}</b><p style="font-size:15px;font-weight:500;margin-top:3px">${esc(c.r)}</p></div>`).join('')}</div>${se.cash ? `<p style="margin-top:auto">${se.cash > 0 ? 'Off the court you came out' : 'Off the court you are down'} $${Math.abs(se.cash).toLocaleString('en-US')},000${se.cash > 0 ? ' ahead' : ''}.</p>` : ''}`);
-  const ses = P.r.map((r, i) => ({ i, s: r.find(x => x.a === t.t || x.b === t.t) })).filter(x => x.s);
-  add(H, `<h2 class="wide">${V.champ ? 'Champions' : ses.length ? `Out in the ${E.RN[ses[ses.length - 1].i].replace('NBA ', '').toLowerCase()}` : 'No playoffs'}</h2><div class="cond num" style="font-size:min(33vw,150px)">${t.w}–${t.l}</div><p>${ord(E.seedOf(T, t.t))} in the ${t.conf}.${P.box ? ` In the playoffs you averaged ${f1(P.box.t[0] / P.box.gp)} points.` : ''}</p>${ses.length ? '' : `<div style="margin-top:auto"><div class="strip wstrip">${strip(se.log)}</div></div>`}<div ${ses.length ? 'style="margin-top:auto"' : ''}>${ses.map(({ i, s }) => { const m = s.a === t.t, o = m ? s.b : s.a, w = m ? s.w : [s.w[1], s.w[0]]; return `<div class="trow"><span>${E.RN[i]}<br><b>${esc(T[o].n)}</b></span><span class="cond">${w[0]}–${w[1]}</span></div>`; }).join('')}${V.champ ? '' : `<p style="margin-top:14px">The ${esc(T[P.champ].n)} won it all.</p>`}</div>`);
-  const race = A.royRank && A.royRank > 1 && A.royRank <= 5 ? ['Rookie of the Year', A.roy] : A.mvpRank && A.mvpRank <= 5 ? ['MVP', A.mvp] : ['Rookie of the Year', A.roy];
-  add(V.add.length ? GOLD : INK, `<h2 class="wide">${V.add.length ? (V.add.length > 1 ? 'You need a shelf' : 'One for the shelf') : 'Nothing for the shelf'}</h2>${V.add.length ? `<div>${V.add.slice(0, 5).map(x => `<div class="trow"><b style="font-size:20px">${x[0]}</b></div>`).join('')}${V.add.length > 5 ? `<p style="margin-top:8px">And ${V.add.length - 5} more.</p>` : ''}</div>` : `<p>It happens to most rookies. They come back in October.</p>`}${!A.elig && b.ovr >= 82 ? `<p>You played 20 minutes in only ${se.gp20} games. MVP and All-NBA need 65.</p>` : ''}<div style="margin-top:auto"><p style="margin-bottom:6px">${race[0]} voting</p>${race[1].slice(0, V.add.length > 3 ? 3 : 5).map((x, i) => `<div class="trow ${x.me ? 'me' : ''}"><span>${i + 1}. <b>${esc(x.n)}</b></span><span class="num">${f1(x.s[0])} pts</span></div>`).join('')}</div>`, () => V.add.length > 2 && confetti(['#141414', '#ffffff', '#f47b2a']));
-  const en = S.parts.en, y = en.val;
-  add(fld(en.t, en.ty), `<h2 class="wide">Now open the last part</h2><p>You took ${esc(poss(en.n))} endurance. That buys you a career of</p><div style="display:flex;align-items:baseline;gap:12px"><div class="huge cond num" id="w9">0</div><b style="font-size:24px">season${y > 1 ? 's' : ''}</b></div><p>${y >= 17 ? 'You would outlast your coaches.' : y >= 12 ? 'A long, full career.' : y >= 7 ? 'A decent run. You feel every flight by the end.' : y >= 4 ? 'Gone before your second contract.' : 'Blink and you missed it.'} ${S.se.gp >= 78 ? 'Your body barely noticed this one.' : S.se.gp < 60 ? 'Your body already felt this one.' : ''}</p><div class="dots" style="margin-top:auto">${Array.from({ length: y }, (_, i) => `<i style="animation-delay:${.9 + i * .06}s"></i>`).join('')}</div>`, () => wait(700).then(() => $('#w9') && countUp($('#w9'), y, 1200)));
-  const past = (store.get(PAST) || []).filter(x => (x.mode || '') === (S.mode || '')), best = Math.max(...past.slice(1).map(x => x.sc), 0);
-  add(H, `<h2 class="wide">${V.t}</h2><div class="ring"><svg viewBox="0 0 100 100" fill="none" stroke-width="9"><circle cx="50" cy="50" r="45" stroke="currentColor" opacity=".22"/><circle id="rg" cx="50" cy="50" r="45" stroke="currentColor" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><b class="cond num" id="fs">0</b></div><p style="text-align:center">${V.sc > best && best ? 'Your best season yet.' : best ? `Your best is ${best}.` : 'Season score out of 100.'}${bud() ? ` Built for $${E.BUDGET - S.money}.` : ''}</p>${V.add.length ? `<div class="tags">${V.add.slice(0, 5).map(x => `<span>${x[0]}</span>`).join('')}</div>` : ''}<div class="minis">${E.PARTS.map(({ k, n }) => `<div><span>${esc(last(S.parts[k].n))}</span><b>${k === 'ht' ? E.htStr(b.ht) : k === 'en' ? y + (y === 1 ? ' yr' : ' yrs') : S.parts[k].val}</b></div>`).join('')}<div><span>Overall</span><b>${b.ovr}</b></div></div><div class="foot2"><button class="btn light" data-a="again">Build another</button><button class="btn sec" data-a="next0">Watch it again</button></div>`, () => { countUp($('#fs'), V.sc, 1600); const r = $('#rg'); if (calm) r.setAttribute('stroke-dasharray', V.sc + ' 100'); else r.animate([{ strokeDasharray: '0 100' }, { strokeDasharray: V.sc + ' 100' }], { duration: 1600, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }); if (V.sc >= 60) confetti(['#ffffff', '#ffc72c', '#f47b2a']); }, true);
-  return out;
-}
-acts.next0 = () => slide(0);
-acts.again = () => { store.del(KEY); S = null; home(); };
+screens.wrap = () => { if (!S.V) return acts.towrap(); UIrecap.start(); };
+acts.again = () => { UIrecap.stop(); store.del(KEY); S = null; home(); };
 acts.past = mode => {
   const all = store.get(PAST) || [], has = m => all.some(x => (x.mode || '') === m), m = mode === 'budget' || mode === 'classic' ? (mode === 'budget' ? 'budget' : '') : has('') ? '' : 'budget';
   const L = all.filter(x => (x.mode || '') === m).sort((a, b) => b.sc - a.sc);
-  show(`<div class="field"><h2 class="wide" style="font-size:38px">Past builds</h2><div class="seg"><button data-a="past" data-v="classic" aria-pressed="${!m}">Classic</button><button data-a="past" data-v="budget" aria-pressed="${!!m}">$${E.BUDGET} budget</button></div></div><div class="scroll">${L.length ? L.map(x => `<div class="pb"><span class="cond" style="color:var(--ink)">${x.sc}</span><b>${esc(x.n)}, ${esc(x.t)}</b><span>${x.a.slice(0, 3).map(f1).join(' / ')}, ${x.w}–${x.l}, ${x.ovr} overall${x.add.length ? '. ' + x.add.slice(0, 3).join(', ') : ''}</span></div>`).join('') : `<p style="padding:24px 16px;font-size:17px" class="mute">No ${m ? 'budget' : 'classic'} seasons yet.</p>`}</div><div class="foot"><button class="btn" data-a="home">Back</button></div>`, '', '--fa:#f47b2a;--fc:#141414');
+  show(`<div class="field"><h2 class="wide" style="font-size:38px">Past builds</h2><div class="seg"><button data-a="past" data-v="classic" aria-pressed="${!m}">Classic</button><button data-a="past" data-v="budget" aria-pressed="${!!m}">$${E.BUDGET} budget</button></div></div><div class="scroll">${L.length ? L.map(x => `<div class="pb"><span class="cond" style="color:var(--ink)">${x.sc}</span><b>${esc(x.n)}, ${esc(x.t)}</b><span>${x.a.slice(0, 3).map(f1).join(' / ')}, ${x.w}–${x.l}, ${x.ovr} overall${x.ty ? '. ' + x.ty : ''}${x.add.length ? '. ' + x.add.slice(0, 3).join(', ') : ''}</span></div>`).join('') : `<p style="padding:24px 16px;font-size:17px" class="mute">No ${m ? 'budget' : 'classic'} seasons yet.</p>`}</div><div class="foot"><button class="btn" data-a="home">Back</button></div>`, '', '--fa:#f47b2a;--fc:#141414');
 };
-addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && S.phase === 'wrap' && $('.slide')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && S.phase === 'wrap' && $('.taps')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
 
 /* ---------- no zooming, anywhere ---------- */
 for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });

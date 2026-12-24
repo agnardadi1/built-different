@@ -50,14 +50,15 @@ async function load(step) {
   buf = document.createElement('canvas'); buf.width = W; buf.height = H; bx = buf.getContext('2d', { willReadFrequently: true }); img = bx.createImageData(W, H); px = img.data;
   try { await Promise.race([document.fonts.load('850 60px Archivo', '0123456789'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
 }
-const lookKey = l => ORDER.map(c => l[KEYOF[c] || c]).join('.');
+const LIPS = 486, lookKey = l => ORDER.map(c => l[KEYOF[c] || c]).join('.') + (l.talk ? 't' : '');
 function setLook(l) {
   const key = lookKey(l); if (key === lookNow) return; lookNow = key; now = {};
   for (let j = 0; j < px.length; j += 4) px[j + 3] = 0;
   mat.set(B.mat); det.set(B.det); li.set(B.li); sp.set(B.sp); wm.set(B.wm); const extra = [], has = new Uint8Array(W * H); for (const i of headIdx0) has[i] = 1;
-  for (const c of ORDER) { const v = l[KEYOF[c] || c], y = v && layer[c][v]; if (!y) continue; let z = y.own;
-    for (let j = 0; j < z.at.length; j++) { const i = z.at[j]; if (c === 'beard' && l.face && (mat[i] === 4 || mat[i] === 9)) continue; if (!has[i]) { has[i] = 1; extra.push(i); } mat[i] = z.m[j]; det[i] = z.d[j] / 255 * 1.4; li[i] = z.l[j] / 255 * 1.7; sp[i] = z.s[j] / 255; wm[i] = z.w[j] / 255; }
-    z = y.soft; for (let j = 0; j < z.at.length; j++) { const i = z.at[j], m = mat[i]; if (c !== 'tat' && m !== B.mat[i] && m !== 1) continue; li[i] *= z.l[j] / 255 * 1.7 / Math.max(.05, B.li[i]); det[i] *= z.d[j] / 255 * 1.4 / Math.max(.05, B.det[i]); if (m === 1) { sp[i] = z.s[j] / 255; wm[i] = z.w[j] / 255; } } }
+  for (const c of ORDER) { const v = l[KEYOF[c] || c], y = v && layer[c][v]; if (!y && !(c === 'expr' && l.talk)) continue; let z = y ? y.own : { at: [] };
+    for (let j = 0; j < z.at.length; j++) { const i = z.at[j]; if (c === 'expr' && l.talk && i >= LIPS * W) continue; if (c === 'beard' && (l.face || l.talk) && (mat[i] === 4 || mat[i] === 9)) continue; if (!has[i]) { has[i] = 1; extra.push(i); } mat[i] = z.m[j]; det[i] = z.d[j] / 255 * 1.4; li[i] = z.l[j] / 255 * 1.7; sp[i] = z.s[j] / 255; wm[i] = z.w[j] / 255; }
+    if (c === 'expr' && l.talk) { const q = layer.expr[2].own; for (let j = 0; j < q.at.length; j++) { const i = q.at[j]; if (i < LIPS * W) continue; mat[i] = q.m[j]; det[i] = q.d[j] / 255 * 1.4; li[i] = q.l[j] / 255 * 1.7; sp[i] = q.s[j] / 255; wm[i] = q.w[j] / 255; } }
+    if (!y) continue; z = y.soft; for (let j = 0; j < z.at.length; j++) { const i = z.at[j], m = mat[i]; if (c !== 'tat' && m !== B.mat[i] && m !== 1) continue; li[i] *= z.l[j] / 255 * 1.7 / Math.max(.05, B.li[i]); det[i] *= z.d[j] / 255 * 1.4 / Math.max(.05, B.det[i]); if (m === 1) { sp[i] = z.s[j] / 255; wm[i] = z.w[j] / 255; } } }
   idx[1] = new Uint32Array(headIdx0.length + extra.length); idx[1].set(headIdx0); idx[1].set(extra, headIdx0.length);
 }
 /* the number, as a stencil on the chest: red = digits, green = outline */
@@ -102,9 +103,9 @@ function draw(cv, parts, o) {
 }
 let headSet = null; const isHead = i => { if (!headSet) { headSet = new Uint8Array(W * H); for (const q of headIdx0) headSet[q] = 1; } return headSet[i]; };
 /* a small head shot for the option buttons */
-function head(cv, look, c, no) {
-  setLook(look); now.pl = null; paint(1, c, look, no); const X = 0, Y = 6, S = 684; bx.putImageData(img, 0, 0); cv.width = cv.height = 216; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
-  now = {}; x.drawImage(buf, X, Y, S, S, 0, 0, 216, 216);
+function head(cv, look, c, no, size = 216) {
+  setLook(look); now.pl = null; paint(1, c, look, no); const X = 0, Y = 6, S = 684; bx.putImageData(img, 0, 0); cv.width = cv.height = size; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
+  now = {}; x.drawImage(buf, X, Y, S, S, 0, 0, size, size);
 }
 const centre = k => { const b = box[PART[k]]; return `${(b[0] + b[2]) / 2 / W * 100}% ${(b[1] + b[3]) / 2 / H * 100}%`; };
 window.Body = { load, draw, head, centre, random, START, SKINS, HAIR, BEARD, FACE, TATS, HAIRC, EYES, W, H };

@@ -210,7 +210,7 @@ function newSeason(T) {
     for (let i = 0; i < 15; i++) { let h = rot[i], w = rot[29 - i]; if (rnd() < .5) [h, w] = [w, h]; if ((hc[h] || 0) > (hc[w] || 0)) [h, w] = [w, h]; hc[h] = (hc[h] || 0) + 1; day.push([h, w]); }
     g.push(day);
   }
-  return { day: 0, g, log: [], tot: [0, 0, 0, 0, 0], min: 0, gp: 0, gp20: 0, out: 0, news: [], teams: [myTeam(T).t], trust: 0, fans: 0, inj: null, rest: 0, fine: 0 };
+  return { day: 0, g, log: [], tot: [0, 0, 0, 0, 0], min: 0, gp: 0, gp20: 0, out: 0, news: [], teams: [myTeam(T).t], trust: 0, fans: 0, inj: null, rest: 0, fine: 0, prom: [], kept: [], texts: [], calls: [] };
 }
 const margin = (a, b, hca) => (a.net - b.net) + hca + gauss() * 12.3;
 function boxLine(p, m, tm) {
@@ -268,6 +268,7 @@ const seedOf = (T, t) => standings(T, T[t].conf).indexOf(T[t]) + 1;
 
 /* ---------- agent calls ---------- */
 /* Each call: who is on the line, what they say, three answers. run() applies the effect and returns the result text. */
+const STOPS = [12, 28, 42, 54, 70], PHASE = [0, 0, 1, 1, 2];     // when the phone rings, and which part of the season that is
 function storyCall(T, S, slot) {
   const mt = myTeam(T), p = meOf(T), dep = vsDepth(p, mt.r), a = avg(S);
   const last = n => n ? n.split(' ').slice(1).join(' ') || n : 'the starter';
@@ -328,24 +329,103 @@ function situation(T, S, who) { // everything a call may ask about or mention
     hot: g.length > 8 && m5 > a[0] * 1.13, cold: g.length > 8 && m5 < a[0] * .87, fansup: S.fans >= 2, vet: vets[0] && vets[0].n, mate: vets[1] && vets[1].n, n: String(p.n).split(' ')[0], no: who.no,
     team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
 }
-const STORY = { minutes: .4, load: .4, role: .35, dealt: 1, deadline: .5, reporter: .3, tank: .6, knock: .3 };
+const STORY = { minutes: .35, load: .35, role: .3, dealt: 1, deadline: .5, reporter: .25, tank: .6, knock: .25 };
+/* what has happened since game `day` */
+function since(S, day) {
+  const g = S.log.slice(day), b = g.filter(x => x.box), av = i => b.length ? sum(b, x => x.box[i]) / b.length : 0, w = g.filter(x => x.w).length;
+  return { pts: av(0), reb: av(1), ast: av(2), stk: av(3) + av(4), gp: b.length, w, l: g.length - w, hi: b.length ? Math.max(...b.map(x => x.box[0])) : 0, dd: b.some(x => x.box.filter(v => v >= 10).length >= 2) };
+}
+const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+/* who is behind each caller this season: teams have their own coach and GM, the rival is a real classmate */
+function person(T, S, key) {
+  const A = root.ARCS, t = myTeam(T), P = A.PEOPLE[key], out = { key, name: P.name, role: P.role, t: t.t };
+  if (key === 'coach') out.name = A.coach[hash(t.t) % A.coach.length];
+  if (key === 'gm') out.name = A.gm[hash(t.t + 'gm') % A.gm.length];
+  if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
+  if (key === 'rival') { const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } }
+  return out;
+}
+function rivalOf(T, S) {
+  let best = null; for (const t in T) for (const x of T[t].r) if (x.rk && !x.me && T[t] !== myTeam(T) && x.m > 14 && (S.riv ? x.n === S.riv : !best || x.ovr > best.x.ovr)) best = { x, t }; if (!best) return null;
+  S.riv = best.x.n; return { n: best.x.n, t: best.t, ppg: best.x.s36[0] * best.x.m / 36 };
+}
+function context(T, S, who, day = 0, goal) {
+  const c = situation(T, S, who), a = avg(S), r = rivalOf(T, S), now = since(S, day), t = myTeam(T);
+  return { ...c, trust: S.trust, fans: S.fans, chem: t.chem || 0, pick: who.pick, ppg: +a[0].toFixed(1), ppgn: a[0], rival: r && r.n, rppg: r ? r.ppg.toFixed(1) : '', rppgn: r ? r.ppg : 0,
+    goal: goal && goal.goal || clamp(Math.round(a[0] * 1.45), 12, 45), up: goal && goal.up || Math.round(a[0] + 1), upn: goal && goal.up || Math.round(a[0] + 1),
+    now, nowpts: now.pts.toFixed(1), nowast: now.ast.toFixed(1), nowhi: now.hi, noww: now.w, nowl: now.l };
+}
+const plain = c => { const o = {}; for (const k in c) if (typeof c[k] !== 'object') o[k] = c[k]; return o; };
+const tops = (opts, F) => opts.map((o, i) => [String(i), F(o.b), F(o.s)]);
 function nextCall(T, S, slot, who = {}) {
-  const story = storyCall(T, S, slot), seen = who.seen || [], fresh = !seen.includes(story.id);
-  if (rnd() < (STORY[story.id] || .4) * (fresh || story.id === 'dealt' ? 1 : .6)) return story;
-  const c = situation(T, S, who), fit = root.CALLS.list.filter(r => r[1].includes(slot) && !(S.news || []).some(x => x.id === r[0]) && r[2](c));
+  const A = root.ARCS, ph = PHASE[slot], seen = who.seen || [], done = id => (S.news || []).some(x => x.id === id), lastFrom = S.calls.length ? S.calls[S.calls.length - 1] : '';
+  const ring = c => { c.slot = slot; c.who = person(T, S, c.from); S.calls.push(c.from); return c; };
+  const story = storyCall(T, S, ph), fresh = !seen.includes(story.id);
+  if (story.id === 'dealt' && !done('dealt') && slot === 3) return ring(story);
+  // a promise that has come due always gets its call
+  const due = S.prom.find(p => p.due <= slot);
+  if (due) {
+    S.prom.splice(S.prom.indexOf(due), 1); const B = A.BACK[due.k], c = context(T, S, who, due.day, due); c.was = due.was; c.wasast = due.was.ast.toFixed(1);
+    if (B.from !== 'rival' || c.rival) { const ok = !!B.ok(c), side = ok ? B.y : B.n, F = s => root.CALLS.fill(s, c); if (due.k !== 'pat') S.kept.push({ k: due.k, ok, what: F(B.what), from: B.from }); return ring({ id: 'back-' + due.k, back: due.k, ok, c: plain(c), from: B.from, title: F(B.title), lines: side[0].map(F), opts: tops(side[1], F) }); }
+  }
+  if (story.id !== 'dealt' && !done(story.id) && rnd() < (STORY[story.id] || .3) * (fresh ? 1 : .6)) return ring(story);
+  const c = context(T, S, who), F = s => root.CALLS.fill(s, c);
+  if (rnd() < .66) {
+    const fit = A.list.filter(r => r[2].includes(ph) && r[1] !== lastFrom && !done(r[0]) && r[3](c)), un = fit.filter(r => !seen.includes(r[0]));
+    // people you have not heard from this season go first
+    const L = un.length ? un : fit, nw = L.filter(r => !S.calls.includes(r[1])), row = pick(nw.length && rnd() < .7 ? nw : L);
+    if (row) return ring({ id: row[0], arc: 1, c: plain(c), from: row[1], title: F(row[4]), lines: row[5].map(F), opts: tops(row[6], F) });
+  }
+  const fit = root.CALLS.list.filter(r => r[1].includes(ph) && !done(r[0]) && r[2](c));
   const unseen = fit.filter(r => !seen.includes(r[0])), list = unseen.length ? unseen : fit;
   // calls that need a special moment come first when that moment is here
-  const rare = list.filter(r => r[2] !== list[0][2] && !/^\(\) =>|any/.test(r[2].toString())), row = pick(rare.length && rnd() < .55 ? rare : list), F = s => root.CALLS.fill(s, c);
-  return { id: row[0], gen: 1, c, from: 'agent', title: F(row[3]), lines: [F(row[4]), F(row[5])], opts: row[6].map((o, i) => [String(i), F(o[0]), F(o[1])]) };
+  const rare = list.filter(r => !/^\(\) =>|any/.test(r[2].toString())), row = pick(rare.length && rnd() < .55 ? rare : list);
+  return ring({ id: row[0], gen: 1, c: plain(c), from: 'agent', title: F(row[3]), lines: [F(row[4]), F(row[5])], opts: row[6].map((o, i) => [String(i), F(o[0]), F(o[1])]) });
 }
+/* the answer a path like "1.0" leads to */
+function node(call, path) {
+  const A = root.ARCS, top = call.back ? A.BACK[call.back][call.ok ? 'y' : 'n'][1] : (A.list.find(r => r[0] === call.id) || [])[6]; if (!top) return null;
+  let o = null, opts = top; for (const i of path.split('.')) { o = opts[+i]; opts = o.opts || []; } return o;
+}
+/* do they push back before it is settled? */
+function reply(T, S, call, path) {
+  const F = s => root.CALLS.fill(s, call.c || {});
+  if (call.arc || call.back) { const o = node(call, path); return o.opts ? { say: F(o.say), opts: o.opts.map((x, i) => [path + '.' + i, F(x.b), F(x.s)]) } : null; }
+  if (path.includes('.')) return null;
+  const g = call.gen && root.CALLS.list.find(r => r[0] === call.id)[6][+path], risky = g ? g.length === 7 && g[2] <= .55 : ['minutes:gm', 'deadline:public', 'deadline:push', 'load:play', 'tank:fight', 'reporter:deny'].includes(call.id + ':' + path);
+  return risky ? { say: pick(root.ARCS.PUSH), opts: [[path + '.sure', 'I\'m sure', 'Do it'], ['back', 'Let me think again', 'Hear the options once more']] } : null;
+}
+/* you let it ring */
+function miss(T, S, call) {
+  const A = root.ARCS, [say, fx] = A.MISSED[call.from]; let t = say, fxl = effect(T, S, fx);
+  if (call.from === 'agent') {
+    const safe = { minutes: 'quiet', load: 'some', role: 'whatever', deadline: 'stay', reporter: 'nocom', tank: 'less', knock: 'manage' }[call.id], row = call.gen && root.CALLS.list.find(r => r[0] === call.id)[6];
+    const k = safe || String([2, 1, 0].find(i => row[i].length === 4) ?? 2), r = answer(T, S, call, k); t = say.replace('{pick}', call.opts.find(o => o[0] === k)[1]); fxl = r.fx || [];
+  } else S.news.push({ d: S.day, k: 'call', id: call.id, a: 'miss', good: false, t: call.title });
+  S.missed = (S.missed || 0) + 1; return { good: false, missed: true, t, fx: fxl };
+}
+/* a text that fits last night's game, or an old choice coming back */
+function textFor(T, S, g, who = {}) {
+  const A = root.ARCS, day = S.day, had = id => S.texts.some(x => x.id === id), t = myTeam(T), a = avg(S), lastT = S.texts.length ? S.texts[S.texts.length - 1].d : -9;
+  if (day - lastT < 4) return null;
+  const say = (id, from, s, c) => { const x = { id, d: day, who: person(T, S, from), s: root.CALLS.fill(s, c || {}) }; S.texts.push(x); return x; };
+  for (const e of A.ECHO) { const id = 'echo-' + e[0]; if (had(id)) continue; const n = S.news.find(x => x.id === e[0] && x.a === String(e[1])); if (n && day - n.d >= e[2]) return say(id, e[3], e[4]); }
+  if (S.texts.length > 12) return null;
+  let run = 0; for (let i = S.log.length - 1; i >= 0 && S.log[i].w === g.w; i--) run++; const prev = S.log[S.log.length - 2], b = g.box || [-1, -1, -1, -1, -1];
+  const c = { day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
+    pick: who.pick, ppg: a[0].toFixed(1), trust: S.trust, fans: S.fans, seed: seedOf(T, t.t), patted: S.news.some(x => x.id === 'p-loan' && /^[01]/.test(x.a) && x.a !== '1.1') };
+  const L = A.TEXTS.filter(x => !had(x[0]) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
+  const x = pick(L); return say(x[0], x[1], x[3], c);
+}
+const SOFT = .72; // five calls a season instead of three, so each one moves things a little less
 function effect(T, S, fx) {
   const p = meOf(T), t = myTeam(T), out = []; const before = Math.round(p.m); let bonus = 0;
   for (const w of fx.split(' ').filter(Boolean)) {
-    const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = +v || 0;
+    const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = (+v || 0) * (k === '$' || k === 'out' ? 1 : SOFT);
     if (k === 'm') bonus += x;
     else if (k === 't') { S.trust += x; bonus += x * .5; out.push([x > 0, x > 0 ? 'Coach trusts you more' : 'Coach trusts you less']); }
     else if (k === 'c') { t.chem = (t.chem || 0) + x * .8; out.push([x > 0, x > 0 ? 'Team chemistry up' : 'Team chemistry down']); }
-    else if (k === 'f' && x) { S.fans += x * .6; out.push([x > 0, x > 0 ? (x >= 5 ? 'Fans love it' : 'More fans') : 'Fewer fans']); }
+    else if (k === 'f' && x) { S.fans += x * .6; out.push([x > 0, x > 0 ? (x >= 3.5 ? 'Fans love it' : 'More fans') : 'Fewer fans']); }
     else if (k === 's') { p.s36[0] *= 1 + x / 100; p.o += x * .035; out.push([x > 0, x > 0 ? 'Scoring up' : 'Scoring down']); }
     else if (k === 'a') { p.s36[2] *= 1 + x / 100; p.o += x * .015; out.push([x > 0, 'Assists up']); }
     else if (k === 'r') { p.s36[1] *= 1 + x / 100; out.push([true, 'Rebounds up']); }
@@ -366,11 +446,19 @@ function trade(T, S, to, sell) {
   // the return: a rotation player close to the salary and the value, picks cover the rest
   const back = sell ? dst.r.filter(x => !x.rk && x.ovr >= p.ovr).sort((a, b) => Math.abs(a.ovr - p.ovr - 3) - Math.abs(b.ovr - p.ovr - 3))[0] : dst.r.slice().sort((a, b) => b.ovr - a.ovr).slice(1).filter(x => !x.rk && x.ovr <= Math.max(p.ovr - 5, 66)).sort((a, b) => Math.abs(a.ovr - (p.ovr - 5)) - Math.abs(b.ovr - (p.ovr - 5)))[0];
   if (back) { dst.r.splice(dst.r.indexOf(back), 1); from.r.push(back); }
-  p.bonus = 0; dst.r.push(p); rotate(from); rotate(dst); S.teams.push(to);
+  S.prom = (S.prom || []).filter(x => !['coach', 'gm', 'mate'].includes(root.ARCS.BACK[x.k].from)); S.trust = Math.round(S.trust / 3); p.bonus = 0; dst.r.push(p); rotate(from); rotate(dst); S.teams.push(to);
   S.news.push({ d: S.day, k: 'trade', t: `Traded to the ${dst.n}${back ? ` for ${back.n}${sell ? '' : ' and picks'}` : ''}.` });
   return back;
 }
-function answer(T, S, call, k) {
+function answer(T, S, call, path) {
+  let k = path;
+  if (call.arc || call.back) {
+    const o = node(call, path), won = o.ch == null || rnd() < o.ch, F = s => root.CALLS.fill(s, call.c); const fxl = effect(T, S, won ? o.fx : o.fx2);
+    if (o.p && call.slot < 4) { const w = since(S, 0); S.prom.push({ k: o.p, day: S.day, due: Math.min(4, call.slot + 2), was: { pts: w.pts, ast: w.ast, stk: w.stk }, goal: call.c.goal, up: call.c.upn }); }
+    S.news.push({ d: S.day, k: 'call', id: call.id, a: path, good: won, t: call.title });
+    const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl, p: !!o.p && call.slot < 4 };
+  }
+  k = k.split('.')[0];
   if (call.gen) {
     const o = root.CALLS.list.find(r => r[0] === call.id)[6][+k], won = o.length === 4 || rnd() < o[2], [text, fx] = o.length === 4 ? [o[2], o[3]] : won ? [o[3], o[4]] : [o[5], o[6]];
     const fxl = effect(T, S, fx); S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good: won, t: call.title });
@@ -494,7 +582,7 @@ function finishRound(T, S, P) {
 /* ---------- how good was it ---------- */
 function twin(T, S) { // closest real season line in the database
   const a = avg(S), w = [1 / 6, 1 / 2.6, 1 / 2.2, 1 / .6, 1 / .6]; let best = null;
-  for (const k in DB.pools) for (const r of DB.pools[k].p) { let d = 0; for (let i = 0; i < 5; i++) d += Math.pow((r[3 + i] - a[i]) * w[i], 2); if (!best || d < best.d) best = { d, n: DB.people[r[0]][0], y: r[1], s: r.slice(3, 8), t: DB.pools[k].n }; }
+  for (const k in DB.pools) for (const r of DB.pools[k].p) { let d = 0; for (let i = 0; i < 5; i++) d += Math.pow((r[3 + i] - a[i]) * w[i], 2); if (!best || d < best.d) best = { d, n: DB.people[r[0]][0], y: r[1], s: r.slice(3, 8), t: DB.pools[k].n, k: DB.pools[k].t }; }
   return best;
 }
 function verdict(T, S, A, P) {
@@ -515,6 +603,49 @@ function verdict(T, S, A, P) {
   const L = [[92, 'The greatest rookie season ever'], [80, 'A legend by April'], [66, 'Franchise player'], [52, 'A star is born'], [40, 'They found a starter'], [28, 'Solid rotation guy'], [17, 'End of the bench'], [0, 'Out of the league by June']];
   return { sc, t: L.find(x => (A.allNba ? Math.max(sc, 40) : sc) >= x[0])[1], add, champ, rounds, inPo };
 }
-const api = { madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
-if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); } else root.E = api;
+/* ---------- what kind of season was it ---------- */
+const TYPES = {
+  mvpring: ['The Glitch', 'MVP and a ring, as a rookie. This is not supposed to be possible.'],
+  ghost: ['The Ghost', 'You let {missed} calls ring out. They are still trying to reach you.'],
+  iron: ['The Iron Man', '82 games. You did not miss a single one.'],
+  glass: ['The Glass Cannon', 'Unstoppable for {gp} games. The other {out} were spent in ice.'],
+  unicorn: ['The Unicorn', '{hts} with a jumper like that. Scouts are drawing diagrams.'],
+  bigpg: ['The Tall Tale', 'A {hts} man running the offense. Nobody has a plan for that.'],
+  pocket: ['The Pocket Rocket', '{hts}, and the biggest thing on the floor.'],
+  lock: ['The Locksmith', 'You close doors. {stk} steals and blocks a night.'],
+  vacuum: ['The Vacuum', '{reb} rebounds a night. If it bounced, it was yours.'],
+  maestro: ['The Conductor', '{ast} assists a night. Everybody looked good because of you.'],
+  micro: ['The Microwave', 'Cold off the bench, hot in thirty seconds.'],
+  star: ['The Main Character', 'You were in every highlight, every meme and one cereal meeting.'],
+  villain: ['The Villain', 'They booed you in four time zones, and you kept shooting.'],
+  problem: ['The Problem', 'Your coach has started talking to himself. It is about you.'],
+  pet: ['The Chosen One', 'Your coach would trust you with his car. He has said so.'],
+  glue: ['The Glue', 'The box score missed it. Your teammates did not.'],
+  suit: ['The Suitcase', 'Two cities, one season. You still have boxes to open.'],
+  tycoon: ['The Businessman', '${cash}K on the side. The basketball was a hobby.'],
+  rider: ['The Passenger', 'You averaged {ppg} and you have a ring. Nobody can take it off you.'],
+  bucket: ['The Bucket', '{ppg} a night. Everything else was somebody else\'s job.'],
+  knife: ['The Swiss Army Knife', 'No weak spot. Coaches could put you anywhere, so they did.'],
+  odd: ['The Science Project', 'One part is elite and one part is a cry for help. It worked, sort of.'],
+  bench: ['The Towel Guy', '{min} minutes a night, and the best seat in the house.'],
+  word: ['The Man of His Word', 'You made {kept} promises and kept every one.'],
+  pro: ['The Working Man', 'You clocked in, did the job and clocked out. Eighty two times, more or less.']
+};
+function typeOf(T, S, A, P, b) {
+  const a = avg(S), t = myTeam(T), m = S.gp ? S.min / S.gp : 0, champ = P.champ === t.t, e = b.e, sk = SK.map(k => e[k]), mn = Math.min(...sk), mx = Math.max(...sk), kept = (S.kept || []).filter(x => x.ok).length, brk = (S.kept || []).length - kept, L = [];
+  const add = (k, ok, w) => ok && L.push([k, w]);
+  add('mvpring', champ && A.mvpRank === 1, 99); add('ghost', (S.missed || 0) >= 3, 30); add('rider', champ && a[0] < 9, 28); add('glass', b.ovr >= 78 && S.gp <= 58, 24); add('villain', S.fans <= -2.4, 22); add('problem', S.trust <= -2.6, 21);
+  add('word', kept >= 2 && !brk, 20); add('unicorn', b.ht >= 84 && e.sh >= 90, 19); add('bigpg', b.ht >= 81 && e.pl >= 86 && a[2] >= 6.5, 14.8); add('pocket', b.ht <= 73 && a[0] >= 14, 18); add('suit', S.teams.length > 1, 17); add('micro', m < 27 && m > 12 && a[0] / m * 36 >= 17, 16.5);
+  add('lock', a[3] + a[4] >= 3.6, 16); add('vacuum', a[1] >= 11.5, 15.5); add('maestro', a[2] >= 7.5, 15.4); add('bucket', a[0] >= 21 && a[2] < 5.5, 15); add('star', S.fans >= 4, 15.3); add('tycoon', (S.cash || 0) >= 250, 13.5); add('iron', S.gp === 82, 13); add('pet', S.trust >= 2.6, 14.5); add('knife', mn >= 76, 12);
+  add('bench', m < 13, 11); add('glue', (t.chem || 0) >= 1.6 && a[0] < 18, 13.2); add('odd', mx - mn >= 38, 12.2); add('pro', true, 1);
+  L.sort((x, y) => y[1] - x[1]); const k = L[0][0], v = { missed: S.missed, gp: S.gp, out: 82 - S.gp, hts: htStr(b.ht), stk: (a[3] + a[4]).toFixed(1), reb: a[1].toFixed(1), ast: a[2].toFixed(1), ppg: a[0].toFixed(1), min: Math.round(m), cash: S.cash, kept };
+  return { k, n: TYPES[k][0], s: root.CALLS.fill(TYPES[k][1], v), also: L.slice(1).filter(x => x[0] !== 'pro').slice(0, 2).map(x => TYPES[x[0]][0]) };
+}
+/* the call after which the season changed the most */
+function turning(S) {
+  let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
+    const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
+}
+const api = { STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
+if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

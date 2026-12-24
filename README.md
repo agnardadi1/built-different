@@ -11,7 +11,12 @@ There are two modes: classic, and a $100 budget where every part has a price.
 - `index.html`, `style.css`: the page and its look
 - `game.js`: every screen
 - `engine.js`: the rules, with no page code in it (build, draft, season, awards, playoffs)
-- `calls.js`: the agent's phone calls. Add a row to add a call
+- `calls.js`: the agent's short calls. Add a row to add a call
+- `arcs.js`: everybody else who calls (coach, GM, Mom, press and more), longer conversations, promises, texts. The people in it are made up
+- `calls-ui.js`: the phone screens
+- `recap.js`: the season recap and the share card
+- `sound.js`: ringtone, voices and music, made in the browser. If `voice/` has a recording of a line, it plays that instead
+- `ranks.json`: 10,000 simulated seasons, used for "you did better than"
 - `body.js`: paints the player in team colours, using the layers in `art/`
 - `teams.js`: team colours by era
 - `data.json`: players, ratings and current rosters (as of December 1, 2026)
@@ -19,6 +24,8 @@ There are two modes: classic, and a $100 budget where every part has a price.
 ## Tools
 
 - `node tools/balance.js 500` plays 500 seasons for each kind of builder, in both modes, and prints how balanced the game is
+- `node tools/balance.js 10000 .7 ranks` rebuilds `ranks.json`. Run it after changing the rules
+- `node tools/voices.mjs --count` shows how many voice lines there are. With `ELEVENLABS_API_KEY` set on your computer, `node tools/voices.mjs` records them into `voice/`. Never put the key in this folder
 - `tools/build_data.py <csv folder> data.json` rebuilds the data from the [sumitrodatta Basketball-Reference datasets](https://github.com/sumitrodatta/bball-reference-datasets)
 - `tools/sculpt.c` is the 3D player model, and `tools/export_looks.py` renders every hairstyle, beard and accessory into `art/`
 
