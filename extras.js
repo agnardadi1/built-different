@@ -47,6 +47,18 @@ const GOALS = [
   ['score90', 'Ninety', 'Get a season score of 90', g => g.V.sc >= 90],
   ['dream', 'The dream', 'MVP and a ring in the same rookie season', g => g.V.champ && g.A.mvpRank === 1]
 ];
+/* for a whole career. g: car, o totals, n awards, F the verdict */
+const LONG = [
+  ['cdone', 'All the way', 'Finish a career', () => true],
+  ['cjersey', 'One jersey', 'Play ten seasons or more, all for one team', g => g.H.length >= 10 && new Set(g.H.map(h => h.t)).size === 1],
+  ['c20k', 'Twenty thousand', 'Score 20,000 career points', g => g.o.tot[0] >= 20000],
+  ['chall', 'Springfield', 'Make the Hall of Fame', g => g.F.leg.hall],
+  ['c3', 'Dynasty', 'Win three rings in one career', g => g.r >= 3],
+  ['ctop', 'Out on top', 'Retire as the reigning champion', g => g.c.ended === 'choice' && g.H[g.H.length - 1].champ],
+  ['c20', 'Twenty years', 'Play 20 seasons', g => g.H.length >= 20],
+  ['cgoat', 'The greatest', 'Get a career score of 88', g => g.F.leg.sc >= 88]
+];
+const ALL = GOALS.concat(LONG), ROOK = ['roy', 'cheap', 'budroy', 'steal', 'mvp', 'dream', 'daily3', 'dare', 'score70', 'score90'];
 const keys = Object.keys(E.TYPES), byName = Object.fromEntries(keys.map(k => [E.TYPES[k][0], k]));
 function found() { let f = store.get(FOUND); if (!f) { f = {}; for (const x of store.get(PAST) || []) if (byName[x.ty]) f[byName[x.ty]] = (f[byName[x.ty]] || 0) + 1; store.set(FOUND, f); } return f; }
 const goals = () => store.get(DONE) || {};
@@ -57,7 +69,13 @@ function record(S) {
   const box = se.log.filter(x => x.box).map(x => x.box), done = goals(), g = { S, V, se, A: S.A, t: E.myTeam(S.T), b: UI.build(), box, hi: Math.max(0, ...box.map(b => b[0])), found: X.found, days: (store.get(DAILY) || {}).n || 0, beat: X.dare && X.dare.won };
   X.goals = GOALS.filter(q => !done[q[0]] && q[3](g)).map(q => { done[q[0]] = 1; return q[0]; }); store.set(DONE, done); return X;
 }
-const goal = k => GOALS.find(q => q[0] === k), nextGoal = () => { const d = goals(); return GOALS.find(q => !d[q[0]]); };
+/* any later season of a career */
+function season(S) {
+  const V = S.V, se = S.se, f = found(), fresh = !f[V.type.k]; f[V.type.k] = (f[V.type.k] || 0) + 1; store.set(FOUND, f); const box = se.log.filter(q => q.box).map(q => q.box), done = goals(), g = { S, V, se, A: S.A, t: E.myTeam(S.T), b: C.body(S), box, hi: Math.max(0, ...box.map(b => b[0])), found: Object.keys(f).length };
+  for (const q of GOALS) if (!done[q[0]] && !ROOK.includes(q[0]) && q[3](g)) done[q[0]] = 1; store.set(DONE, done); return { fresh, found: g.found };
+}
+function career(S, F) { const c = S.car, done = goals(), g = { S, c, F, H: c.hist, o: C.totals(c), r: C.rings(c) }, got = LONG.filter(q => !done[q[0]] && q[3](g)).map(q => { done[q[0]] = 1; return q[0]; }); store.set(DONE, done); return got; }
+const goal = k => ALL.find(q => q[0] === k), nextGoal = () => { const d = goals(); return GOALS.find(q => !d[q[0]]); };
 /* one line under the final score: the best reason to go again */
 function nudge(S, best) {
   const X = S.X || {}, sc = S.V.sc, n = nextGoal();
@@ -72,19 +90,20 @@ const TINT = ['#c8102e', '#00538c', '#552583', '#007a33', '#ffc72c', '#00788c', 
 let rar = null; fetch('ranks.json').then(r => r.json()).then(j => rar = j.types).catch(() => {});
 const odds = k => { const p = rar && rar[k]; return !p ? '' : p >= 1 ? `1 in ${Math.round(100 / p)}` : p >= .1 ? `1 in ${Math.round(10 / p) * 10}` : '1 in 1,000 or rarer'; };
 acts.past = tab => {
-  const t = ['goals', 'seasons'].includes(tab) ? tab : 'types', f = found(), done = goals(), nF = keys.filter(k => f[k]).length, nG = GOALS.filter(g => done[g[0]]).length, all = (store.get(PAST) || []).slice().sort((a, b) => b.sc - a.sc);
+  const t = ['goals', 'seasons', 'careers'].includes(tab) ? tab : 'types', f = found(), done = goals(), nF = keys.filter(k => f[k]).length, nG = ALL.filter(g => done[g[0]]).length, all = (store.get(PAST) || []).slice().sort((a, b) => b.sc - a.sc);
   const order = keys.slice().sort((a, b) => !!f[b] - !!f[a] || (rar ? (rar[b] || 0) - (rar[a] || 0) : 0));
   const body = t === 'types' ? `<div class="tiles">${order.map((k, i) => { const c = TINT[i % TINT.length]; return f[k] ? `<div class="tile" style="background:${c};color:${UI.on(c)}"><b class="wide">${E.TYPES[k][0]}</b><span>${odds(k)}${f[k] > 1 ? `<br>Found ${f[k]} times` : ''}</span></div>` : `<div class="tile no"><b class="wide">?</b><span>${HINT[k]}</span></div>`; }).join('')}</div>`
-    : t === 'goals' ? GOALS.map(g => `<div class="gl ${done[g[0]] ? 'ok' : ''}"><i>${done[g[0]] ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>' : ''}</i><div><b>${g[1]}</b><span>${g[2]}</span></div></div>`).join('')
+    : t === 'careers' ? UI.K.shelf() : t === 'goals' ? ALL.map(g => `<div class="gl ${done[g[0]] ? 'ok' : ''}"><i>${done[g[0]] ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>' : ''}</i><div><b>${g[1]}</b><span>${g[2]}</span></div></div>`).join('')
     : all.length ? all.map(x => `<div class="pb"><span class="cond" style="color:var(--ink)">${x.sc}</span><b>${esc(x.n)}, ${esc(x.t)}</b><span>${x.a.slice(0, 3).map(f1).join(' / ')}, ${x.w}–${x.l}, ${x.ovr} overall${x.mode ? ', $100 budget' : ''}${x.ty ? '. ' + x.ty : ''}${x.add.length ? '. ' + x.add.slice(0, 3).join(', ') : ''}</span></div>`).join('') : '<p style="padding:24px 16px;font-size:17px" class="mute">No seasons yet. Your first one shows up here.</p>';
-  show(`<div class="field"><h2 class="wide" style="font-size:38px">Collection</h2><div class="seg three">${[['types', `Types ${nF}/${keys.length}`], ['goals', `Goals ${nG}/${GOALS.length}`], ['seasons', 'Seasons']].map(([k, n]) => `<button data-a="past" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div></div><div class="scroll">${body}</div><div class="foot"><button class="btn" data-a="home">Back</button></div>`, '', '--fa:#f47b2a;--fc:#141414');
+  show(`<div class="field"><h2 class="wide" style="font-size:38px">Collection</h2><p style="font-weight:650;margin-top:8px">${nF} of ${keys.length} types, ${nG} of ${ALL.length} goals</p><div class="seg four">${[['types', 'Types'], ['goals', 'Goals'], ['seasons', 'Seasons'], ['careers', 'Careers']].map(([k, n]) => `<button data-a="past" data-v="${k}" aria-pressed="${t === k}">${n}</button>`).join('')}</div></div><div class="scroll">${body}</div><div class="foot"><button class="btn" data-a="home">Back</button></div>`, '', '--fa:#f47b2a;--fc:#141414');
 };
 
 /* ---- extra slides for the recap ---- */
+const goalSlide = L => L && L.length ? [['--fa:#ffc72c;--fc:#141414', `<h2 class="wide">${L.length > 1 ? `${L.length} goals off the list` : 'One goal off the list'}</h2><div class="glw">${L.slice(0, 5).map((k, i) => `<div class="gl ok" style="animation-delay:${.5 + i * .35}s"><i><svg viewBox="0 0 24 24" fill="none" stroke="#ffc72c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg></i><div><b>${goal(k)[1]}</b><span>${goal(k)[2]}</span></div></div>`).join('')}</div>${L.length > 5 ? `<p>And ${L.length - 5} more.</p>` : ''}<p style="margin-top:auto">${Object.keys(goals()).length} of ${ALL.length} done.</p>`, live => L.slice(0, 5).forEach((_, i) => setTimeout(() => live() && Snd.play('pick'), 520 + i * 350))]] : [];
 function slides(S) {
   const X = S.X || {}, out = [];
   if (X.dare) { const d = X.dare, w = d.won; out.push([w ? '--fa:#0f6b43;--fc:#ffffff' : '--fa:#141414;--fc:#ffffff', `<h2 class="wide">${w ? `You beat ${esc(d.n)}` : d.tie ? `Dead even with ${esc(d.n)}` : `${esc(d.n)} still has it`}</h2><p>Same seven spins. Different ideas.</p><div class="duel"><div><b class="cond num" id="dA">0</b><span>${esc(S.n)}<br>${esc(S.V.type.n)}</span></div><div><b class="cond num" id="dB">0</b><span>${esc(d.n)}<br>${esc(E.TYPES[d.ty][0])}</span></div></div>`, () => { UI.countUp($('#dA'), S.V.sc, 1700); UI.countUp($('#dB'), d.sc, 1700); if (w) { Snd.play('crowd'); UI.confetti(['#ffffff', '#ffc72c', '#f47b2a']); } }]); }
-  if (X.goals && X.goals.length) out.push(['--fa:#ffc72c;--fc:#141414', `<h2 class="wide">${X.goals.length > 1 ? `${X.goals.length} goals off the list` : 'One goal off the list'}</h2><div class="glw">${X.goals.slice(0, 5).map((k, i) => `<div class="gl ok" style="animation-delay:${.5 + i * .35}s"><i><svg viewBox="0 0 24 24" fill="none" stroke="#ffc72c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg></i><div><b>${goal(k)[1]}</b><span>${goal(k)[2]}</span></div></div>`).join('')}</div>${X.goals.length > 5 ? `<p>And ${X.goals.length - 5} more.</p>` : ''}<p style="margin-top:auto">${Object.keys(goals()).length} of ${GOALS.length} done.</p>`, live => X.goals.slice(0, 5).forEach((_, i) => setTimeout(() => live() && Snd.play('pick'), 520 + i * 350))]);
+  out.push(...goalSlide(X.goals));
   return out;
 }
 
@@ -112,5 +131,5 @@ acts.sharegame = () => {
   x.fillStyle = '#141414'; F(150); let px = 150; while (x.measureText('Different').width > 950) F(--px); x.fillText('Built', 60, 175); x.fillText('Different', 60, 175 + px * .92); F(38, 700, 'normal'); x.fillText('Build a rookie out of real NBA players.', 64, 1295); const h = base(); if (h) { F(30, 700, 'normal'); x.fillText(h.replace(/^https?:\/\/|\/$/g, ''), 64, 1335); }
   const all = store.get(PAST) || [], best = Math.max(0, ...all.map(q => q.sc)); sheet(cv, { alt: 'Built Different', url: h, text: `Build a rookie out of real NBA players and see how his season goes.${best ? ` My best is ${best} out of 100.` : ''}`, note: h ? 'Send the game to a friend.' : 'Built Different, ready to post.' });
 };
-return { day, daySeed, newSeed, dare, today, readLink, record, nudge, slides, shareSeason, base, found, total: keys.length, clearDare: () => store.del(DARE) };
+return { season, career, goalSlide, sheet, day, daySeed, newSeed, dare, today, readLink, record, nudge, slides, shareSeason, base, found, total: keys.length, clearDare: () => store.del(DARE) };
 };

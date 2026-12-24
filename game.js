@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '1.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '2.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,10 +65,10 @@ function home() {
   const dare = X.dare(), td = X.today(), saved = store.get(KEY), p = {}; E.PARTS.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
   <div class="ver">v${VERSION}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a rookie out of real NBA players. Nobody has ever won MVP and a ring in the same rookie season.</p>'}</div>
+  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a player out of real NBA stars. Then live his whole career.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
-  <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button>` : ''}<div class="modes"><button class="btn ${dare || saved && saved.phase ? 'light' : ''}" data-a="fresh">${saved && saved.phase ? 'New player' : 'Build a player'}</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div>
-  <div class="modes"><button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook;
+  <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
+  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">$${E.BUDGET}</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${saved && saved.phase ? 'Daily' : td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook;
   if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
@@ -85,8 +85,8 @@ const EXTRA = [['ear', 'Earrings', ['None', 'Hoops', 'Studs']], ['glass', 'Glass
 const TOGGLE = [['band', 'Headband'], ['chain', 'Chain'], ['black', 'Eye black']];
 acts.fresh = mode => {
   const da = mode === 'dare' && X.dare(), dy = mode === 'daily'; if (da) mode = da.mode;
-  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
-  show(`<div class="top mkh"><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
+  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
+  show(`<div class="top mkh"><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : mode === 'career' ? 'Who goes the distance?' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
   <div class="figwrap" id="pv"><div class="fig" id="mf"><canvas></canvas></div></div>
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
   acts.tab('who');
@@ -118,7 +118,7 @@ acts.shuffle = () => { mk.look = Body.random(); if (!mk.typed) mk.n = E.madeUp(1
 const blank = o => ({ v: 1, mode: '', parts: {}, seen: [], re: 1, cur: null, money: o.mode ? E.BUDGET : undefined, ...o });
 acts.begin = () => {
   const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, own: mk.typed ? n : mk.own });
-  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare }); document.activeElement && document.activeElement.blur(); go('build');
+  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined }); document.activeElement && document.activeElement.blur(); go('build');
 };
 
 /* ---------- building ---------- */
@@ -134,7 +134,7 @@ screens.build = (fresh) => {
   const done = filled() === 7, p = fresh && S.parts[fresh];
   const st = p ? fld(p.t, p.ty) : '--fa:#f47b2a;--fc:#141414';
   const me = show(`<div class="field">${pips()}
-   ${p ? (fresh === 'ht' || fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">${fresh === 'ht' ? 'Sealed until the draft' : 'Sealed until the end'}</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond" id="tv">0</b></div>`) : `<div class="tname"><b class="wide" style="font-size:38px">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `Seven parts. $${E.BUDGET}.` : 'Seven spins. Seven parts.'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : ''}</div>`}
+   ${p ? (fresh === 'ht' || fresh === 'en' ? `<div class="toast word"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond">${fresh === 'ht' ? 'Sealed until the draft' : 'Sealed until the end'}</b></div>` : `<div class="toast"><span style="font-weight:700">${poss(esc(last(p.n)))} ${PN[fresh].toLowerCase()}</span><b class="cond" id="tv">0</b></div>`) : `<div class="tname"><b class="wide" style="font-size:38px">${done ? 'All seven parts are in' : filled() ? `${7 - filled()} to go` : bud() ? `Seven parts. $${E.BUDGET}.` : 'Seven spins. Seven parts.'}</b>${filled() ? '' : S.daily ? '<span style="margin:10px 0 0">Everyone gets these seven today. Your first finished season counts.</span>' : S.dare ? `<span style="margin:10px 0 0">The same seven ${esc(S.dare.n)} got. Score to beat: ${S.dare.sc}.</span>` : bud() ? '<span style="margin:10px 0 0">The dream: Rookie of the Year and a ring.</span>' : S.career ? '<span style="margin:10px 0 0">Endurance is how many seasons you get. Choose somebody who lasted.</span>' : ''}</div>`}
    ${fig(S.parts, { fresh, no: S.no, cls: fresh ? '' : 'idle' })}</div>
    ${plist(fresh)}<div class="foot">${done ? `<button class="btn" data-a="todraft">Enter the draft</button>` : `<button class="btn" data-a="spin">${filled() ? 'Spin again' : 'Spin'}</button>`}</div>`, 'build', st);
   if (p && bud()) { const c = $('#cash'), from = S.money + p.cost; c.textContent = from; wait(350).then(() => { if (run !== me) return; if (Prefs.calm) c.textContent = S.money; else { const t0 = performance.now(); (function f(t) { if (!c.isConnected) return; const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(from + (S.money - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0); } }); }
@@ -164,7 +164,7 @@ let sel = null;
 acts.open = v => {
   const p = E.pool(S.cur), c = p.players[+v]; sel = { c, k: null, p };
   const pc = (x, t) => x < 0 ? null : `${x}% ${t}`;
-  const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% from three, ${f1(c.a3)} tries` : 'Hardly shot threes'], fi: [pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], ht: ['Hidden, take a guess'], en: ['Seasons played. Hidden, take a guess'] };
+  const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% from three, ${f1(c.a3)} tries` : 'Hardly shot threes'], fi: [pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], ht: ['Hidden, take a guess'], en: [S.career ? 'You play exactly as many seasons as he did. Hidden' : 'Seasons played. Hidden, take a guess'] };
   const w = document.createElement('div'); w.id = 'sh';
   w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}"><button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button><h2 class="wide">${esc(c.n)}</h2><p class="sub mute">${E.POSN[c.pos]}, ${yr(c.y)} ${esc(nick(p.team))}. ${f1(c.s[0])} points a game.${bud() ? ` You have <b style="color:var(--ink)">$${S.money}</b>, and ${openParts().length} part${openParts().length > 1 ? 's' : ''} to buy.` : ''}</p>
   <div class="parts">${E.PARTS.map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part ${k === 'en' ? 'w' : ''}" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b><span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span></button>`; }).join('')}</div>
@@ -241,9 +241,10 @@ screens.team = () => {
   const t = E.myTeam(S.T), p = E.meOf(S.T), d = depthHtml(t, p), rk = E.ranked(S.T).indexOf(t) + 1; const others = t.r.filter(x => !x.me && x.pos !== d.at).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
   show(`<div class="field" style="padding-bottom:22px"><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p.m)}. Projected ${ord(rk)} of 30 teams.</p></div>
   <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${x.ovr}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
-  <div class="foot"><button class="btn" data-a="tip">Start the season</button></div>`, '', fld(t.t));
+  <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t));
 };
-acts.tip = () => { S.se = E.newSeason(S.T); S.slot = 0; go('season'); };
+acts.tip = () => { if (S.car && S.car.year > 1) return go('season'); S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); go('season'); };
+const vet = () => !!(S.car && S.car.year > 1); // any season after the first
 
 /* ---------- season ---------- */
 const STOPS = E.STOPS;
@@ -255,6 +256,7 @@ function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost
 const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
   const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();
+  if (vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div style="font-weight:700;font-size:17px;margin-top:10px">${esc(t.n)}</div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div></div>
@@ -267,7 +269,7 @@ screens.season = async () => {
     if (run !== me) return;
     const g = E.simDay(S.T, se), msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
     paint(g); if (msg && Prefs.get('texts')) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
-    if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? 520 : 150); else if (se.day % 3 === 0) await wait(28);
+    if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
   }
   save(); await wait(500); if (run !== me) return;
   if (S.slot === 3 && !se.as) { se.as = E.allStar(S.T, se); save(); if (se.as.in) return allStar(); }
@@ -278,14 +280,15 @@ acts.fast = (_, b) => { fast = true; b.disabled = true; b.textContent = 'Skippin
 acts.season = () => screens.season();
 function allStar() {
   const a = E.avg(S.se);
-  show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds and ${f1(a[2])} assists at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');
+  show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${vet() ? ((n => n ? `All-Star number ${n + 1}.` : 'Your first one.')(S.car.hist.filter(h => h.add.includes('All-Star')).length)) + (S.se.as.start ? ' Voted a starter.' : '') : S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds and ${f1(a[2])} assists at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');
   confetti(['#141414', '#ffffff', '#f47b2a']);
 }
 
 const ringing = () => UIphone.ringing();
 
-const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => meB(), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI);
+const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => vet() ? C.body(S) : meB(), go: p => go(p), shown: () => { shown = performance.now(); }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
+const X = UI.X = extras(UI), St = settings(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI);
+screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */
 function seasonEnd() {
@@ -304,12 +307,13 @@ screens.playoffs = () => {
   const over = s.win; const won = over === t.t; const champ = won && P.round === 3;
   show(`<div class="field" style="padding-bottom:20px"><div style="font-weight:700;text-align:center;margin-bottom:14px">${E.RN[P.round]}</div><div class="ser"><div>${bd(t.t)}<span>${esc(nick(t.n))}</span></div><div class="cond num">${w[0]}–${w[1]}</div><div>${bd(o)}<span>${os} ${esc(nick(S.T[o].n))}</span></div></div></div>
   <div class="scroll" id="gl">${s.g.length ? s.g.map((g, i) => gRow(g, i, me)).reverse().join('') : `<div class="mid" style="height:100%"><p class="wide" style="font-size:27px">First to four.</p><p class="mute" style="font-size:17px">They won ${S.T[o].w} games and play ${S.T[o].net > t.net + 2 ? 'better than you do. Somebody has to get hot.' : S.T[o].net < t.net - 2 ? 'worse than you do. Finish it early.' : 'about as well as you do. Coin flip.'}</p></div>`}</div>
-  <div class="foot">${over ? `<button class="btn" data-a="${champ || !won ? 'poend' : 'pnext'}">${champ ? 'Lift the trophy' : won ? `On to the ${E.RN[P.round + 1].replace('NBA ', '').toLowerCase()}` : 'See your season'}</button>` : `<button class="btn" data-a="game">Play game ${s.g.length + 1}</button><button class="btn sec" data-a="series">Play out the series</button>`}</div>`, '', fld(t.t));
+  <div class="foot">${over ? `<button class="btn" data-a="${champ || !won ? 'poend' : 'pnext'}">${champ ? 'Lift the trophy' : won ? `On to the ${E.RN[P.round + 1].replace('NBA ', '').toLowerCase()}` : 'See your season'}</button>` : `<button class="btn" data-a="game">Play game ${s.g.length + 1}</button>${vet() ? '<div class="two"><button class="btn sec" data-a="series">Finish series</button><button class="btn sec" data-a="allpo">Finish playoffs</button></div>' : '<button class="btn sec" data-a="series">Play out the series</button>'}`}</div>`, '', fld(t.t));
   app.firstElementChild.classList.remove('in');
 };
 const gRow = (g, i, me) => { const my = me ? g.a : g.b, op = me ? g.b : g.a; return `<div class="gm"><span class="cond" style="color:${my > op ? 'var(--win)' : 'var(--mute)'}">${my}–${op}</span><span>Game ${i + 1}<br><span class="mute" style="font-size:14px">${my > op ? 'Win' : 'Loss'}</span></span><em>${g.box ? `${g.box[0]} pts, ${g.box[1]} reb, ${g.box[2]} ast` : ''}</em></div>`; };
 acts.game = () => { const s = E.mySeries(S.T, S.P); if (!s.win) E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); };
 acts.series = async () => { const s = E.mySeries(S.T, S.P); while (!s.win) { E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); const me = run; app.querySelectorAll('.foot').forEach(f => f.style.visibility = s.win ? '' : 'hidden'); await wait(420); if (run !== me) return; } };
+acts.allpo = () => { const t = E.myTeam(S.T).t; for (;;) { const s = E.mySeries(S.T, S.P); while (!s.win) E.playGame(S.T, S.se, S.P, s); if (s.win !== t || S.P.round === 3) break; E.finishRound(S.T, S.se, S.P); } save(); screens.playoffs(); };
 acts.pnext = () => { E.finishRound(S.T, S.se, S.P); save(); screens.playoffs(); };
 acts.poend = () => { while (!S.P.champ) E.finishRound(S.T, S.se, S.P); save(); const t = E.myTeam(S.T); if (S.P.champ !== t.t) return acts.towrap(); Snd.play('crowd');
   const c = col(t.t); show(`<div class="mid"><div class="cond" style="font-size:min(23vw,104px)">Champions</div><p style="font-size:20px;font-weight:650">${esc(S.n)} and the ${esc(t.n)}. ${t.w} wins, then sixteen more.</p><div style="flex:1;min-height:0;display:flex;justify-content:center;max-height:52%">${fig(suited(), { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="towrap">See your season</button></div>`, 'wrap', fld(t.t)); confetti([c.b, '#ffffff', '#ffc72c', '#f47b2a']); };
@@ -317,6 +321,7 @@ acts.poend = () => { while (!S.P.champ) E.finishRound(S.T, S.se, S.P); save(); c
 /* ---------- the recap ---------- */
 acts.towrap = () => {
   while (!S.P.champ) E.finishRound(S.T, S.se, S.P);
+  if (vet()) return K.finish();
   if (!S.V) {
     S.V = E.verdict(S.T, S.se, S.A, S.P); S.V.type = E.typeOf(S.T, S.se, S.A, S.P, meB()); const t = E.myTeam(S.T), past = store.get(PAST) || [];
     past.unshift({ mode: S.mode || '', sc: S.V.sc, n: S.n, t: t.n, w: t.w, l: t.l, a: E.avg(S.se).map(x => +x.toFixed(1)), pick: S.pick, add: S.V.add.map(x => x[0]), ovr: E.meOf(S.T).ovr, v: S.V.t, ty: S.V.type.n }); store.set(PAST, past.slice(0, 40)); S.X = X.record(S);
@@ -327,7 +332,7 @@ screens.wrap = () => { if (!S.V) return acts.towrap(); UIrecap.start(); };
 /* straight back into the spins with the same player: new ones, or the same seven with new choices */
 acts.rerun = v => { UIrecap.stop(); const { n, no, look, mode, seed, dare } = S; S = blank({ n, no, look, mode, seed: v === 'same' && seed !== undefined ? seed : X.newSeed(), dare: v === 'same' ? dare : undefined }); go('build'); };
 acts.again = () => { UIrecap.stop(); store.del(KEY); S = null; home(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && S.phase === 'wrap' && $('.taps')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && $('.taps')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
 
 /* ---------- no zooming, anywhere ---------- */
 for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });

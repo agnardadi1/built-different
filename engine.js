@@ -172,8 +172,8 @@ function draftClass(me, budget) {
   c.forEach(x => { x.look = x.b.ovr + gauss() * 1.6; });    // what scouts think they see
   return c;
 }
-function runDraft(T, cls) {
-  const st = ranked(T).reverse(); const lot = st.slice(0, 14);
+function runDraft(T, cls, worst) {
+  const st = worst || ranked(T).reverse(); const lot = st.slice(0, 14);
   // lottery: bad teams get better odds, never a guarantee
   const W = [140, 140, 140, 125, 105, 90, 75, 60, 45, 30, 20, 15, 10, 5]; const first = []; const ix = lot.map((_, i) => i);
   while (first.length < 4) { let x = rnd() * sum(ix, i => W[i]); for (const i of ix) { x -= W[i]; if (x <= 0) { first.push(i); break; } } ix.splice(ix.indexOf(first[first.length - 1]), 1); }
@@ -284,7 +284,7 @@ function storyCall(T, S, slot) {
     };
     if (star && p.m >= 32) return {
       id: 'load', from: 'agent', title: 'The medical staff called',
-      lines: [`They want to sit you on some back-to-backs. You're playing a lot for a rookie.|${Math.round(p.m)} minutes a night`, `Careful though. You need 65 games to be eligible for MVP and All-NBA.`],
+      lines: [`They want to sit you on some back-to-backs. ${S.old ? `You're playing heavy minutes, and somebody noticed.` : `You're playing a lot for a rookie.`}|${Math.round(p.m)} minutes a night`, `Careful though. You need 65 games to be eligible for MVP and All-NBA.`],
       opts: [['rest', 'Take the rest days', 'Safer body, fewer games'], ['play', 'Play every game', 'You feel fine. For now.'], ['some', 'Cut my minutes a little', 'Play them all, just less']]
     };
     return {
@@ -301,7 +301,7 @@ function storyCall(T, S, slot) {
     }
     if (!contender) return {
       id: 'deadline', from: 'agent', title: 'Deadline call', to: suit.t,
-      lines: [`A contender asked about you. They think they can win it all.|${suit.n}, ${suit.w}–${suit.l}`, `You're on a rookie deal, so the team decides, not us. ${p.ovr >= 82 ? `And they won't give up a player like you without a fight.` : `But I can lean on them.`}`],
+      lines: [`A contender asked about you. They think they can win it all.|${suit.n}, ${suit.w}–${suit.l}`, `${S.old ? `You're under contract` : `You're on a rookie deal`}, so the team decides, not us. ${p.ovr >= 82 ? `And they won't give up a player like you without a fight.` : `But I can lean on them.`}`],
       opts: [['stay', 'I\'m staying here', 'Build something'], ['push', 'Push for it quietly', 'Private. It might not work.'], ['public', 'Go public', 'More pressure, and a fine']]
     };
     return {
@@ -329,7 +329,7 @@ function situation(T, S, who) { // everything a call may ask about or mention
   const vets = t.r.filter(x => !x.me && !x.rk && x.m > 14).sort((x, y) => y.ovr - x.ovr), sd = seedOf(T, t.t), P = who.parts || {}, nm = k => P[k] ? L(P[k].n) : 'somebody';
   return { m: p.m, ovr: p.ovr, ht: p.ht, hts: htStr(p.ht), pct: t.w / Math.max(1, t.w + t.l), rec: `${t.w}–${t.l}`, seed: sd, seedo: NTH(sd), conf: t.conf, win: up ? run : 0, lose: up ? 0 : run, inj: S.out > 0,
     hot: g.length > 8 && m5 > a[0] * 1.13, cold: g.length > 8 && m5 < a[0] * .87, fansup: S.fans >= 2, vet: vets[0] && vets[0].n, mate: vets[1] && vets[1].n, n: String(p.n).split(' ')[0], no: who.no,
-    team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
+    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
 }
 const STORY = { minutes: .35, load: .35, role: .3, dealt: 1, deadline: .5, reporter: .25, tank: .6, knock: .25 };
 /* what has happened since game `day` */
@@ -341,14 +341,14 @@ const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCo
 /* who is behind each caller this season: teams have their own coach and GM, the rival is a real classmate */
 function person(T, S, key) {
   const A = root.ARCS, t = myTeam(T), P = A.PEOPLE[key], out = { key, name: P.name, role: P.role, t: t.t };
-  if (key === 'coach') out.name = A.coach[hash(t.t) % A.coach.length];
-  if (key === 'gm') out.name = A.gm[hash(t.t + 'gm') % A.gm.length];
+  if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0)) % A.coach.length]; // nobody keeps that job forever
+  if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
-  if (key === 'rival') { const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } }
+  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } }
   return out;
 }
 function rivalOf(T, S) {
-  let best = null; for (const t in T) for (const x of T[t].r) if (x.rk && !x.me && T[t] !== myTeam(T) && x.m > 14 && (S.riv ? x.n === S.riv : !best || x.ovr > best.x.ovr)) best = { x, t }; if (!best) return null;
+  let best = null; for (const t in T) for (const x of T[t].r) if ((x.rk || x.n === S.riv) && !x.me && T[t] !== myTeam(T) && (x.m > 14 || S.old) && (S.riv ? x.n === S.riv : !best || x.ovr > best.x.ovr)) best = { x, t }; if (!best) return null;
   S.riv = best.x.n; return { n: best.x.n, t: best.t, ppg: best.x.s36[0] * best.x.m / 36 };
 }
 function context(T, S, who, day = 0, goal) {
@@ -359,6 +359,7 @@ function context(T, S, who, day = 0, goal) {
 }
 const plain = c => { const o = {}; for (const k in c) if (typeof c[k] !== 'object') o[k] = c[k]; return o; };
 const tops = (opts, F) => opts.map((o, i) => [String(i), F(o.b), F(o.s)]);
+const GREEN = /rook|draft/i, green = r => r.green === undefined ? r.green = /^k-/.test(r[0]) ? false : GREEN.test(JSON.stringify(r)) : r.green; // only makes sense in the first year
 function nextCall(T, S, slot, who = {}) {
   const A = root.ARCS, ph = PHASE[slot], seen = who.seen || [], done = id => (S.news || []).some(x => x.id === id), lastFrom = S.calls.length ? S.calls[S.calls.length - 1] : '';
   const ring = c => { c.slot = slot; c.who = person(T, S, c.from); S.calls.push(c.from); return c; };
@@ -373,12 +374,12 @@ function nextCall(T, S, slot, who = {}) {
   if (story.id !== 'dealt' && !done(story.id) && rnd() < (STORY[story.id] || .3) * (fresh ? 1 : .6)) return ring(story);
   const c = context(T, S, who), F = s => root.CALLS.fill(s, c);
   if (rnd() < .66) {
-    const fit = A.list.filter(r => r[2].includes(ph) && r[1] !== lastFrom && !done(r[0]) && r[3](c)), un = fit.filter(r => !seen.includes(r[0]));
+    const fit = A.list.filter(r => !(S.old && green(r)) && r[2].includes(ph) && r[1] !== lastFrom && !done(r[0]) && r[3](c)), un = fit.filter(r => !seen.includes(r[0]));
     // people you have not heard from this season go first
     const L = un.length ? un : fit, nw = L.filter(r => !S.calls.includes(r[1])), row = pick(nw.length && rnd() < .7 ? nw : L);
     if (row) return ring({ id: row[0], arc: 1, c: plain(c), from: row[1], title: F(row[4]), lines: row[5].map(F), opts: tops(row[6], F) });
   }
-  const fit = root.CALLS.list.filter(r => r[1].includes(ph) && !done(r[0]) && r[2](c));
+  const fit = root.CALLS.list.filter(r => !(S.old && green(r)) && r[1].includes(ph) && !done(r[0]) && r[2](c));
   const unseen = fit.filter(r => !seen.includes(r[0])), list = unseen.length ? unseen : fit;
   // calls that need a special moment come first when that moment is here
   const rare = list.filter(r => !/^\(\) =>|any/.test(r[2].toString())), row = pick(rare.length && rnd() < .55 ? rare : list);
@@ -386,7 +387,7 @@ function nextCall(T, S, slot, who = {}) {
 }
 /* the answer a path like "1.0" leads to */
 function node(call, path) {
-  const A = root.ARCS, top = call.back ? A.BACK[call.back][call.ok ? 'y' : 'n'][1] : (A.list.find(r => r[0] === call.id) || [])[6]; if (!top) return null;
+  const A = root.ARCS, top = call.back ? A.BACK[call.back][call.ok ? 'y' : 'n'][1] : (A.list.find(r => r[0] === call.id) || (A.summer || []).find(r => r[0] === call.id) || (/^last-/.test(call.id) ? [,,,,,, A.last[call.id.slice(5)][3]] : []))[6]; if (!top) return null;
   let o = null, opts = top; for (const i of path.split('.')) { o = opts[+i]; opts = o.opts || []; } return o;
 }
 /* do they push back before it is settled? */
@@ -416,11 +417,12 @@ function textFor(T, S, g, who = {}) {
   let run = 0; for (let i = S.log.length - 1; i >= 0 && S.log[i].w === g.w; i--) run++; const prev = S.log[S.log.length - 2], b = g.box || [-1, -1, -1, -1, -1];
   const c = { day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
     pick: who.pick, ppg: a[0].toFixed(1), trust: S.trust, fans: S.fans, seed: seedOf(T, t.t), patted: S.news.some(x => x.id === 'p-loan' && /^[01]/.test(x.a) && x.a !== '1.1') };
-  const L = A.TEXTS.filter(x => !had(x[0]) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
+  const L = A.TEXTS.filter(x => !had(x[0]) && !(S.old && GREEN.test(x[3])) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
   const x = pick(L); return say(x[0], x[1], x[3], c);
 }
 const SOFT = .72; // five calls a season instead of three, so each one moves things a little less
 function effect(T, S, fx) {
+  if (S.carry && fx) S.carry.push(fx); // in the summer: do it again when the season starts
   const p = meOf(T), t = myTeam(T), out = []; const before = Math.round(p.m); let bonus = 0;
   for (const w of fx.split(' ').filter(Boolean)) {
     const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = (+v || 0) * (k === '$' || k === 'out' ? 1 : SOFT);
@@ -458,7 +460,7 @@ function answer(T, S, call, path) {
     const o = node(call, path), won = o.ch == null || rnd() < o.ch, F = s => root.CALLS.fill(s, call.c); const fxl = effect(T, S, won ? o.fx : o.fx2);
     if (o.p && call.slot < 4) { const w = since(S, 0); S.prom.push({ k: o.p, day: S.day, due: Math.min(4, call.slot + 2), was: { pts: w.pts, ast: w.ast, stk: w.stk }, goal: call.c.goal, up: call.c.upn }); }
     S.news.push({ d: S.day, k: 'call', id: call.id, a: path, good: won, t: call.title });
-    const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl, p: !!o.p && call.slot < 4 };
+    const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl, p: !!o.p && call.slot < 4, x: won ? o.x : '' };
   }
   k = k.split('.')[0];
   if (call.gen) {
@@ -487,7 +489,7 @@ function answer(T, S, call, path) {
       const fine = pub ? ` The league fined you $150,000.` : '';
       if (rnd() < pr) { const o = mt.n; const back = trade(T, S, call.to); t = `Done. You're heading to a contender.${fine}|${T[call.to].n}${back ? `, for ${back.n} and picks` : ''}. About ${Math.round(meOf(T).m)} minutes a night`; }
       else { good = false; if (pub) { b(-3); S.trust -= 2; mt.chem = (mt.chem || 0) - .8; rotate(mt); t = `The deadline passed and you're still here.${fine} They booed you at home. ${mv()}`; } else { t = `They wanted too much and the deadline passed. Nobody outside the building ever knew.`; } } break; }
-    case 'dealt:go': case 'dealt:thanks': case 'dealt:bitter': { trade(T, S, call.to, true); const q = meOf(T), M = Math.round(q.m); if (k === 'thanks') { S.fans += 2; t = `They ran a tribute video for a rookie.|About ${M} minutes a night on your new team`; } else if (k === 'bitter') { S.fans--; q.s36 = q.s36.map((x, i) => i === 0 ? x * 1.06 : x); t = `The quote went everywhere. Now you have to back it up.|In about ${M} minutes a night`; } else t = `New city, new locker.|About ${M} minutes a night`; break; }
+    case 'dealt:go': case 'dealt:thanks': case 'dealt:bitter': { trade(T, S, call.to, true); const q = meOf(T), M = Math.round(q.m); if (k === 'thanks') { S.fans += 2; t = `${S.old ? `They ran a tribute video. The whole building stood up.` : `They ran a tribute video for a rookie.`}|About ${M} minutes a night on your new team`; } else if (k === 'bitter') { S.fans--; q.s36 = q.s36.map((x, i) => i === 0 ? x * 1.06 : x); t = `The quote went everywhere. Now you have to back it up.|In about ${M} minutes a night`; } else t = `New city, new locker.|About ${M} minutes a night`; break; }
     case 'reporter:deny': if (rnd() < .6) { t = `The story died in a day.`; mt.chem = (mt.chem || 0) + .2; } else { good = false; mt.chem = (mt.chem || 0) - .7; t = `Then a teammate confirmed it. Now it looks like you lied.`; } rotate(mt); break;
     case 'reporter:talk': mt.chem = (mt.chem || 0) + .9; S.trust++; rotate(mt); t = `Twenty minutes in the film room and it was over. The team looks looser.`; break;
     case 'reporter:nocom': if (rnd() < .5) t = `By the weekend everyone was talking about something else.`; else { good = false; mt.chem = (mt.chem || 0) - .5; rotate(mt); t = `Silence made it bigger. It hung around for weeks.`; } break;
@@ -506,7 +508,7 @@ function answer(T, S, call, path) {
 function field(T, S) { // everybody's season line
   const out = [];
   for (const t in T) for (const p of T[t].r) {
-    if (p.me) { const a = avg(S); out.push({ me: true, n: p.n, t, rk: true, pos: p.pos, gp: S.gp, m: S.gp ? S.min / S.gp : 0, s: a, o: p.o, d: p.d, ovr: p.ovr, elig: S.gp20 >= 65, st: S.log.filter(g => g.box && g.m >= 24).length }); continue; }
+    if (p.me) { const a = avg(S); out.push({ me: true, n: p.n, t, rk: !p.old, pos: p.pos, gp: S.gp, m: S.gp ? S.min / S.gp : 0, s: a, o: p.o, d: p.d, ovr: p.ovr, elig: S.gp20 >= 65, st: S.log.filter(g => g.box && g.m >= 24).length }); continue; }
     if (p.m < 8) continue;
     const gp = rnd() < .3 ? 40 + Math.floor(rnd() * 25) : 65 + Math.floor(rnd() * 17);
     const cr = 1 - clamp(T[t].crowd * .006, 0, .16), m = p.m;
@@ -567,7 +569,7 @@ function playGame(T, S, P, sr) {
     m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m, mt);
     const e = (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9; if (A === mt) ea += e; else eb += e; }
   }
-  let mg = Math.round((A.net - B.net) * 1.12 + ea - eb + (homeA ? 2.6 : -2.6) + gauss() * 11.6) || (rnd() < .5 ? 1 : -1);
+  let mg = Math.round((A.net - B.net) * 1.75 + ea - eb + (homeA ? 2.6 : -2.6) + gauss() * 10.6) || (rnd() < .5 ? 1 : -1);
   const my = Math.round(109 + gauss() * 8 + mg / 2); sr.w[mg > 0 ? 0 : 1]++;
   const g = { a: my, b: my - mg, m: Math.round(m) }; if (box) { g.box = box; P.box = P.box || { gp: 0, t: [0, 0, 0, 0, 0], hi: 0 }; P.box.gp++; box.forEach((x, i) => P.box.t[i] += x); P.box.hi = Math.max(P.box.hi, box[0]); }
   sr.g.push(g); if (Math.max(...sr.w) === 4) sr.win = sr.w[0] === 4 ? sr.a : sr.b;
@@ -649,6 +651,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd };
+const api = { STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

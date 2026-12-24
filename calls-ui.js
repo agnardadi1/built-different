@@ -20,7 +20,7 @@ const bond = p => { if (p.key !== 'coach') return ''; const t = UI.S().se.trust;
 let talkNow = null, path = '', base = 0;
 
 function ringing() {
-  const S = UI.S(), c = S.call, p = c.who, bg = bgFor(p), forced = c.id === 'dealt';
+  const S = UI.S(), c = S.call, p = c.who, bg = bgFor(p), forced = c.id === 'dealt' || c.forced;
   const me = show(`${UI.sound()}${UI.gear()}<div class="cst"><div class="cface"><i></i><i></i><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>${esc(p.role)}${bond(p) ? `, ${bond(p)}` : ''}</p></div></div>
   <div class="ctalk" id="tk"></div>
   <div class="foot cring">${forced ? '' : `<button class="rnd no" data-a="ignore" aria-label="Let it ring"><svg viewBox="0 0 24 24"><g transform="rotate(135 12 12)"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></g></svg><span>Ignore</span></button>`}<button class="rnd yes" data-a="pickup" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></svg><span>Answer</span></button></div>`, 'pc ringing', `--fa:${bg};--fc:${on(bg)}`);
@@ -50,14 +50,14 @@ acts.say = async v => {
   if (v === 'back') { $('#tk').innerHTML = ''; path = ''; if (await speak(c.lines[c.lines.length - 1])) options(c.opts); return; }
   $('#tk').innerHTML = `<p class="you">${esc(btn)}</p>`; await wait(420);
   const r = E.reply(S.T, S.se, c, v); if (r) { if (!path) path = btn; if (await speak(r.say)) options(r.opts); return; }
-  const a = E.answer(S.T, S.se, c, v); finish(c, /sure$/.test(v) ? path : btn, a); mood(a.good); Snd.play(a.good ? 'good' : 'bad'); if (await speak(a.t, true)) ending(a);
+  const a = E.answer(S.T, S.se, c, v); if (a.x && S.car) a.t += '|' + C.act(S, a.x); finish(c, /sure$/.test(v) ? path : btn, a); mood(a.good); Snd.play(a.good ? 'good' : 'bad'); if (await speak(a.t, true)) ending(a);
 };
-function finish(c, answer, a) { const S = UI.S(); (S.calls = S.calls || []).push({ id: c.id, who: c.who, t: c.title, a: answer, r: a.t.replace('|', ' ').trim(), good: a.good, missed: a.missed }); S.call = null; S.slot++; UI.save(); }
+function finish(c, answer, a) { const S = UI.S(); (S.calls = S.calls || []).push({ id: c.id, who: c.who, t: c.title, a: answer, r: a.t.replace('|', ' ').trim(), good: a.good, missed: a.missed }); S.call = null; if (c.slot !== 9) S.slot++; else if (!S.car.ended) S.car.step = S.car.mv ? 'move' : 'hub'; UI.save(); }
 function ending(a) {
   $('#tk').insertAdjacentHTML('beforeend', `<div class="fx2">${(a.p ? [[2, 'They will hold you to that']] : []).concat(a.fx || []).map(([up, t], i) => `<span class="${up === 2 ? 'pr2' : up ? 'up' : 'dn'}" style="animation-delay:${i * .12}s">${up === 2 ? '' : up ? '▲ ' : '▼ '}${esc(t)}</span>`).join('')}</div>`); $('#tk').scrollTop = 1e5;
   $('#op').innerHTML = `<button class="btn light" data-a="hangup">Hang up</button>`;
 }
-acts.hangup = () => { Snd.hush(); Snd.play('hang'); acts.season(); };
+acts.hangup = () => { Snd.hush(); Snd.play('hang'); if (UI.S().phase === 'summer') UI.hung(); else acts.season(); };
 acts.ignore = async () => {
   const S = UI.S(), c = S.call; if (!c) return; cur = c.who; Snd.stopRing(); Snd.play('hang'); const a = E.miss(S.T, S.se, c); finish(c, 'Let it ring', a);
   const sc = $('.pc'); sc.classList.remove('ringing', 'in'); sc.classList.add('live', 'vm'); $('.cring').outerHTML = '<div class="foot copt" id="op"></div>'; $('#tk').innerHTML = '<p class="you">Voicemail</p>'; await wait(700); if (await speak(a.t, true)) ending(a);
