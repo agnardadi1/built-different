@@ -1,6 +1,7 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.0.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -347,6 +348,10 @@ acts.rerun = v => { UIrecap.stop(); const { n, no, look, mode, seed, dare } = S;
 acts.again = () => { UIrecap.stop(); store.del(KEY); S = null; home(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') acts.close(); if (S && $('.taps')) { if (e.key === 'ArrowRight') acts.next(); if (e.key === 'ArrowLeft') acts.prev(); } });
 
+/* if something does break, say so instead of doing nothing */
+const broke = () => { if (document.getElementById('oops')) return; const b = document.createElement('button'); b.id = 'oops'; b.textContent = 'Something broke. Tap to reload, your player is saved.'; b.onclick = () => location.reload(); document.body.append(b); };
+addEventListener('error', e => { if (e.message && !/ResizeObserver|Script error/.test(e.message)) broke(); }); addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError) { if (!/fetch|load|network|decod|play/i.test(e.reason.message)) broke(); } });
+
 /* ---------- no zooming, anywhere ---------- */
 for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
@@ -354,7 +359,7 @@ addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive
 
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ on: !!S && !$('.home') }));
 async function start(d) {
-  try { const r = await fetch('data.json'); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }); }
+  try { const r = await fetch('data.json' + Q); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }); }
   catch (e) { const l = document.getElementById('load'); if (l) l.textContent = 'The player data did not load. Check your connection and reopen the game.'; return; }
   X.found(); X.readLink(); if (d && d.on && store.get(KEY)) acts.resume(); else home();
 }

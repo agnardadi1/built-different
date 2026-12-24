@@ -88,7 +88,7 @@ function synth(go) {
 const hold = h => { if (song) song.bus.gain.setTargetAtTime(h ? .05 : .32, ac.currentTime, .08); if (beat) beat.bus.gain.setTargetAtTime(h ? .06 : .5, ac.currentTime, .08); };
 function toggle() { on = !on; try { localStorage.setItem('bd-sound', on ? '1' : '0'); } catch (e) {} wake(); if (out) out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .03); return on; }
 document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
-fetch('voice/index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.packs) idx = j; }).catch(() => {});
+fetch('voice/index.json' + (document.currentScript ? new URL(document.currentScript.src).search : '')).then(r => r.ok ? r.json() : null).then(j => { if (j && j.packs) idx = j; }).catch(() => {});
 addEventListener('pointerdown', () => { load('swish'); load('cheer'); }, { once: true, passive: true });
 window.Snd = { play, load, soon, hush, ring, stopRing, talk, music, hold, toggle, key, get on() { return on; } };
 })();

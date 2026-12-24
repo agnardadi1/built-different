@@ -3,7 +3,7 @@ window.recap = function (UI) {
 'use strict';
 const { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, nick, city, last, poss, ord, f1, countUp, confetti, strip, PN, yr } = UI;
 let slides = [], si = 0, ranks = null, held = 0, down = 0;
-fetch('ranks.json').then(r => r.json()).then(j => ranks = j).catch(() => {});
+fetch('ranks.json' + (document.currentScript ? new URL(document.currentScript.src).search : '')).then(r => r.json()).then(j => ranks = j).catch(() => {});
 const BALL = '--fa:#f47b2a;--fc:#141414', INK = '--fa:#141414;--fc:#ffffff', PAPER = '--fa:#e9e4d6;--fc:#141414', GOLD = '--fa:#ffc72c;--fc:#141414';
 
 function start() { slides = UI.S().phase === 'cwrap' ? UI.K.slides() : make(); Snd.load('music'); si = Math.min(si, slides.length - 1); Snd.music(true); slide(si); }

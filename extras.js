@@ -87,7 +87,7 @@ function nudge(S, best) {
 /* ---- the collection ---- */
 const HINT = { mvpring: 'It should not be possible', ghost: 'Stop picking up the phone', iron: 'Never miss a night', glass: 'Great, when healthy', unicorn: 'Very tall. Great shot.', bigpg: 'Very tall. Runs the show.', pocket: 'Tiny, and in charge', lock: 'Nobody scores on you', vacuum: 'Every miss is yours', maestro: 'Pass first', micro: 'Few minutes, many points', star: 'Give the fans everything', villain: 'Make them boo', problem: 'Make your coach regret it', pet: 'Make your coach proud', glue: 'Do what nobody sees', suit: 'Finish somewhere else', tycoon: 'Say yes to the money', rider: 'Win it all. Barely play.', bucket: 'Score. Only score.', knife: 'No weak part', odd: 'One great part, one awful one', bench: 'Watch a lot of basketball', word: 'Promise. Then deliver.', pro: 'Just do the job' };
 const TINT = ['#c8102e', '#00538c', '#552583', '#007a33', '#ffc72c', '#00788c', '#e56020', '#1d1160', '#98002e'];
-let rar = null; fetch('ranks.json').then(r => r.json()).then(j => rar = j.types).catch(() => {});
+let rar = null; fetch('ranks.json' + (document.currentScript ? new URL(document.currentScript.src).search : '')).then(r => r.json()).then(j => rar = j.types).catch(() => {});
 const odds = k => { const p = rar && rar[k]; return !p ? '' : p >= 1 ? `1 in ${Math.round(100 / p)}` : p >= .1 ? `1 in ${Math.round(10 / p) * 10}` : '1 in 1,000 or rarer'; };
 acts.past = tab => {
   const t = ['goals', 'seasons', 'careers'].includes(tab) ? tab : 'types', f = found(), done = goals(), nF = keys.filter(k => f[k]).length, nG = ALL.filter(g => done[g[0]]).length, all = (store.get(PAST) || []).slice().sort((a, b) => b.sc - a.sc);

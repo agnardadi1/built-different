@@ -38,6 +38,8 @@ Three ways to play: a career, a single season, and a single season on a $100 bud
 - `tools/build_data.py <csv folder> data.json` rebuilds the data from the [sumitrodatta Basketball-Reference datasets](https://github.com/sumitrodatta/bball-reference-datasets)
 - `tools/sculpt.c` is the 3D player model, and `tools/export_looks.py` renders every hairstyle, beard and accessory into `art/`
 
+Before every push: raise `VERSION` in `game.js`, then run `node tools/stamp.js`. It stops phones from mixing old and new files.
+
 ## Run it locally
 
 `npx serve`, then open the address it prints. Opening `index.html` directly does not work, because the game loads its data over HTTP.
