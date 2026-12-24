@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '3.0.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '3.0.2', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -240,7 +240,7 @@ screens.reveal = async () => {
   const ov = $('#ov'); countUp(ov, b.ovr, 1700); await wait(1750); if (run !== me) return;
   Snd.play('slam'); Prefs.buzz(24); if (!Prefs.calm) ov.animate([{ transform: 'scale(1.22)' }, { transform: 'scale(.96)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   $('#rl').textContent = S.rank === 1 ? 'Best in the class.' : `${ord(S.rank)} best in a class of 61.`; if (S.rank <= 3) { const c = col(t.t); confetti([c.b, '#ffffff', '#ffc72c']); }
-  if (pk) { await wait(900); if (run !== me) return; $('#rl').insertAdjacentHTML('beforeend', `<span class="cbm">Could become <b class="cond num" id="pv">${b.ovr}</b></span>${S.rankP === 1 ? '<span class="cbn">Nobody in the class has more potential.</span>' : ''}`); Snd.play('good'); countUp($('#pv'), pk.ovr, 900, x => Math.max(b.ovr, Math.round(x))); }
+  if (pk && S.rankP === 1) { await wait(900); if (run !== me) return; $('#rl').insertAdjacentHTML('beforeend', '<span class="cbn">Nobody in the class has more potential.</span>'); Snd.play('good'); } // how good he could get stays a secret
   $('#nx').style.visibility = '';
 };
 
