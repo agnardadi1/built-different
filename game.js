@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '2.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '2.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -239,7 +239,7 @@ const role = m => m >= 31 ? 'You start tonight' : m >= 25 ? 'In the rotation, pu
 const depthHtml = (t, p) => { const at = E.vsDepth(p, t.r).pos; const L = t.r.filter(x => x === p || x.pos === at).sort((a, b) => b.m - a.m).slice(0, 5); if (!L.includes(p)) L[4] = p; return { at, h: L.map(x => `<div class="dp ${x.me ? 'me' : ''}"><b>${esc(x.n)}</b><span class="cond">${x.ovr}</span><span class="mute">${Math.round(x.m)} min</span></div>`).join('') }; };
 screens.team = () => {
   const t = E.myTeam(S.T), p = E.meOf(S.T), d = depthHtml(t, p), rk = E.ranked(S.T).indexOf(t) + 1; const others = t.r.filter(x => !x.me && x.pos !== d.at).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
-  show(`<div class="field" style="padding-bottom:22px"><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p.m)}. Projected ${ord(rk)} of 30 teams.</p></div>
+  show(`<div class="field" style="padding-bottom:22px"><button class="chip dk tsk" data-a="player" data-v="team">Your skills</button><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p.m)}. Projected ${ord(rk)} of 30 teams.</p></div>
   <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${x.ovr}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
   <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t));
 };
@@ -261,13 +261,14 @@ screens.season = async () => {
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div style="font-weight:700;font-size:17px;margin-top:10px">${esc(t.n)}</div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div></div>
   <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Colour is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
-  <div class="foot"><button class="btn" data-a="fast">${se.day ? 'Skip ahead' : 'Skip to the next call'}</button></div>`, 'season', fld(t.t));
+  <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">Pause</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t));
   const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
+  if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
   paint(se.log[se.log.length - 1]); fast = Prefs.get('season') === 'fast'; await wait(se.day ? 500 : 900);
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
-    const g = E.simDay(S.T, se), msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
+    const g = E.simDay(S.T, se); if (S.car && C.practice(S)) gained(S.car.focus); const msg = E.textFor(S.T, se, g, who()); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
     paint(g); if (msg && Prefs.get('texts')) { UIphone.text(msg); await wait(fast ? 1100 : 1700); if (run !== me) return; }
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
   }
@@ -277,7 +278,9 @@ screens.season = async () => {
   seasonEnd();
 };
 acts.fast = (_, b) => { fast = true; b.disabled = true; b.textContent = 'Skipping'; };
+acts.pause = () => { save(); Snd.play('tap'); K.player('season'); };
 acts.season = () => screens.season();
+function gained(k) { const f = $('.field'); if (!f) return; const d = document.createElement('div'); d.className = 'gnd'; d.textContent = `+1 ${PN[k].toLowerCase()}, ${Math.round(C.body(S).e[k])} now`; f.append(d); Snd.play('good'); setTimeout(() => d.remove(), 2600); }
 function allStar() {
   const a = E.avg(S.se);
   show(`<div class="mid"><div class="cond" style="font-size:min(35vw,160px)">All-Star</div><p style="font-size:20px;font-weight:650;line-height:1.35">${vet() ? ((n => n ? `All-Star number ${n + 1}.` : 'Your first one.')(S.car.hist.filter(h => h.add.includes('All-Star')).length)) + (S.se.as.start ? ' Voted a starter.' : '') : S.se.as.start ? `Voted a starter. As a rookie.` : `A rookie, on the ${E.myTeam(S.T).conf} bench with the best players alive.`} ${f1(a[0])} points, ${f1(a[1])} rebounds and ${f1(a[2])} assists at the break.</p></div><div class="foot"><button class="btn" data-a="season">Back to work</button></div>`, 'wrap', '--fa:#ffc72c;--fc:#141414');
@@ -286,7 +289,7 @@ function allStar() {
 
 const ringing = () => UIphone.ringing();
 
-const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => vet() ? C.body(S) : meB(), go: p => go(p), shown: () => { shown = performance.now(); }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
+const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
 const X = UI.X = extras(UI), St = settings(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 

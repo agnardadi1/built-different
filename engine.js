@@ -236,7 +236,7 @@ function simDay(T, S) {
       const home = H === mt, opp = home ? A : H;
       const dur = durable(p.en);
       if (!S.out) {
-        const pr = (.021 - .0155 * dur) * (p.m / 30) * (S.push ? 1.6 : 1);
+        const pr = (.021 - .0155 * dur) * (p.m / 30) * (S.push ? 1.6 : 1) * (1 - .15 * (S.care || 0));
         if (rnd() < pr) { S.out = 2 + Math.floor(-Math.log(rnd()) * (9 - 5 * dur)); S.out = Math.min(S.out, 38); S.inj = pick(['Ankle sprain', 'Hamstring strain', 'Knee soreness', 'Bruised hip', 'Back spasms', 'Calf strain']); S.news.push({ d, k: 'inj', t: `${S.inj}. Out ${S.out} game${S.out > 1 ? 's' : ''}.` }); }
       }
       let sit = false, why = '';
