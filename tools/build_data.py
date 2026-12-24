@@ -48,6 +48,27 @@ for k,r in tot.items():
      de=f(a['dbpm'])*.5+f(a['stl_percent'])*.42+min(8,f(a['blk_percent']))*.3+dws*.42+2.4*alld.get((y,pid),0))
     rows[k]=dict(raw=raw,mp=mp,g=g,r=r,a=a)
 sk=('sh','fi','pl','re','de')
+# finishing is what happens at the rim. From 1997 on we know it: shots within three feet, how many went in, and dunks.
+# Before that there are only two-pointers and free throws, so those stay, on the same scale
+shot={k3(r):r for r in rd('Player Shooting') if r['lg']=='NBA'}
+DUNK={1984:['Larry Nance'],1985:['Dominique Wilkins'],1986:['Spud Webb'],1987:['Michael Jordan'],1988:['Michael Jordan'],1989:['Kenny Walker'],1990:['Dominique Wilkins'],1991:['Dee Brown'],1992:['Cedric Ceballos'],1993:['Harold Miner'],1994:['Isaiah Rider'],1995:['Harold Miner'],1996:['Brent Barry'],1997:['Kobe Bryant'],2000:['Vince Carter'],2001:['Desmond Mason'],2002:['Jason Richardson'],2003:['Jason Richardson'],2004:['Fred Jones'],2005:['Josh Smith'],2006:['Nate Robinson'],2007:['Gerald Green'],2008:['Dwight Howard'],2009:['Nate Robinson'],2010:['Nate Robinson'],2011:['Blake Griffin'],2012:['Jeremy Evans'],2013:['Terrence Ross'],2015:['Zach LaVine'],2016:['Zach LaVine'],2017:['Glenn Robinson III'],2018:['Donovan Mitchell'],2019:['Hamidou Diallo'],2020:['Derrick Jones Jr.'],2021:['Anfernee Simons'],2022:['Obi Toppin']}
+CROWN=collections.Counter(n for L in DUNK.values() for n in L)
+rim={}
+for k,v in rows.items():
+    s=shot.get(k)
+    if not s: continue
+    m36=36/v['mp'];fa=f(v['r']['fga']);a=fa*f(s['percent_fga_from_x0_3_range']);m=a*f(s['fg_percent_from_x0_3_range']);pc=(m+.62*40)/(a+40);own=1-f(s['percent_assisted_x2p_fg'],.55)
+    guard=v['r']['pos'].split('-')[0] in('PG','SG','SF');sm=fa*f(s['percent_fga_from_x3_10_range'])*f(s['fg_percent_from_x3_10_range'])
+    rim[k]=.85*m*m36+1.35*m*m36*own+(.85 if guard else .5)*sm*m36+1.0*min(3.2,f(s['num_of_dunks'])*m36)*(1.7 if guard else .8)+(pc-.62)*13+f(v['r']['fta'])*m36*.3 # made at the rim, more for making it yourself, dunks, touch, contact
+ok=lambda k:rows[k]['mp']>=1000 and k[2] not in MULTI;ms=lambda L:(sum(L)/len(L),(sum((x-sum(L)/len(L))**2 for x in L)/len(L))**.5)
+grp=lambda k:(0 if rows[k]['r']['pos'].split('-')[0]=='PG' else 1 if rows[k]['r']['pos'].split('-')[0] in('SG','SF') else 2)
+Q=[k for k in rim if ok(k)];m1,s1=ms([rim[k] for k in Q]);m0,s0=ms([rows[k]['raw']['fi'] for k in Q]);own_kind={}
+for y in {k[0] for k in rim}: # guards against guards, wings against wings, in their own years
+    for g in(0,1,2): own_kind[y,g]=ms([rim[k] for k in Q if abs(k[0]-y)<=2 and grp(k)==g])
+for k,v in rows.items():
+    if k in rim:
+        a,b=own_kind[k[0],grp(k)];z=.5*(rim[k]-m1)/s1+.5*((rim[k]-a)/b+(-.12,.12,.12)[grp(k)]);v['raw']['fi']=.68*(m0+z*s0*1.08)+.32*v['raw']['fi']
+    if v['r']['player'] in CROWN: v['raw']['fi']+=.5+.3*CROWN[v['r']['player']] # they won the dunk contest. It counts for something
 base={s:sorted(v['raw'][s] for k,v in rows.items() if v['mp']>=1000 and k[2] not in MULTI) for s in sk}
 med={s:base[s][len(base[s])//2] for s in sk}
 CURVE=[(0,38),(.1,48),(.3,57),(.5,64),(.7,71),(.85,79),(.94,86),(.98,91),(.995,95),(.9995,98),(1,99)]

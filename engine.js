@@ -25,7 +25,7 @@ function card(row) {
   return { id: row[0], n, y: row[1], pos: row[2], s: row.slice(3, 8), p3: row[8], a3: row[9], p2: row[10], v: { sh: row[11], fi: row[12], pl: row[13], re: row[14], de: row[15], ht, en }, r: debut(row) };
 }
 /* the same player as a rookie: his own first season, or the usual distance when nobody measured it */
-const EDGE = [55, 65, 75, 85, 92, 101], GAP = [[0, 0, 6, 12, 19, 21], [0, 1, 5, 10, 14, 14], [0, 3, 5, 6, 8, 11], [0, 0, 0, 3, 9, 13], [0, 1, 3, 8, 11, 16]]; // from tools/build_data.py. Kept here too, so older data still works
+const EDGE = [55, 65, 75, 85, 92, 101], GAP = [[0, 0, 6, 12, 19, 21], [0, 0, 4, 9, 10, 12], [0, 3, 5, 6, 8, 11], [0, 0, 0, 3, 9, 13], [0, 1, 3, 7, 11, 16]]; // from tools/build_data.py. Kept here too, so older data still works
 function debut(row) {
   const f = DB.people[row[0]][3], o = {}; SK.forEach((k, i) => { const v = row[11 + i]; o[k] = Math.max(30, Math.min(v, f ? f[i] : v - (DB.gap || GAP)[i][EDGE.findIndex(e => v < e)])); }); return o;
 }
