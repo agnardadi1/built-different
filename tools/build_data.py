@@ -215,6 +215,7 @@ for key,ps in pools.items():
     for s in sk:
         for pid,x in sorted(ps.items(),key=lambda kv:-kv[1][3]['raw'][s])[:2]:
             if all(pid!=q for q,_ in top): top.append((pid,x))
+    top+=[(p,x) for p,x in ps.items() if info[p]['player']=='Pétur Guðmundsson' and all(p!=q for q,_ in top)] # Iceland's own always makes the list
     if len(top)<10: continue
     L=[]
     for pid,(ov,y,t,v) in top:
