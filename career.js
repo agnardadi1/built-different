@@ -152,6 +152,15 @@ function offers(S) {
   const rich = out.reduce((a, b) => b.sal > a.sal ? b : a); if (rich.k === 'win' && out.length > 1) { const o = out.find(x => x.k === 'money'); if (o) o.sal = rnd1(Math.min(C * maxShare(c.year - 1), rich.sal * 1.12)); }
   c.offers = out; c.rfa = !!c.con.rookie && c.con.yrs === 4; return out;
 }
+/* the line on top of every offer. Only says "most" or "best" when no other offer can say the same, and never the same thing twice */
+function tags(L) {
+  const top = f => { const m = Math.max(...L.map(f)), w = L.filter(o => f(o) === m); return w.length === 1 ? w[0] : null; }, used = [], best = [['Best chance to win', top(o => -o.rk)], ['Most money', top(o => o.sal)], ['Most minutes', top(o => o.m)], ['Longest deal', top(o => o.yrs)]];
+  const rich = Math.max(...L.map(o => o.sal)), away = L.filter(o => o.k !== 'stay'), first = { win: 0, money: 1, role: 2 };
+  return L.map(o => {
+    if (o.k === 'stay') return 'Stay'; const own = best.filter(b => b[1] === o).map(b => b[0]).sort((a, b) => (best[first[o.k]][0] === b) - (best[first[o.k]][0] === a)), few = L.filter(q => q.sal === rich).length <= L.length / 2;
+    const say = [...own, o.k === 'win' && away.length > 1 && 'Best new team', few && o.sal === rich && 'Pays the maximum', o.rk > 20 && 'Rebuilding', o.rk <= 8 && 'Already good', o.m >= 30 && 'A big role', 'A new start', 'Somewhere else', 'Another option'].find(x => x && !used.includes(x)); used.push(say); return say;
+  });
+}
 function sign(S, i) { // returns what happened: rookies on their first deal can be matched
   const c = S.car, o = c.offers[i], mine = E.myTeam(S.T).t, p = E.meOf(S.T); let matched = false;
   if (c.rfa && o.t !== mine && rnd() < clamp(.3 + (p.ovr - 72) * .04, .15, .8)) matched = true;
@@ -190,7 +199,7 @@ function legacy(S) {
   const by = {}; for (const h of c.hist) { const q = by[h.t] = by[h.t] || { t: h.t, tn: h.tn, n: 0, v: 0 }; q.n++; q.v += h.sc * .1 + (h.champ ? 9 : 0) + (h.add.includes('MVP') ? 9 : 0); }
   const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };
 }
-const api = { raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
+const api = { raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, tags, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
 if (typeof module !== 'undefined') module.exports = api; root.C = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ---------- who calls in the summer ---------- */

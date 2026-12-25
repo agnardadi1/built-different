@@ -110,12 +110,11 @@ acts.askretire = () => { const c = S0().car, o = C.totals(c), H = c.hist, b = Ma
 acts.doretire = () => { const S = S0(), c = S.car; if (c.ended) return; c.left = c.len - c.hist.length; S.call = C.goodbye(S, true); c.step = 'call'; UI.save(); UI.phone.ringing(); };
 
 /* ---------- free agency ---------- */
-const KIND = { stay: 'Stay', win: 'Best chance to win', money: 'Most money', role: 'Most minutes' };
 let pickd = -1;
 function offers() {
-  const S = S0(), c = S.car, L = c.offers || C.offers(S); UI.save(); pickd = -1; const top = Math.max(...L.map(o => o.sal));
+  const S = S0(), c = S.car, L = c.offers || C.offers(S); UI.save(); pickd = -1; const tg = C.tags(L);
   show(`<div class="field" style="padding-bottom:18px"><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px)">${L.length === 1 ? 'One offer' : `${['', '', 'Two', 'Three', 'Four'][L.length]} offers`}</h2><p style="font-weight:650;font-size:16px;margin-top:6px">${c.rfa && L.length > 1 ? `The ${esc(nick(E.myTeam(S.T).n))} can match anything you sign.` : 'Pick one. The rest move on by tonight.'}</p></div>
-  <div class="scroll" style="padding:14px 16px">${L.map((o, i) => { const k = col(o.t); return `<button class="offer" data-a="pickoffer" data-v="${i}" aria-pressed="false" style="--a:${k.a};--c:${on(k.a)}"><span class="ob"><em>${o.k === 'money' && L.filter(q => q.sal === top).length > 1 ? 'Can pay the maximum' : KIND[o.k]}</em><b class="wide">${esc(nick(teamName(o.t)))}</b></span><span class="od"><span><b class="cond">${money(o.sal)}</b>a year</span><span><b class="cond">${o.yrs}</b>year${o.yrs > 1 ? 's' : ''}</span><span><b class="cond">${o.m}</b>minutes</span><span><b class="cond">${ord(o.rk)}</b>best team</span></span></button>`; }).join('')}</div>
+  <div class="scroll" style="padding:14px 16px">${L.map((o, i) => { const k = col(o.t); return `<button class="offer" data-a="pickoffer" data-v="${i}" aria-pressed="false" style="--a:${k.a};--c:${on(k.a)}"><span class="ob"><em>${tg[i]}</em><b class="wide">${esc(nick(teamName(o.t)))}</b></span><span class="od"><span><b class="cond">${money(o.sal)}</b>a year</span><span><b class="cond">${o.yrs}</b>year${o.yrs > 1 ? 's' : ''}</span><span><b class="cond">${o.m}</b>minutes</span><span><b class="cond">${ord(o.rk)}</b>best team</span></span></button>`; }).join('')}</div>
   <div class="foot"><button class="btn" id="sg" data-a="signit" disabled>Choose a team</button><button class="btn sec" data-a="sum" data-v="hub">Not yet</button></div>`, '', '--fa:#141414;--fc:#ffffff'); UI.tips.show('offers'); UI.tips.at('offers', '');
 }
 acts.pickoffer = (v, b) => { pickd = +v; app.querySelectorAll('.offer').forEach(x => x.setAttribute('aria-pressed', x === b)); const s = $('#sg'), S = S0(); s.disabled = false; s.textContent = `Sign with the ${nick(teamName(S.car.offers[pickd].t))}`; Snd.play('tap'); };
