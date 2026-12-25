@@ -285,19 +285,20 @@ function simDay(T, S) {
     if (isMe) {
       const home = H === mt, opp = home ? A : H;
       const dur = durable(p.en);
-      if (!S.out) {
+      const Q = S.v5 ? root.MO.before(T, S, p) : null; if (!Q && !S.out) {
         hurt(S, p, d, dur);
       }
       let sit = false, why = '';
-      if (S.out > 0) { sit = true; why = S.inj; S.out--; }
+      if (Q) { sit = !!Q.sit; why = Q.why || ''; }
+      else if (S.out > 0) { sit = true; why = S.inj; S.out--; }
       else if (S.rest && d % 9 === 4) { sit = true; why = 'Rest'; }
       else if (S.shut && d > S.shut) { sit = true; why = 'Shut down'; }
       let use = mt.net;
       if (sit) use -= Math.max(-3, (p.o + p.d + 2) * p.m / 48);
-      const tired = !sit && p.m > 30 ? (p.m - 30) * .05 * (1 - .7 * legs(p.at)) * (1 - dur) * (d / 82) * 2 : 0;
+      const tired = Q ? Q.drag || 0 : !sit && p.m > 30 ? (p.m - 30) * .05 * (1 - .7 * legs(p.at)) * (1 - dur) * (d / 82) * 2 : 0;
       let box = null, m = 0;
       if (!sit) {
-        m = clamp(p.m + gauss() * 2.6, 1, 44); box = boxLine(p, m * (1 - tired * .03), mt);
+        m = clamp(p.m + gauss() * 2.6, S.cut ? 20.2 : 1, 44); box = boxLine(p, m * (Q ? Q.f : 1 - tired * .03), mt);
         use += (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.2 * p.m / 36 - tired;
       }
       mg = (use - opp.net) + (home ? 2.2 : -2.2) + gauss() * 12.3;
@@ -306,12 +307,13 @@ function simDay(T, S) {
       if (box && box[0] > my * .72) box[0] = Math.round(my * .72);
       mine = { d, o: opp.t, home, w: mg > 0, my, op, box, m: Math.round(m), sit: why, t: mt.t };
       if (box) { S.gp++; if (m >= 20) S.gp20++; S.min += m; box.forEach((x, i) => S.tot[i] += x); }
+      if (Q && root.MO.tight(T, S, p, mine, mt)) mg = -1;
       S.log.push(mine);
       if (!home) mg = -mg;
     } else mg = margin(H, A, 2.2);
     if (mg > 0) { H.w++; A.l++; } else { A.w++; H.l++; }
   }
-  S.day++; if (S.day === 82 && S.fresh === .5) { p.bonus = (p.bonus || 0) + 4; rotate(mt); } return mine;
+  S.day++; if (S.v5) root.MO.after(T, S, p, mine); if (S.day === 82 && S.cut) { p.bonus = (p.bonus || 0) + S.cut; S.cut = 0; rotate(mt); } if (S.day === 82 && S.fresh === .5) { p.bonus = (p.bonus || 0) + 4; rotate(mt); } return mine;
 }
 const avg = S => S.tot.map(x => S.gp ? x / S.gp : 0);
 const standings = (T, conf) => Object.values(T).filter(t => !conf || t.conf === conf).sort((a, b) => b.w - a.w || b.net - a.net);
@@ -390,7 +392,7 @@ const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCo
 /* who is behind each caller this season: teams have their own coach and GM, the rival is a real classmate */
 function person(T, S, key) {
   const A = root.ARCS, t = myTeam(T), P = A.PEOPLE[key], out = { key, name: P.name, role: P.role, t: t.t };
-  if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0)) % A.coach.length]; // nobody keeps that job forever
+  if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0) + ((S.nc || {})[t.t] || 0) * 7) % A.coach.length]; // nobody keeps that job forever
   if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
   if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else if (S.riv) out.name = S.riv; else out.name = 'Your draft night rival'; }
@@ -434,6 +436,15 @@ function nextCall(T, S, slot, who = {}) {
   const rare = list.filter(r => !/^\(\) =>|any/.test(r[2].toString())), row = pick(rare.length && rnd() < .55 ? rare : list);
   return ring({ id: row[0], gen: 1, c: plain(c), from: 'agent', title: F(row[3]), lines: [F(row[4]), F(row[5])], opts: row[6].map((o, i) => [String(i), F(o[0]), F(o[1])]) });
 }
+/* one real talk a season, and the promise that came out of it. See TALKS in moments.js */
+function talk(T, S, ids, ph, who = {}) {
+  const A = root.ARCS, c = context(T, S, who), F = s => root.CALLS.fill(s, c), seen = who.seen || [], fit = A.list.filter(r => ids.includes(r[0]) && !(S.old && green(r)) && r[2].includes(ph) && r[3](c)); if (!fit.length) return null;
+  const r = fit.map(x => [x, seen.indexOf(x[0]) < 0 ? 99 + rnd() : seen.indexOf(x[0]) + rnd()]).sort((a, b) => b[1] - a[1])[0][0]; S.calls.push(r[1]); return { id: r[0], arc: 1, slot: 1, c: plain(c), from: r[1], who: person(T, S, r[1]), title: F(r[4]), lines: r[5].map(F), opts: tops(r[6], F) };
+}
+function promise(T, S, due, who = {}) {
+  const B = root.ARCS.BACK[due.k], c = context(T, S, who, due.day, due); S.prom.splice(S.prom.indexOf(due), 1); c.was = due.was; c.wasast = due.was.ast.toFixed(1); if (B.from === 'rival' && !c.rival) return null; const ok = !!B.ok(c), side = ok ? B.y : B.n, F = s => root.CALLS.fill(s, c);
+  if (due.k !== 'pat') S.kept.push({ k: due.k, ok, what: F(B.what), from: B.from }); S.calls.push(B.from); return { id: 'back-' + due.k, back: due.k, ok, slot: 3, c: plain(c), from: B.from, who: person(T, S, B.from), title: F(B.title), lines: side[0].map(F), opts: tops(side[1], F) };
+}
 /* the answer a path like "1.0" leads to */
 function node(call, path) {
   const A = root.ARCS, top = call.back ? A.BACK[call.back][call.ok ? 'y' : 'n'][1] : (A.list.find(r => r[0] === call.id) || (A.summer || []).find(r => r[0] === call.id) || (/^last-/.test(call.id) ? [,,,,,, A.last[call.id.slice(5)][3]] : []))[6]; if (!top) return null;
@@ -474,7 +485,7 @@ const SOFT = 1.1;
 /* a picture of everything a call can move, before and after, so the game can say what really changed */
 function snap(T, S) {
   const t = myTeam(T), p = meOf(T), c = 1 - clamp((t.crowd || 0) * .006, 0, .16);
-  return { t: t.t, m: p.m, l: p.s36.map((x, i) => x * p.m / 36 * (i ? 1 : c)), net: t.net, d: p.d, trust: S.trust || 0, fans: S.fans || 0, push: S.push || 0, rest: S.rest || 0, fresh: S.fresh || 0, out: S.out || 0, cash: S.cash || 0, fine: S.fine || 0 };
+  return { t: t.t, m: p.m, l: p.s36.map((x, i) => x * p.m / 36 * (i ? 1 : c)), net: t.net, d: p.d, trust: S.trust || 0, fans: S.fans || 0, push: S.push || 0, rest: S.rest || 0, fresh: S.fresh || 0, out: S.out || 0, cash: S.cash || 0, fine: S.fine || 0, en: S.en || 0 };
 }
 const one = x => `${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
 function changed(T, S, a, extra = []) { // returns [lines for the screen, how good it was]
@@ -486,7 +497,7 @@ function changed(T, S, a, extra = []) { // returns [lines for the screen, how go
   put(b.trust - a.trust, .1, b.trust > a.trust ? 'Coach trusts you more' : 'Coach trusts you less');
   if (b.fans !== a.fans && !extra.some(x => /fans/.test(x[1]))) extra = extra.concat([root.M ? root.M.fromChoice(S, (b.fans - a.fans) / .6) : [b.fans > a.fans, b.fans > a.fans ? 'More fans' : 'Fewer fans']]);
   L.push(...extra); if (b.cash !== a.cash) { const x = b.cash - a.cash; L.push([x > 0, `${x > 0 ? '+' : '−'}$${Math.abs(x)}K`]); } if (b.fine > a.fine) L.push([false, `−$${(b.fine - a.fine) / 1000}K fine`]);
-  if (b.push > a.push) { const k = (1 + PUSH * b.push) / (1 + PUSH * a.push) / (a.rest ? REST : 1); L.push([false, k > 3 ? 'No more rest days. Injury risk four times higher' : k > 1.7 ? 'Injury risk almost doubled' : 'Injury risk up by half']); } if (b.rest > a.rest) L.push([true, 'Less than half the injury risk'], [false, 'One game off in nine']); if (b.fresh > a.fresh) L.push([true, 'Fresher for the playoffs']); if (b.out > a.out) L.push([false, `Out ${b.out} game${b.out > 1 ? 's' : ''}`]);
+  if (Math.abs(b.en - a.en) >= 3) L.push([b.en > a.en, `${b.en > a.en ? '+' : '−'}${Math.round(Math.abs(b.en - a.en))}% energy`]); if (b.push > a.push) { const k = (1 + PUSH * b.push) / (1 + PUSH * a.push) / (a.rest ? REST : 1); L.push([false, k > 3 ? 'No more rest days. Injury risk four times higher' : k > 1.7 ? 'Injury risk almost doubled' : 'Injury risk up by half']); } if (b.rest > a.rest) L.push([true, 'Less than half the injury risk'], [false, 'One game off in nine']); if (b.fresh > a.fresh) L.push([true, 'Fresher for the playoffs']); if (b.out > a.out) L.push([false, `Out ${b.out} game${b.out > 1 ? 's' : ''}`]);
   if (b.t === a.t) v += dl[0] + dl[1] * .6 + dl[2] * .9 + stk * 1.3 + (b.m - a.m) * .12 + w * .8; v += (b.trust - a.trust) * .25 + (b.fans - a.fans) * .15 + (b.fresh > a.fresh ? .4 : 0) - Math.max(0, b.push - a.push) * .3 - (b.fine > a.fine ? .5 : 0) - Math.max(0, b.out - a.out) * .1;
   return [L, v];
 }
@@ -511,6 +522,7 @@ function effect(T, S, fx) {
     else if (k === 'd') { p.d += x; for (const i of [3, 4]) p.s36[i] *= 1 + x * .16; }
     else if (k === '$') S.cash = (S.cash || 0) + x;
     else if (k === 'out') { if (!(S.out > 0)) S.inj = 'Rest'; S.out = Math.max(S.out, x); }
+    else if (S.v5 && /^(risk|rest|fresh)$/.test(k)) S.en = clamp(S.en + { risk: -9, rest: 9, fresh: 9 }[k], 5, 100);
     else if (k === 'risk') pushOn(S);
     else if (k === 'rest') restOn(S);
     else if (k === 'fresh') S.fresh = Math.max(S.fresh || 0, .6);
@@ -653,10 +665,10 @@ function playGame(T, S, P, sr) {
   const mine = A === mt || B === mt;
   if (mine) {
     const p = meOf(T);
-    if (S.shut || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
+    if (S.shut !== undefined || S.nextOut || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
     else {
-    m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m, mt);
-    const e = (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9; if (A === mt) ea += e; else eb += e; }
+    m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m * (S.v5 ? root.MO.legs(S) * (S.play ? .93 : 1) : 1), mt);
+    const e = (S.v5 ? (S.en - 60) * .022 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9; if (A === mt) ea += e; else eb += e; }
   }
   let mg = Math.round((A.net - B.net) * 1.75 + ea - eb + (homeA ? 2.6 : -2.6) + gauss() * 10.6) || (rnd() < .5 ? 1 : -1);
   const my = Math.round(109 + gauss() * 8 + mg / 2); sr.w[mg > 0 ? 0 : 1]++;
@@ -701,7 +713,7 @@ function verdict(T, S, A, P) {
 /* ---------- what kind of season was it ---------- */
 const TYPES = {
   mvpring: ['The Glitch', 'MVP and a ring, as a rookie. This is not supposed to be possible.'],
-  ghost: ['The Ghost', 'You let {missed} calls ring out. They are still trying to reach you.'],
+  ghost: ['The Ghost', 'Everybody else made the decisions this year. You just showed up for the games.'],
   iron: ['The Iron Man', '82 games. You did not miss a single one.'],
   glass: ['The Glass Cannon', 'Unstoppable for {gp} games. The other {out} were spent in ice.'],
   unicorn: ['The Unicorn', '{hts} with a jumper like that. Scouts are drawing diagrams.'],
@@ -717,7 +729,7 @@ const TYPES = {
   pet: ['The Chosen One', 'Your coach would trust you with his car. He has said so.'],
   glue: ['The Glue', 'The box score missed it. Your teammates did not.'],
   suit: ['The Suitcase', 'Two cities, one season. You still have boxes to open.'],
-  tycoon: ['The Businessman', '${cash}K on the side. The basketball was a hobby.'],
+  tycoon: ['The Closer', 'Seven seconds left, your ball, and it went in.'],
   rider: ['The Passenger', 'You averaged {ppg} and you have a ring. Nobody can take it off you.'],
   bucket: ['The Bucket', '{ppg} a night. Everything else was somebody else\'s job.'],
   knife: ['The Swiss Army Knife', 'No weak spot. Coaches could put you anywhere, so they did.'],
@@ -729,9 +741,9 @@ const TYPES = {
 function typeOf(T, S, A, P, b) {
   const a = avg(S), t = myTeam(T), m = S.gp ? S.min / S.gp : 0, champ = P.champ === t.t, e = b.e, sk = SK.map(k => e[k]), mn = Math.min(...sk), mx = Math.max(...sk), kept = (S.kept || []).filter(x => x.ok).length, brk = (S.kept || []).length - kept, L = [];
   const add = (k, ok, w) => ok && L.push([k, w]);
-  add('mvpring', champ && A.mvpRank === 1, 99); add('ghost', (S.missed || 0) >= 3, 30); add('rider', champ && a[0] < 9, 28); add('glass', b.ovr >= 78 && S.gp <= 58, 24); add('villain', S.fans <= -2.4, 22); add('problem', S.trust <= -2.6, 21);
-  add('word', kept >= 2 && !brk, 20); add('unicorn', b.ht >= 84 && e.sh >= 90, 19); add('bigpg', b.ht >= 81 && e.pl >= 86 && a[2] >= 6.5, 14.8); add('pocket', b.ht <= 73 && a[0] >= 14, 18); add('suit', S.teams.length > 1, 17); add('micro', m < 27 && m > 12 && a[0] / m * 36 >= 17, 16.5);
-  add('lock', a[3] + a[4] >= 3.6, 16); add('vacuum', a[1] >= 11.5, 15.5); add('maestro', a[2] >= 7.5, 15.4); add('bucket', a[0] >= 21 && a[2] < 5.5, 15); add('star', S.fans >= 4, 15.3); add('tycoon', (S.cash || 0) >= 250, 13.5); add('iron', S.gp === 82, 13); add('pet', S.trust >= 2.6, 14.5); add('knife', mn >= 76, 12);
+  add('mvpring', champ && A.mvpRank === 1, 99); add('ghost', S.auto || (S.missed || 0) >= 3, S.v5 ? 13.1 : 30); add('rider', champ && a[0] < 9, 28); add('glass', b.ovr >= 78 && S.gp <= 58, 24); add('villain', S.fans <= -2.4, 22); add('problem', S.trust <= -2.6, 21);
+  add('word', kept >= (S.v5 ? 1 : 2) && !brk, S.v5 ? 12.1 : 20); add('unicorn', b.ht >= 84 && e.sh >= 90, 19); add('bigpg', b.ht >= 81 && e.pl >= 86 && a[2] >= 6.5, 14.8); add('pocket', b.ht <= 73 && a[0] >= 14, 18); add('suit', S.teams.length > 1, 17); add('micro', m < 27 && m > 12 && a[0] / m * 36 >= 17, 16.5);
+  add('lock', a[3] + a[4] >= 3.6, 16); add('vacuum', a[1] >= 11.5, 15.5); add('maestro', a[2] >= 7.5, 15.4); add('bucket', a[0] >= 21 && a[2] < 5.5, 15); add('star', S.fans >= 4, 15.3); add('tycoon', S.v5 ? S.clutch : (S.cash || 0) >= 250, 13.5); add('iron', S.gp === 82, 13); add('pet', S.trust >= 2.6, 14.5); add('knife', mn >= 76, 12);
   add('bench', m < 13, 11); add('glue', (t.chem || 0) >= 1.6 && a[0] < 18, 13.2); add('odd', mx - mn >= 38, 12.2); add('pro', true, 1);
   L.sort((x, y) => y[1] - x[1]); const k = L[0][0], v = { missed: S.missed, gp: S.gp, out: 82 - S.gp, hts: htStr(b.ht), stk: (a[3] + a[4]).toFixed(1), reb: a[1].toFixed(1), ast: a[2].toFixed(1), ppg: a[0].toFixed(1), min: Math.round(m), cash: S.cash, kept };
   return { k, n: TYPES[k][0], s: root.CALLS.fill(TYPES[k][1], v), also: L.slice(1).filter(x => x[0] !== 'pro').slice(0, 2).map(x => TYPES[x[0]][0]) };
@@ -741,6 +753,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
-if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
+const api = { snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

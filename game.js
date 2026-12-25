@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '4.4.2', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '5.0.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -309,9 +309,10 @@ screens.team = () => {
   const t = E.myTeam(S.T), p = E.meOf(S.T), d = depthHtml(t, p), rk = E.ranked(S.T).indexOf(t) + 1; const others = t.r.filter(x => !x.me && x.pos !== d.at).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
   show(`<div class="field" style="padding-bottom:22px"><button class="chip dk tsk" data-a="player" data-v="team">Your skills</button><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p, t)}. Projected ${ord(rk)} of 30 teams.</p></div>
   <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${E.oz(x.ovr)}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
-  <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t)); UI.tips.show('team'); UI.tips.at('team', '');
+  <div class="foot"><button class="btn" data-a="tip">Plan the season</button></div>`, '', fld(t.t)); UI.tips.show('team'); UI.tips.at('team', '');
 };
-acts.tip = () => { if (S.car && S.car.year > 1) return go('season'); S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); M.open(S); go('season'); };
+acts.tip = () => { if (!(S.car && S.car.year > 1)) { S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); M.open(S); } go('plan'); };
+screens.plan = () => UI.mo.plan();
 const vet = () => !!(S.car && S.car.year > 1); // any season after the first
 
 /* ---------- season ---------- */
@@ -324,16 +325,17 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}, ${pl(g.box[3], 'steal')}, ${pl(g.box[4], 'block')}<em>${r}</em>` : (h => `${g.sit}${h && S.se.out ? `, ${pl(S.se.out, 'more game')}` : ''}. ${h ? esc(h.why) : 'You watched from the bench'}.<em>${r}</em>`)((S.se.hurt || []).slice(-1).find(x => x.inj === g.sit)); }
 const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
-  const se = S.se; if (S.call) return ringing(); if (se.day >= 82) return seasonEnd();
-  if (vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
+  const se = S.se, V = !!se.v5; if (S.call) return ringing(); if (se.mo) return UI.mo.moment(); if (se.swap) return UI.mo.swap(); if (se.day >= 82) return seasonEnd(); // V: a season with a plan. Older saves finish the old way
+  if (!V && vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div>${two(E.avg(se), 1)}</div>
-  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
+  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div>${V ? `<div class="enr"><span>Energy</span><u class="enb" id="en"><i></i></u><b class="num" id="ep"></b></div>` : ''}<div class="last" id="ls"></div></div>
   <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t)); UI.tips.at('live', '');
-  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
+  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (V) { const n = Math.round(se.en), u = $('#en'); u.className = 'enb' + (n < 35 ? ' lo' : n < 60 ? ' mi' : ''); u.firstChild.style.width = n + '%'; $('#ep').textContent = n + '%'; } if (g) $('#ls').innerHTML = line(g); };
   if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
   paint(se.log[se.log.length - 1]); fast = Prefs.get('season') === 'fast'; await wait(se.day ? 500 : 900);
+  if (V) return live(me, se, t, mx, paint);
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
@@ -346,6 +348,25 @@ screens.season = async () => {
   if (S.slot < STOPS.length) { const heard = store.get('spareparts-calls') || []; S.call = E.nextCall(S.T, se, S.slot, { ...who(), seen: heard }); store.set('spareparts-calls', [S.call.id, ...heard.filter(x => x !== S.call.id)].slice(0, 125)); save(); return ringing(); }
   seasonEnd();
 };
+/* game after game, until something happens to you */
+async function live(me, se, t, mx, paint) {
+  const heard = store.get('spareparts-calls') || [], W = { ...who(), seen: heard }; let had = se.feed.length;
+  const news = async () => { if (se.feed.length === had) return; const L = se.feed.slice(had); had = se.feed.length; for (const f of L) { if (run !== me) return; $('#ls').innerHTML = UI.mo.said(f); Snd.play(f.good ? 'good' : 'bad'); await wait(se.auto ? 500 : fast ? 1500 : 1500 + f.t.length * 22); } }; // long enough to read, and then on
+  if (se.auto) fast = true;
+  for (;;) {
+    if (run !== me) return; if (se.late && !se.tight && !se.mo) { se.late = 0; const g = se.log[se.log.length - 1]; M.game(S, g); E.textFor(S.T, se, g, W); } const at = E.myTeam(S.T), k = MO.step(S, W); save(); if (E.myTeam(S.T) !== at && !se.swap) paint(); await news(); if (run !== me) return;
+    if (k === 'call') store.set('spareparts-calls', [S.call.id, ...heard.filter(x => x !== S.call.id)].slice(0, 125));
+    if (se.auto && k) { if (k === 'mo') MO.auto(S); else if (k === 'swap') se.swap = null; else { const c = S.call; E.miss(S.T, se, c); S.call = null; } save(); if (E.myTeam(S.T) !== t) return screens.season(); continue; }
+    if (k) { await wait(fast ? 250 : 650); if (run === me) screens.season(); return; }
+    if (se.day >= 82) break; if (se.day >= 55 && !se.as) { se.as = E.allStar(S.T, se); save(); if (se.as.in && !se.auto) { await wait(400); return run === me && allStar(); } }
+    const g = E.simDay(S.T, se), gz = S.car && C.practice(S); if (gz) gained(S.car.focus); if (se.tight) { se.late = 1; save(); continue; } // nobody knows how this one ends yet
+    M.game(S, g); E.textFor(S.T, se, g, W); save();
+    if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); } paint(g);
+    if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
+  }
+  save(); await wait(500); if (run === me) seasonEnd();
+}
+acts.playout = () => { S.se.auto = 1; save(); Snd.play('tap'); screens.season(); };
 acts.fast = (_, b) => { fast = true; b.disabled = true; b.textContent = 'Skipping'; };
 acts.pause = () => { save(); Snd.play('tap'); K.player('season'); };
 acts.season = () => screens.season();
@@ -359,7 +380,7 @@ function allStar() {
 const ringing = () => UIphone.ringing();
 
 const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI);
+const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */

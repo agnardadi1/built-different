@@ -28,7 +28,8 @@ const GOALS = [
   ['roy', 'Rookie of the Year', 'Beat the rest of your draft class', g => g.A.royRank === 1],
   ['trip', 'Triple', 'Get a triple-double', g => g.box.some(trip)],
   ['lead', 'League leader', 'Lead the whole league in any stat', g => g.A.lead.some(l => l.rank === 1)],
-  ['kept', 'Your word', 'Keep two promises in one season', g => (g.se.kept || []).filter(x => x.ok).length >= 2],
+  ['kept', 'Your word', 'Keep a promise somebody holds you to', g => (g.se.kept || []).some(x => x.ok)],
+  ['last7', 'Seven seconds', 'Win a game with the last shot', g => !!g.se.clutch],
   ['score70', 'Seventy', 'Get a season score of 70', g => g.V.sc >= 70],
   ['cheap', 'Bargain', 'Make All-Rookie with $20 left of your budget', g => g.S.mode === 'budget' && g.S.money >= 20 && g.A.allRook],
   ['types8', 'Eight sides', 'Find 8 different player types', g => g.found >= 8],
@@ -85,7 +86,7 @@ function nudge(S, best) {
 }
 
 /* ---- the collection ---- */
-const HINT = { mvpring: 'It should not be possible', ghost: 'Stop picking up the phone', iron: 'Never miss a night', glass: 'Great, when healthy', unicorn: 'Very tall. Great shot.', bigpg: 'Very tall. Runs the show.', pocket: 'Tiny, and in charge', lock: 'Nobody scores on you', vacuum: 'Every miss is yours', maestro: 'Pass first', micro: 'Few minutes, many points', star: 'Give the fans everything', villain: 'Make them boo', problem: 'Make your coach regret it', pet: 'Make your coach proud', glue: 'Do what nobody sees', suit: 'Finish somewhere else', tycoon: 'Say yes to the money', rider: 'Win it all. Barely play.', bucket: 'Score. Only score.', knife: 'No weak part', odd: 'One great part, one awful one', bench: 'Watch a lot of basketball', word: 'Promise. Then deliver.', pro: 'Just do the job' };
+const HINT = { mvpring: 'It should not be possible', ghost: 'Let everybody else decide', iron: 'Never miss a night', glass: 'Great, when healthy', unicorn: 'Very tall. Great shot.', bigpg: 'Very tall. Runs the show.', pocket: 'Tiny, and in charge', lock: 'Nobody scores on you', vacuum: 'Every miss is yours', maestro: 'Pass first', micro: 'Few minutes, many points', star: 'Give the fans everything', villain: 'Make them boo', problem: 'Make your coach regret it', pet: 'Make your coach proud', glue: 'Do what nobody sees', suit: 'Finish somewhere else', tycoon: 'Seven seconds left, your ball', rider: 'Win it all. Barely play.', bucket: 'Score. Only score.', knife: 'No weak part', odd: 'One great part, one awful one', bench: 'Watch a lot of basketball', word: 'Do what you said', pro: 'Just do the job' };
 const TINT = ['#c8102e', '#00538c', '#552583', '#007a33', '#ffc72c', '#00788c', '#e56020', '#1d1160', '#98002e'];
 let rar = null; fetch('ranks.json' + (document.currentScript ? new URL(document.currentScript.src).search : '')).then(r => r.json()).then(j => rar = j.types).catch(() => {});
 const odds = k => { const p = rar && rar[k]; return !p ? '' : p >= 1 ? `1 in ${Math.round(100 / p)}` : p >= .1 ? `1 in ${Math.round(10 / p) * 10}` : '1 in 1,000 or rarer'; };

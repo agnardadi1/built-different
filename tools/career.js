@@ -9,19 +9,32 @@ function gm(S) { if (!G.open(S).ok) return; const t = G.table(S), o = ['type']; 
 function shop(S) { const c = M.wallet(S); for (const k in M.STAFF) if (c.bank > M.price(S, k) * 2) M.hire(S, k); for (const k in M.BUY) if (c.bank > M.price(S, k) * 3) M.buy(S, k); for (const k in M.INV) if (E.rnd() < .4) M.put(S, k); if (!(c.bank >= 0)) console.log('BAD BANK', c.bank); }
 const NT = { n: 0, in: 0, m: [0, 0, 0, 0] }, RANG = {}, GR = []; let PR = 0;
 function ring(S, k) { RANG[k.id] = (RANG[k.id] || 0) + 1; let p = E.pick(k.opts)[0], q; while ((q = E.reply(S.T, S.se, k, p))) p = q.opts.filter(o => o[0] !== 'back')[0][0]; const a = E.answer(S.T, S.se, k, p); if (a.x) C.act(S, a.x); if (/undefined|NaN|\{/.test(a.t + k.lines.join() + k.title)) console.log('BAD TEXT', k.id, a.t, k.lines); }
+/* one season the way the page plays it. PLAN=win and PICK=hurt:play,shot:pass force what he chooses, to compare */
+const MO = globalThis.MO, FORCE = Object.fromEntries((process.env.PICK || '').split(',').filter(Boolean).map(x => x.split(':'))), STAT = { n: 0, stops: 0, by: {}, res: {}, en: 0, miss: 0 };
+function season(S, skill) {
+  const ps = MO.plans(S); MO.begin(S, process.env.PLAN === 'smart' ? C.worn(S) > 0 ? 'body' : ps.includes('grow') && S.car.year < 5 ? 'grow' : 'win' : ps.includes(process.env.PLAN) ? process.env.PLAN : process.env.PLAN === 'none' ? 'win' : E.pick(ps));
+  for (;;) {
+    const w = MO.step(S, { parts: S.parts, no: '1', pick: S.pick, seen: S.heard || [] });
+    if (w === 'mo') { const m = S.se.mo, o = m.opts.find(x => x.k === FORCE[m.id]) || (process.env.AUTO ? null : E.pick(m.opts)); STAT.by[m.id] = (STAT.by[m.id] || 0) + 1; if (module.exports.fork) module.exports.fork(S, m); const r = o ? MO.act(S, o.k) : MO.auto(S); if (/undefined|NaN|\[object/.test(JSON.stringify([m.title, m.lines, m.opts, m.facts, r.t, r.fx]))) console.log('BAD TEXT', m.id, JSON.stringify([m, r]).slice(0, 600)); continue; }
+    if (w === 'call') { const k = S.call; S.call = null; STAT.by[k.id] = (STAT.by[k.id] || 0) + 1; S.heard = [k.id].concat(S.heard || []).slice(0, 40); ring(S, k); continue; }
+    if (w === 'swap') { S.se.swap = null; continue; }
+    if (S.se.day >= 82) break; if (S.se.day === 40 && skill !== 'random') gm(S); { const g = E.simDay(S.T, S.se); if (!S.se.tight) M.game(S, g); } if (C.practice(S)) PR++;
+  }
+  STAT.n++; STAT.stops += S.se.stops.length; STAT.en += S.se.en; STAT.miss += 82 - S.se.gp; const q = Math.min(8, S.se.stops.length); STAT.res[q] = (STAT.res[q] || 0) + 1; if (/undefined|NaN/.test(JSON.stringify(S.se.feed))) console.log('BAD FEED', JSON.stringify(S.se.feed));
+}
 function career(skill, quit) {
   const parts = build(skill), v = E.startOf(parts), RAW = parts.sh.r !== undefined, S = { n: 'Test Man', parts, nat: E.pick(['IS', 'US', 'FR', 'NG']) }; const me = { n: S.n, v, b: E.build(v), pot: RAW ? E.peakOf(parts) : undefined }; const T = E.league(), cls = E.draftClass(me, false, RAW), cb = CB.run(cls, E.hash(String(E.rnd()))), d = E.runDraft(T, cls); E.join(T, d); S.T = T; const mine = d.picks.find(p => p.c.me); S.pick = mine ? mine.no : 0;
   C.start(S); const lg = [];
   for (;;) {
     S.phase = 'summer'; if (S.car.year > 1) { if (skill !== 'random') { shop(S); gm(S); } let p; if (skill === 'expert') p = C.best(S); else { p = {}; for (let i = 0; i < C.blocks(S); i++) { const k = E.pick([...E.SK, 'rec']); p[k] = (p[k] || 0) + 1; } } const z = C.train(S, p); z.out.forEach(o => { if (o.g > 8 || C.body(S).e[o.k] > 99) console.log('BAD GAIN', o); GR.push([S.car.year, o.n, o.g, o.a]); }); }
     S.car.focus = skill === 'expert' ? E.SK.slice().sort((a, b) => C.pace(S, b) * (C.room(S, b) >= 1) - C.pace(S, a) * (C.room(S, a) >= 1))[0] : E.pick(E.SK);
-    C.next(S); M.open(S); S.phase = 'season'; S.se.day = 0; let slot = S.car.year > 1 ? 1 : 0; while (S.se.day < 82) { if (S.se.day === 40 && skill !== 'random') gm(S); M.game(S, E.simDay(S.T, S.se)); if (C.practice(S)) PR++; if (S.se.day === E.STOPS[slot]) { const k = E.nextCall(S.T, S.se, slot, { parts: S.parts, no: '1', pick: S.pick, seen: S.heard || [] }); S.heard = [k.id].concat(S.heard || []).slice(0, 125); ring(S, k); slot += S.car.year > 1 ? 2 : 1; } } S.se.as = E.allStar(S.T, S.se); S.A = E.awards(S.T, S.se); S.P = E.bracket(S.T); while (!S.P.champ) E.finishRound(S.T, S.se, S.P);
+    C.next(S); M.open(S); S.phase = 'season'; S.se.day = 0; season(S, skill); S.se.as = E.allStar(S.T, S.se); S.A = E.awards(S.T, S.se); S.P = E.bracket(S.T); while (!S.P.champ) E.finishRound(S.T, S.se, S.P);
     const nets = Object.values(S.T).map(t => t.net), o = []; for (const t in S.T) for (const x of S.T[t].r) if (!x.me) o.push(x.ovr); o.sort((a, b) => b - a); lg.push({ y: S.car.year, hi: Math.max(...nets), lo: Math.min(...nets), w: Math.max(...Object.values(S.T).map(t => t.w)), l: Math.min(...Object.values(S.T).map(t => t.w)), t15: avg(o.slice(0, 15)), t200: avg(o.slice(0, 200)), n: o.length, c: S.P.champ, size: Math.max(...Object.values(S.T).map(t => t.r.length)) });
     C.book(S); G.judge(S); C.summer(S); S.se.carry = []; const k = C.callFor(S); if (k) { if (k.forced) { S.said = k.id; ring(S, k); break; } ring(S, k); } if (S.car.natGo) { S.car.natGo = 0; const r = NAT.go(S); NT.n++; NT.in += r.inn; NT.m[r.medal]++; } S.car.carry = S.se.carry; if (quit && C.fade(S.car.len, S.car.year) > 3) break;
     if (S.car.con.left < 1) { const L = C.offers(S); S.of = S.of || []; S.of.push(L.map(x => ({ ...x }))); C.sign(S, Math.floor(E.rnd() * L.length)); } }
   return { S, lg, L: C.legacy(S) };
 }
-module.exports = { career, build };
+module.exports = { career, build, STAT, ring };
 if (require.main === module) {
   for (const k of ['random', 'casual', 'expert']) {
     const R = Array.from({ length: N }, () => career(k)), bad = R.filter(r => r.S.car.hist.length !== r.S.car.len).length, lv = {}; R.forEach(r => lv[r.L.k] = (lv[r.L.k] || 0) + 1); const sc = R.map(r => r.L.sc);

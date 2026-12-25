@@ -9,6 +9,7 @@ function lookFor(p) {
   if (p.key === 'mom') L.skin = UI.look().skin;
   if (p.key === 'mate') Object.assign(L, { skin: pickBy(Body.SKINS, h), hair: pickBy(HAIRS, h >>> 3), hc: pickBy(['#17120f', '#3a2416', '#17120f', '#6b3f22'], h >>> 6), beard: (h >>> 8) % 7, ear: (h >>> 5) % 3, eyes: '#5a3216' });
   if (p.key === 'coach') Object.assign(L, { skin: pickBy(Body.SKINS.slice(0, 5), h), hair: pickBy([0, 11, 1], h >>> 2), beard: pickBy([4, 0, 2, 3], h >>> 4) });
+  if (p.key === 'doc') { const w = /Nina|Grace|Ana/.test(p.name); Object.assign(L, { skin: pickBy(Body.SKINS, h >>> 1), hair: w ? 10 : pickBy([1, 11, 0], h >>> 3), hc: pickBy(['#17120f', '#3a2416', '#9a9a9e'], h >>> 5), beard: w ? 0 : pickBy([0, 4, 2], h >>> 6), glass: 3 }); }
   if (p.key === 'gm') Object.assign(L, { skin: pickBy(Body.SKINS, h >>> 1), hair: pickBy([1, 11, 0], h >>> 3) });
   if (p.key === 'rival') Object.assign(L, { skin: pickBy(Body.SKINS, h), hair: pickBy([7, 4, 2, 8], h >>> 2) });
   return L;
