@@ -17,7 +17,7 @@ function prizes(n, h) { n /= 1 + n / 9e6; // the more people know you, the fewer
   const has = x => h.add.some(y => y.startsWith(x)); return (has('MVP') ? 5e5 + n * .1 : 0) + (h.champ ? 2e5 + n * .06 : 0) + (has('All-Star') ? 5e4 + n * .02 : 0) + (has('Rookie of the Year') ? 15e4 : 0) + (has('All-NBA') ? 4e4 : 0); }
 function open(S) { const se = S.se; if (se.fol === undefined) se.fol = S.car ? (S.car.fol === undefined ? fol(S) : S.car.fol) : draftFans(S.pick); se.fol0 = se.fol; return se.fol; } // at the start of a season, before anything else moves the number
 function game(S, g) { // after every game. Returns how many he won or lost
-  const se = S.se; if (se.fol === undefined) open(S); let d = -se.fol * .0006; if (g && g.box) d += per(g.box) * (g.w ? 1.15 : .85) * (1 + clamp(se.fans || 0, -4, 6) * .04); se.fol = Math.max(500, se.fol + d); return d;
+  const se = S.se; if (se.fol === undefined) open(S); let d = -se.fol * .0006; if (g && g.box) d += per(g.box) * (S.parts && S.parts.fi && S.parts.fi.st === 1 ? 1.3 : 1) * (g.w ? 1.15 : .85) * (1 + clamp(se.fans || 0, -4, 6) * .04); se.fol = Math.max(500, se.fol + d); return d;
 }
 function fromChoice(se, x) { // the f in a call. se is the season, x is the old size of the effect
   if (se.fol === undefined) se.fol = START; const d = tidy(Math.abs(x) * Math.max(1500, .016 * se.fol / (1 + se.fol / 2e7))) * Math.sign(x); se.fol = Math.max(500, se.fol + d); return [d > 0, `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} fans`];

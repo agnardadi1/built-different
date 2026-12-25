@@ -8,13 +8,13 @@ function make(kind) {
   while (left.length) {
     const k0 = E.spin(seen); seen.push(k0); const ps = E.pool(k0).players; let best = null;
     for (const c of kind === 'random' ? [E.pick(ps)] : kind === 'casual' ? ps.slice().sort(() => E.rnd() - .5).slice(0, 6) : ps) for (const k of v.ht ? left : ['ht']) {
-      let val = k === 'ht' ? 70 + 9 * E.rnd() : k === 'en' ? 55 + c.v.en * 1.7 : E.move(k, c.v[k], v.ht, c.v.ht);
+      let val = k === 'ht' ? 70 + 9 * E.rnd() : k === 'en' ? 55 + c.v.en * 1.7 : E.move(k, c.v[k], v.ht, c.v.ht, c.st);
       val += (kind === 'casual' ? 6 : 1.5) * E.gauss(); if (kind === 'random') val = E.rnd(); if (bud) { const p = E.price(k, c.v[k]); if (p > E.maxSpend(money, left, k)) continue; val -= p * (kind === 'casual' ? .6 : kind === 'random' ? 0 : THR); }
       if (!best || val > best.val) best = { val, k, c };
     }
     if (!best) { const k = v.ht ? left[0] : 'ht'; best = { k, c: ps.slice().sort((a, b) => E.price(k, a.v[k]) - E.price(k, b.v[k]))[0] }; }
     if (bud) { money -= E.price(best.k, best.c.v[best.k]); if (money < 0) throw Error('over budget'); }
-    v[best.k] = E.SK.includes(best.k) ? E.move(best.k, best.c.v[best.k], v.ht, best.c.v.ht) : best.c.v[best.k]; v.z = 1; left.splice(left.indexOf(best.k), 1);
+    v[best.k] = E.SK.includes(best.k) ? E.move(best.k, best.c.v[best.k], v.ht, best.c.v.ht, best.c.st) : best.c.v[best.k]; v.z = 1; if (best.k === 'fi') v.st = best.c.st; left.splice(left.indexOf(best.k), 1);
   }
   return v;
 }

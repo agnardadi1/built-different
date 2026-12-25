@@ -2,18 +2,19 @@
    Raise NEWS when an update changes enough that everybody should see them again */
 (function () {
 'use strict';
-const KEY = 'bd-tips', NEWS = 4;
-let D = {}; try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} if (!D.off && D.v !== NEWS) D = { v: NEWS, seen: [] }; D.seen = D.seen || [];
+const KEY = 'bd-tips', NEWS = 5;
+let D = {}; try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} if (!D.off && D.v !== NEWS) D = { v: NEWS, seen: D.v === 4 ? (D.seen || []).filter(x => x !== 'news') : [] }; D.seen = D.seen || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 const pc = matchMedia('(min-width:900px) and (min-height:520px)'), mouse = matchMedia('(hover:hover) and (pointer:fine)');
 const grade = n => `<u class="tg6">${'<s class="f"></s>'.repeat(n)}${'<s></s>'.repeat(6 - n)}</u>`;
 /* title, then rows of [what, why] */
 const T = {
-  news: ['What\'s new', [['Pick your body first', 'Your first spin is for height, with one free re-spin. It changes what every skill is worth.'], ['Choices have consequences', 'Rest, injuries and calls show what they really did to your season.'], ['Play for your country', 'World Cups and Olympics in the summers, in career mode.'], ['Overall works like 2K now', 'All-Stars are around 90, good starters are in the 80s.'], ['It fits a computer too', 'Same game on a big screen, with mouse and keyboard.']]],
+  news: ['What\'s new', [['Three ways to finish', 'Dunker, crafty or power. Finishing now comes with a style, and it changes your career.'], ['Better ratings', 'Whole careers count, not just one season. Old-school shooters and great defenders got their due.'], ['Overall works like 2K now', 'All-Stars are around 90, good starters are in the 80s.'], ['It fits a computer too', 'Same game on a big screen, with mouse and keyboard.']]],
   start: ['How it works', [['Spin seven times', 'Each spin gives you a real team from one decade.'], ['Take one thing each time', 'First a body, then five skills and endurance. Each from a different spin.'], ['Then live with it', 'Combine, draft, season. You take the calls and make the choices.']]],
   budget: ['You have $100', [['Everything has a price', 'The better he was, the more he costs.'], ['Save some', 'You always keep enough for the cheapest parts, but only just.'], ['Re-spins cost money', 'Except the first one, when you pick your body.']]],
   body: ['Your body comes first', [['Tall', 'Better on the boards, at the rim and on defense. Worse with the ball and from far out.'], ['Small', 'Better handle and jumper. Easier to push around inside.'], ['No perfect height', 'Every size can become great. Pick one you want to build around.']]],
   skill: ['Reading a player', [[`${grade(5)}The bar`, 'How good he was, from weak to all-time great, already counted on your body.'], ['+4 or −6 size', 'What the difference between his height and yours does to that skill.'], ['Endurance', 'How long your career lasts. It stays secret until your career ends, so go by what you remember.']]],
+  style: ['How he finishes', [['Dunker', 'More fans and a real shot at the dunk contest. Fades first when the legs go.'], ['Crafty', 'Works at almost any size and ages the best. Nobody asks him to dunk.'], ['Power', 'Loves a big body and gets extra points from the line. Loses more on a small one, and gets hurt a bit more.']]],
   rookie: ['Two numbers', [['The big one is today', 'You get him as he was in his first season.'], ['The small one is your limit', 'That is how good he became. Minutes and training get you there.']]],
   done: ['What happens next', [['The combine', 'Teams measure you. A good day moves you up.'], ['Draft night', 'Sixty picks, and teams look at what they need. Your overall stays secret until then.']]],
   team: ['Before you start', [['Overall', 'Works like 2K. All-Stars are around 90, good starters are in the 80s, the bench is in the 70s.'], ['Minutes', 'You share them with whoever plays your position. Be better than him and you get more.'], ['Pause any time', 'See your skills, the award races and what your calls changed.'], ['The phone', 'Answers are real. They can cost you minutes, games or friends.']]],

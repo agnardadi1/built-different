@@ -208,6 +208,40 @@ names_of=lambda p:info[p]['player']
 # what no box score shows. Points added by hand, few and small
 TOUCH={('Magic Johnson','pl'):3,('Jason Kidd','pl'):2,('Vince Carter','fi','TOR'):3,('Kyrie Irving','fi'):8,('Manu Ginóbili','fi'):5,('Steve Johnson','fi'):-6,('Walter Berry','fi'):-6,
        ('Kiki Vandeweghe','fi'):-6,('John Long','sh'):-5,('Junior Bridgeman','sh'):-5,('Shai Gilgeous-Alexander','de'):4}
+# how he finished: 1 above the rim, 2 with craft, 3 with his body. From 1997 on the dunks, the assists and the weight say it.
+# Before that the same three scores are learned from the ordinary stat line
+def kind_z(k):
+    v=rows[k];r=v['r'];m=36/v['mp'];s=shot.get(k);wt=f(info[k[1]]['wt'],215);big=grp(k)==2
+    fta=f(r['fta'])*m;orb=f(r['orb'])*m
+    if not s or not f(r['x2p']): return None
+    fa=f(r['fga']);near=fa*f(s['percent_fga_from_x0_3_range'])*f(s['fg_percent_from_x0_3_range']);fl=fa*f(s['percent_fga_from_x3_10_range'])*f(s['fg_percent_from_x3_10_range']);du=f(s['num_of_dunks']);own=1-f(s['percent_assisted_x2p_fg'],.55)
+    share=du/max(20,near+4);return share,du*m,own,fl*m,fta,orb,wt,near*m
+def style_of(pid,keys):
+    n=info[pid]['player']
+    if n in STYLE: return STYLE[n]
+    Z=[(kind_z(k),rows[k]['mp']) for k in keys];Z=[(z,w) for z,w in Z if z]
+    big=sum(grp(k)==2 for k in keys)*2>=len(keys);wt=f(info[pid]['wt'],215);ht=f(info[pid]['ht_in_in'],78);heavy=wt-(ht-66)*6.2-150
+    if Z:
+        W=sum(w for _,w in Z);share,du,own,fl,fta,orb,_,near=[sum(z[i]*w for z,w in Z)/W for i in range(8)]
+        if big:
+            d=share*2.6+du*.35-fta*.10-own*1.0-max(0,heavy)*.012; p=.55+fta*.11+orb*.09+near*.05+max(-25,heavy)*.016-share*.35; c=own*2.3+fl*.30-share*1.5+.25-max(0,heavy)*.006
+        else:
+            d=share*3.6+du*.55-own*.25; p=fta*.10+near*.07+max(-25,heavy)*.022-own*.15+.12; c=.95+own*.7+fl*.12-share*2.2
+    else:
+        R=[rows[k]['r'] for k in keys];M=sum(f(r['mp']) for r in R);q=lambda c:sum(f(r[c]) for r in R)/M*36
+        ftp=q('ft')/max(.1,q('fta'));blk=q('blk')
+        if big: d=.35+blk*.32-heavy*.012-(ftp-.7)*1.2-q('ast')*.06; p=.45+q('fta')*.10+q('orb')*.08+heavy*.016; c=.55+(ftp-.7)*2.4+q('ast')*.10-heavy*.006-q('orb')*.05
+        else: d=.30+blk*.55+q('orb')*.10-(ftp-.76)*2.2+(ht-76)*.05; p=.05+q('fta')*.11+heavy*.022; c=.85+(ftp-.76)*1.5+q('ast')*.03
+    if n in CROWN or n in SECOND: d+=.8
+    return 1+max(range(3),key=lambda i:(d,c,p)[i])
+# the ones everybody has seen with their own eyes, where the numbers point the wrong way
+STYLE={n:i for i,L in enumerate(("Shawn Kemp|Blake Griffin|Amar'e Stoudemire|Aaron Gordon|Antonio McDyess|Kenneth Faried|Darryl Dawkins|Dwight Powell|Hassan Whiteside|Marcus Camby|Anthony Davis|David Robinson|Ja Morant|Russell Westbrook|David Thompson|Nate Robinson|Spud Webb|Billy Ray Bates|Darrell Griffith|Ron Harper|John Wall|Steve Francis|Derrick Rose",
+ 'Chris Bosh|Nikola Jokić|Pau Gasol|LaMarcus Aldridge|Al Jefferson|Dan Issel|Arvydas Sabonis|Kevin McHale|Kareem Abdul-Jabbar|Kevin Durant|Cedric Maxwell|Otis Birdsong|Kobe Bryant|Jayson Tatum|Joe Barry Carroll|Walter Berry|Mike Mitchell|Jalen Williams|Brandon Ingram|Kyrie Irving',
+ 'LeBron James|Carmelo Anthony|Artis Gilmore|Jimmy Butler|Corey Maggette|Patrick Ewing|Mark Aguirre|Julius Randle|Xavier McDaniel|Buck Williams|Terry Cummings|Corliss Williamson|Vin Baker|Gheorghe Mureșan|Dennis Rodman|Zach Randolph|Antoine Carr|Mark West|Alton Lister|Dikembe Mutombo|Kevin Willis|Rony Seikaly|Bill Cartwright'),1) for n in L.split('|')}
+assert not set(STYLE)-{i['player'] for i in info.values()},set(STYLE)-{i['player'] for i in info.values()}
+kin=collections.defaultdict(list)
+for k in rows:
+    if k[2] not in MULTI and k[0]<CUR and rows[k]['mp']>=400: kin[k[1]].append(k)
 P={}
 for key,ps in pools.items():
     top=sorted(ps.items(),key=lambda kv:-kv[1][0])[:18]
@@ -220,7 +254,7 @@ for key,ps in pools.items():
     L=[]
     for pid,(ov,y,t,v) in top:
         r=v['r']
-        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate2(key,pid,s,v) for s in sk])
+        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate2(key,pid,s,v) for s in sk]+[style_of(pid,kin[pid])])
     last=max(top,key=lambda x:x[1][1])[1]
     P[key]=dict(n=names[(last[1],last[2])],t=last[2],y=last[1],p=L)
 # today's rosters: the last four seasons, newest first. One injured year does not erase a star

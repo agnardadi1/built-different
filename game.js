@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '4.1.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '4.2.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -158,7 +158,7 @@ const sized = (k, x) => S.parts.ht && S.parts.ht.f === 1 && E.SK.includes(k) ? M
 const KIND = h => h <= 74 ? ['Small guard', 'Quick, slippery and great with the ball. The big guys will eat you alive inside.'] : h <= 77 ? ['Guard', 'Good hands and a clean jumper. You give up a bit under the rim.'] : h <= 79 ? ['Wing', 'Nothing given, nothing taken. Every skill is exactly what you pick.'] : h <= 82 ? ['Forward', 'More rebounds and a bit more size inside. The passing gets a little harder.'] : h <= 85 ? ['Big man', 'A menace on the boards right away. Find a great shooter and you have a stretch big.'] : h <= 88 ? ['Giant', 'You own the paint on both ends. Shooting and passing cost you a lot.'] : ['Freak of nature', 'Nobody can move you. Nobody has ever seen one of these hit threes either.'];
 const tall = () => S.parts.ht ? `transform-origin:50% 100%;scale:${E.clamp(1 + (S.parts.ht.val - 78) * .011, .88, 1.1).toFixed(3)}` : '';
 const effects = h => E.SK.map(k => { const d = E.shift(k, h); return `<div class="fx1"><span>${PN[k]}</span><b class="num ${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '+' : ''}${d || 'Same'}</b></div>`; }).join('');
-const onMe = (k, x, c) => { const h = S.parts.ht; return !h || !E.SK.includes(k) || !h.f ? x : h.f === 2 ? E.move(k, x, h.val, c.v.ht) : Math.round(E.fit(k, x, h.val)); }; // what his skill is worth on your body, before you take it
+const onMe = (k, x, c) => { const h = S.parts.ht; return !h || !E.SK.includes(k) || !h.f ? x : h.f === 2 ? E.move(k, x, h.val, c.v.ht, c.st) : Math.round(E.fit(k, x, h.val)); }; // what his skill is worth on your body, before you take it
 const canSpin = () => freeBody() ? true : bud() ? S.money - E.RESPIN >= E.reserve(openParts()) : S.re > 0;
 const pips = () => `<div class="pips" role="img" aria-label="${filled()} of 7 parts">${E.PARTS.map((_, i) => `<i class="${i < filled() ? 'on' : ''}"></i>`).join('')}${bud() ? `<b class="cash num" aria-label="Money left">$<span id="cash">${S.money}</span></b>` : ''}</div>`;
 const grows = p => p.r !== undefined && p.r < p.val; // a career rookie: r is where he starts, val is what he can become
@@ -167,7 +167,7 @@ const ready = (c, k) => { const g = c.v[k] - c.r[k]; return !S.career || !E.SK.i
 const GRADES = [[93, 'All-time great'], [86, 'Elite'], [79, 'Great'], [71, 'Good'], [61, 'Average'], [0, 'Weak']]; // said before you choose, so it is never a blind pick. The exact number comes after
 const grade = (v, d) => { const i = GRADES.findIndex(g => v >= g[0]); return `<i class="grd"><u>${'<s class="f"></s>'.repeat(6 - i)}${'<s></s>'.repeat(i)}</u><span class="gw1">${GRADES[i][1]}${d ? `<small class="${d > 0 ? 'g' : 'r'}">${d > 0 ? '+' : ''}${d}${i ? ' size' : ''}</small>` : ''}</span></i>`; };
 const val = (k, p) => k === 'ht' ? `<strong class="cond">${E.htStr(p.val)}</strong>` : k === 'en' ? `<span class="seal">Sealed</span>` : `<strong class="cond ${grows(p) ? 'gw' : ''}">${sized(k, p.r === undefined ? p.val : p.r)}${grows(p) ? `<small aria-label="can become ${sized(k, p.val)}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V2M2 6l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${sized(k, p.val)}</small>` : ''}</strong>`;
-const plist = fresh => `<div class="plist scroll">${E.PARTS.map(({ k, n }) => { const p = S.parts[k]; return p ? `<div class="pr ${fresh === k ? 'new' : ''} ${bud() ? 'm' : ''}" style="${sw(p)}"><i></i><div><b>${n}</b><span>${esc(p.n)}</span></div>${bud() ? `<em class="num">$${p.cost}</em>` : ''}${val(k, p)}</div>` : `<div class="pr e"><i></i><div><b>${n}</b></div></div>`; }).join('')}</div>`;
+const plist = fresh => `<div class="plist scroll">${E.PARTS.map(({ k, n }) => { const p = S.parts[k]; return p ? `<div class="pr ${fresh === k ? 'new' : ''} ${bud() ? 'm' : ''}" style="${sw(p)}"><i></i><div><b>${n}</b><span>${esc(k === 'fi' && p.st ? last(p.n) : p.n)}${k === 'fi' && p.st ? `, ${E.STYLE[p.st].toLowerCase()}` : ''}</span></div>${bud() ? `<em class="num">$${p.cost}</em>` : ''}${val(k, p)}</div>` : `<div class="pr e"><i></i><div><b>${n}</b></div></div>`; }).join('')}</div>`;
 screens.build = (fresh) => {
   if (S.cur) return choose(true);
   const done = filled() === 7, p = fresh && S.parts[fresh];
@@ -196,7 +196,7 @@ function choose(quiet) {
   show(`<div class="field">${quiet ? '' : '<div class="bloom"></div>'}${pips()}<div class="tname pop"><span>${esc(city(p.team))}, ${p.dec}s</span><b class="cond" style="font-size:min(clamp(40px,14.5vw,68px),${(138 / Math.max(...nick(p.team).split(' ').map(w => w.length))).toFixed(1)}vw)">${esc(nick(p.team))}</b></div>${fig(S.parts, { no: S.no, style: tall() })}</div>
   <div class="lh"><span>${bodyTurn() ? 'Whose body?' : 'Pick a player'}</span><button class="chip" data-a="respin" ${canSpin() ? '' : 'disabled'}>${freeBody() ? 'Free re-spin' : bud() ? `Re-spin, $${E.RESPIN}` : S.re ? 'Re-spin, 1 left' : 'Re-spin used'}</button></div>
   <div class="scroll">${bodyTurn() ? p.players.map((c, i) => [c, i]).sort((a, b) => b[0].v.ht - a[0].v.ht || (a[0].n < b[0].n ? -1 : 1)).map(([c, i], j) => `<button class="row bdy" data-a="open" data-v="${i}" style="animation-delay:${Math.min(j, 9) * 35 + 150}ms"><b>${esc(c.n)}</b><strong class="cond num">${E.htStr(c.v.ht)}</strong><em>${KIND(c.v.ht)[0]}, ${E.cm(c.v.ht)} cm</em></button>`).join('') : p.players.map((c, i) => `<button class="row" data-a="open" data-v="${i}" style="animation-delay:${Math.min(i, 9) * 35 + 150}ms"><b>${esc(c.n)}</b><em>${c.pos} · ${yr(c.y)}</em><span class="st">${['pts', 'reb', 'ast', 'stl', 'blk'].map((l, j) => `<span><b>${f1(c.s[j])}</b> ${l}</span>`).join('')}</span></button>`).join('')}<div style="height:env(safe-area-inset-bottom)"></div></div>`, 'build', quiet ? fld(p.abbr, p.y) : fld(p.abbr, p.y));
-  const scr = app.firstElementChild; scr.classList.remove('in'); UI.tips.show(bodyTurn() ? 'body' : 'skill');
+  const scr = app.firstElementChild; scr.classList.remove('in'); UI.tips.show(bodyTurn() ? 'body' : 'skill') || bodyTurn() || S.parts.fi || UI.tips.show('style');
   if (!quiet && !Prefs.calm) $('.field').style.background = '#141414';
 }
 acts.respin = () => { if (!canSpin()) return; if (freeBody()) S.bre = 0; else if (bud()) S.money -= E.RESPIN; else S.re = 0; S.cur = null; acts.spin(); };
@@ -211,7 +211,7 @@ acts.open = v => {
     app.firstElementChild.append(w); shown = performance.now(); return;
   }
   const pc = (x, t) => x < 0 ? null : `${x}% ${t}`;
-  const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% on ${f1(c.a3)} threes` : 'Hardly shot threes'], fi: [pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], en: [S.career ? 'You play as many seasons as he did. Hidden' : 'Seasons he played. Hidden'] };
+  const ev = { sh: [c.p3 >= 0 && c.a3 >= .1 ? `${c.p3}% on ${f1(c.a3)} threes` : 'Hardly shot threes'], fi: [E.STYLE[c.st], pc(c.p2, 'on twos')], pl: [`${f1(c.s[2])} assists`], re: [`${f1(c.s[1])} rebounds`], de: [`${f1(c.s[3])} steals, ${f1(c.s[4])} blocks`], en: [S.career ? 'You play as many seasons as he did. Hidden' : 'Seasons he played. Hidden'] };
   const w = document.createElement('div'); w.id = 'sh';
   w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="${esc(c.n)}"><button class="x" data-a="close" aria-label="Close"><svg width="16" height="16" stroke="#141414" stroke-width="2.6" stroke-linecap="round"><path d="M2 2L14 14M14 2L2 14"/></svg></button><h2 class="wide">${esc(c.n)}</h2><p class="sub mute">${E.POSN[c.pos]}, ${yr(c.y)} ${esc(nick(p.team))}. ${f1(c.s[0])} points a game.${S.parts.ht.f ? ` He is ${E.htStr(c.v.ht)}, you are ${E.htStr(S.parts.ht.val)}.` : ''}${bud() ? ` You have <b style="color:var(--ink)">$${S.money}</b>, and ${openParts().length} part${openParts().length > 1 ? 's' : ''} to buy.` : ''}</p>
   <div class="parts">${E.PARTS.filter(x => x.k !== 'ht').map(({ k, n }) => { const t = S.parts[k]; const ok = !t && canBuy(c, k); return `<button class="part" data-a="part" data-v="${k}" ${ok ? '' : 'disabled'}><b>${n}${bud() && !t ? `<em class="num">$${cost(c, k)}</em>` : ''}</b>${!t && E.SK.includes(k) ? grade(onMe(k, c.v[k], c), onMe(k, c.v[k], c) - c.v[k]) : ''}<span>${t ? 'You have ' + poss(esc(last(t.n))) : !ok ? 'Too much for your budget' : ev[k].filter(Boolean).join(', ') || 'Barely tested'}</span>${ok && ready(c, k) ? `<small class="rdy ${ready(c, k) === "Ready right away" ? "ok" : ready(c, k)[0]}">${ready(c, k)}</small>` : ''}</button>`; }).join('')}</div>
@@ -223,7 +223,7 @@ acts.part = (k, b) => { if (!sel || !$('#take')) return; sel.k = k; app.querySel
 const onMe2 = (k, x, c) => S.parts.ht && S.parts.ht.f === 2 ? onMe(k, x, c) : x; // a run that started under the old rule keeps it
 acts.take = async () => {
   if (!sel || !sel.k || S.parts[sel.k] || (bodyTurn() && sel.k !== 'ht')) return; const { c, k, p } = sel; if (!canBuy(c, k)) return; sel = null;
-  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: onMe2(k, c.v[k], c), ...(k === 'ht' ? { f: 2 } : {}), ...(S.career && E.SK.includes(k) ? { r: onMe2(k, c.r[k], c) } : {}), ...(E.SK.includes(k) && S.parts.ht.f === 2 ? { o: [S.career ? c.r[k] : c.v[k], c.v[k]], d: onMe(k, c.v[k], c) - c.v[k] } : {}) }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
+  S.parts[k] = { n: c.n, y: c.y, t: p.abbr, ty: p.y, val: onMe2(k, c.v[k], c), ...(k === 'ht' ? { f: 2 } : {}), ...(k === 'fi' && c.st ? { st: c.st } : {}), ...(S.career && E.SK.includes(k) ? { r: onMe2(k, c.r[k], c) } : {}), ...(E.SK.includes(k) && S.parts.ht.f === 2 ? { o: [S.career ? c.r[k] : c.v[k], c.v[k]], d: onMe(k, c.v[k], c) - c.v[k] } : {}) }; if (bud()) { S.parts[k].cost = cost(c, k); S.money -= S.parts[k].cost; } S.cur = null; save();
   Prefs.buzz(12);
   acts.close(); await wait(230); screens.build(k);
 };
