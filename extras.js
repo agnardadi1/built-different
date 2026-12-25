@@ -17,7 +17,7 @@ function readLink() {
     history.replaceState(null, '', location.pathname);
   } catch (e) {}
 }
-const dare = () => store.get(DARE), today = () => { const d = store.get(DAILY); return d && d.d === day() ? d : null; };
+const dare = () => { const d = store.get(DARE); return d && d.n && E.TYPES[d.ty] ? d : null; }, today = () => { const d = store.get(DAILY); return d && d.d === day() ? d : null; };
 
 /* ---- what one season adds to the shelf ---- */
 const trip = b => b.filter(v => v >= 10).length >= 3;
@@ -120,7 +120,7 @@ async function sheet(cv, o) {
 }
 const say = t => { const n = $('#shn'); if (n) n.textContent = t; };
 acts.send = async () => { try { await navigator.share(pack.how === 'files' ? { files: [pack.file], text: pack.text } : { text: pack.text }); } catch (e) { if (e && e.name !== 'AbortError') say('Sharing did not open here. Save the picture instead.'); } };
-acts.copylink = async (_, b) => { try { await navigator.clipboard.writeText(pack.text); b.textContent = 'Copied'; } catch (e) { say(pack.url); } };
+acts.copylink = async (_, b) => { try { await navigator.clipboard.writeText(pack.url); b.textContent = 'Copied'; } catch (e) { say(pack.url); } };
 acts.savepic = async () => { try { if (pack.dl) await pack.dl.save({ filename: 'built-different.png', data: pack.blob }); else { const l = document.createElement('a'); l.href = URL.createObjectURL(pack.blob); l.download = 'built-different.png'; l.click(); } } catch (e) { say('That did not work here. Press and hold the picture to save it.'); } };
 function shareSeason(cv) { const S = UI.S(), V = S.V, u = link(S); return sheet(cv, { alt: 'Your season card', url: u, text: `${S.n} is ${V.type.n}. ${V.sc} out of 100 in Built Different.${u ? ' Same seven spins, beat me:' : ''}`, note: u ? 'The link gives your friends the same seven spins.' : 'Send it to somebody who thinks they know ball.' }); }
 /* the home screen as a poster */

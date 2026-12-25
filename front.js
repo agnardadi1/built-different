@@ -25,7 +25,7 @@ const three = x => { // real shooting from the database, a fixed made-up number 
 };
 const KIND = {
   big: { n: 'A big man', need: 'size inside', is: x => x.pos === 'C' || (x.pos === 'PF' && x.ht >= 81) },
-  scorer: { n: 'A scorer', need: 'somebody who can get a basket', is: x => x.s36[0] >= 18.5 },
+  scorer: { n: 'A scorer', need: 'scoring', is: x => x.s36[0] >= 18.5 },
   shooter: { n: 'A shooter', need: 'shooting', is: x => x.pos !== 'C' && three(x) >= 36.5 },
   play: { n: 'A playmaker', need: 'passing', is: x => x.s36[2] >= 5.2 },
   def: { n: 'A defender', need: 'defense', is: x => x.d >= 1.1 }

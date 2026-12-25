@@ -23,7 +23,7 @@ function ringing() {
   const S = UI.S(), c = S.call, p = c.who, bg = bgFor(p), forced = c.id === 'dealt' || c.forced;
   const me = show(`${UI.sound()}${UI.gear()}<div class="cst"><div class="cface"><i></i><i></i><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>${esc(p.role)}${bond(p) ? `, ${bond(p)}` : ''}</p></div></div>
   <div class="ctalk" id="tk"></div>
-  <div class="foot cring">${forced ? '' : `<button class="rnd no" data-a="ignore" aria-label="Let it ring"><svg viewBox="0 0 24 24"><g transform="rotate(135 12 12)"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></g></svg><span>Ignore</span></button>`}<button class="rnd yes" data-a="pickup" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></svg><span>Answer</span></button></div>`, 'pc ringing', `--fa:${bg};--fc:${on(bg)}`);
+  <div class="foot cring">${forced ? '' : `<button class="rnd no" data-a="ignore"><svg viewBox="0 0 24 24"><g transform="rotate(135 12 12)"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></g></svg><span>Ignore</span></button>`}<button class="rnd yes" data-a="pickup" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></svg><span>Answer</span></button></div>`, 'pc ringing', `--fa:${bg};--fc:${on(bg)}`);
   base = lookFor(p).face; face($('#fa'), p, { size: 460 }); face($('#fb'), p, { size: 460, talk: 1 });
   Snd.soon(p.key, c.lines); Snd.ring(); Prefs.buzz([120, 80, 120]);
   (async () => { while (UI.run() === me) await wait(400); Snd.stopRing(); })();

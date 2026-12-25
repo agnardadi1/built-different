@@ -5,7 +5,7 @@
    Effects use the same words as calls.js. Words in {braces} are filled in from your season. */
 (function (root) {
 const o = (b, s, r, fx, x) => ({ b, s, r, fx: fx || '', ...(x || {}) });
-const q = (b, s, p, r, fx, r2, fx2) => ({ b, s, ch: p, r, fx: fx || '', r2, fx2: fx2 || '' });
+const q = (b, s, p, r, fx, r2, fx2, x) => ({ b, s, ch: p, r, fx: fx || '', r2, fx2: fx2 || '', ...(x || {}) });
 const n = (b, s, say, opts) => ({ b, s, say, opts });
 
 /* face: 0 cool, 1 fierce, 2 happy, 3 chill, 4 game face. pitch: how the voice sounds when there is no recording */
@@ -155,8 +155,8 @@ const A = [
 ['b-bonus', 'brand', '01', c => c.m >= 18 && c.ppg >= 8, 'Chase here! Love the energy', ['So! The team loves you. The numbers team wants to love you.', 'Hit my number from now until we talk again, and there\'s two hundred grand in it.|{up} points a game'], [
   o('Deal', 'Points equal money', 'Iconic. I\'m high-fiving my screen right now.', 's4 c-.3', { p: 'ppg' }),
   n('Make it three hundred', 'He has a budget', 'Ooh. Okay. I\'d have to call Oregon. I\'d have to call Oregon and cry.', [
-    q('Call Oregon', 'And cry', .5, 'I cried. They said yes. Hit the number and it\'s three hundred.|{up} points a game', 's4 $60', 'I cried. They said two hundred, and also asked if I\'m okay.', 's4'),
-    o('Two hundred\'s fine', 'Let him live', 'You\'re a good person. Hit the number. Go be loud.|{up} points a game', 's4 c.2')]),
+    q('Call Oregon', 'And cry', .5, 'I cried. They said yes. Hit the number and it\'s three hundred.|{up} points a game', 's4', 'I cried. They said two hundred, and also asked if I\'m okay.', 's4', { p: 'ppg', more: 100 }),
+    o('Two hundred\'s fine', 'Let him live', 'You\'re a good person. Hit the number. Go be loud.|{up} points a game', 's4 c.2', { p: 'ppg' })]),
   o('I don\'t play for bonuses', 'Good for you', 'That\'s so authentic. Can we use that? We\'re going to use that.', 'f4')]],
 ['b-ugly', 'brand', '012', any, 'The color story', ['Your shoe is here and I need you to be open-minded.', 'It\'s mustard. It\'s mustard and there\'s a zipper.'], [
   o('Wear them once', 'Get it over with', 'You scored a lot in mustard. They sold out. I\'m sorry and congratulations.', '$120 f4'),

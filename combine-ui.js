@@ -37,7 +37,7 @@ async function jump() {
 }
 /* 3: two stopwatches and twenty-five balls */
 async function floor() {
-  const s = S(), r = s.cb.r, id = s.n + s.seed, order = Array.from({ length: 25 }, (_, i) => i).sort((a, b) => E.hash(id + 'b' + a) - E.hash(id + 'b' + b)), hit = new Set(order.slice(0, r.shot));
+  const s = S(), r = s.cb.r, id = s.n + s.seed, order = Array.from({ length: 25 }, (_, i) => i).map(i => [i, (Math.imul(E.hash(id + 'b' + i) ^ 0x5bd1e995, 0x9E3779B1) >>> 0) ^ i * 7919]).map(([i, h]) => [i, Math.imul(h ^ h >>> 15, 0x85ebca6b) >>> 0]).sort((a, b) => a[1] - b[1]).map(x => x[0]), hit = new Set(order.slice(0, r.shot));
   const clock = k => `<div class="clk"><span>${NAME[k]}</span><b class="cond num" id="k-${k}">0.00</b><em class="off" id="e-${k}">${rk(k)}</em></div>`;
   const me = show(`${top('Feet and a jumper', 2)}<p class="cbp" id="sy">Fastest around the cones, then end to end.</p><div class="clks">${clock('lane')}${clock('run')}</div>
   <div class="spots"><div class="sph"><span>${NAME.shot}</span><b class="cond num"><i id="mk2">0</i></b><em class="off" id="e-shot">of 25, ${rk('shot')}</em></div><div class="balls">${Array.from({ length: 25 }, (_, i) => `<i data-i="${i}"></i>`).join('')}</div></div>${foot('See your sheet', 'cbstep', 3)}`, 'wrap cb', GREEN);

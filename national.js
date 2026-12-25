@@ -32,12 +32,12 @@ function play(S) {
   const G = [], q = [], play1 = (st, opp, into = G) => { const g = game(st, opp, me, p, str); into.push(g); return g.w; };
   const ahead = (ev.k === 'oly' ? world : zone).filter(x => x.s > me.s).length, cut = ev.k === 'oly' ? 7 : STRAIGHT[ev.k][me.z], safe = ahead < cut; let inn = safe;
   if (!safe) { // the small countries have to win their way in
-    const near = (ev.k === 'oly' ? world : zone).slice(cut, cut + 7), D = near.slice().sort(() => rnd() - .5), need = 2; let w = 0; for (let i = 0; i < 3 && w < need && i - w < (ev.k === 'oly' ? 1 : 2); i++) w += play1('Qualifying', D[i], q) ? 1 : 0; inn = w >= need;
+    const near = (ev.k === 'oly' ? world : zone).slice(cut, cut + 7), D = near.slice().sort(() => rnd() - .5), need = Math.min(2, D.length); let w = 0; for (let i = 0; i < Math.min(3, D.length) && w < need && i - w < (ev.k === 'oly' ? 1 : 2); i++) w += play1('Qualifying', D[i], q) ? 1 : 0; inn = w >= need;
   }
   const r = { y: ev.y, k: ev.k, ev: ev.n, c: S.nat, team: c.hist.length, safe, inn, q, g: G, medal: 0, out: '' };
   if (!inn) r.out = 'Did not qualify';
   else {
-    const F = pool.slice(0, FIELD[ev.k] - 1), top = F.length, used = new Set(q.map(g => g.o)), draw = (a, b) => { const L = F.slice(a, Math.min(b, top)).filter(x => !used.has(x.c)), x = pick(L.length ? L : F); used.add(x.c); return x; };
+    const F = pool.slice(0, FIELD[ev.k] - 1), top = F.length, used = new Set(q.map(g => g.o)), draw = (a, b) => { const L = F.slice(a, Math.min(b, top)).filter(x => !used.has(x.c)), x = pick(L.length ? L : F.filter(x => !used.has(x.c))); used.add(x.c); return x; };
     let w = 0; for (const o of [draw(Math.floor(top * .55), top), draw(0, Math.ceil(top * .25)), draw(Math.floor(top * .25), Math.ceil(top * .6))]) w += play1('Group', o) ? 1 : 0;
     if (w < 2 && !(w === 1 && rnd() < (ev.k === 'oly' ? .55 : .35))) r.out = 'Out in the group';
     else if (!play1('Quarterfinal', draw(0, 8))) r.out = 'Out in the quarterfinals';

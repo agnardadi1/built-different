@@ -8,7 +8,7 @@ function wake() {
   if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); const lim = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = on ? .9 : 0; out.connect(lim); lim.connect(ac.destination); }
   if (ac.state !== 'running') ac.resume().catch(() => {}); return ac;
 }
-addEventListener('pointerdown', wake, { passive: true }); addEventListener('keydown', wake);
+for (const k of ['pointerdown', 'touchend', 'click']) addEventListener(k, wake, { passive: true }); addEventListener('keydown', wake);
 const ready = () => ac && ac.state === 'running' && on;
 function tone(f, at, len, vol = .2, type = 'sine', slide, dest) {
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);

@@ -31,7 +31,7 @@ for k,r in tot.items():
     a=adv.get(k)
     if not a: continue
     y,pid,t=k; mp=f(r['mp']); g=f(r['g'])
-    if mp<60: continue
+    if mp<(5 if y==CUR else 60): continue
     L=lg[y]; m36=36/mp
     l3=L['x3p']/L['x3pa']; l2=L['x2p']/L['x2pa']; lf=L['ft']/L['fta']; l3a=L['x3pa']/L['mp']*36
     p3=(f(r['x3p'])+l3*.9*60)/(f(r['x3pa'])+60)-l3

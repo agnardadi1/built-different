@@ -68,7 +68,7 @@ h3{font-size:18px}
 /* the combine */
 .cb{width:100%}.cb>*{width:min(980px,100% - 80px);margin-left:auto;margin-right:auto;padding-left:0;padding-right:0}.cb>.foot{width:min(520px,100% - 80px)}.cb>.conf{width:100%;margin:0}
 .cbt{padding-top:clamp(22px,5vh,52px)}.cbt h2{font-size:clamp(40px,4.4vw,64px)}.cbp{font-size:21px;min-height:0;padding-top:12px}.cbw{gap:60px;padding-bottom:16px}.cbs b{font-size:min(6vw,12vh,88px)}.cbs span,.clk span,.sph span,.proj span{font-size:18px}.cbh em,.cbs em,.clk em,.sph em{font-size:17px!important}.cbw{flex:1!important}.cbh{padding-top:0;position:absolute;left:calc(50% + 76px);top:clamp(120px,21vh,230px);margin:0!important;width:min(400px,40vw)!important}.cbh b{font-size:min(15vw,20vh,190px)}
-.clk b,.sph b{font-size:min(12vw,21vh,170px)}.balls{grid-template-columns:repeat(25,1fr);gap:8px}.balls i{height:auto;aspect-ratio:1}.cbl{column-gap:60px}.cbl>div{padding:9px 0}.cbl b{font-size:17px}.proj{grid-template-columns:auto auto 1fr;gap:34px}.proj b{font-size:72px}
+.clk b,.sph b{font-size:min(12vw,21vh,170px)}.balls{grid-template-columns:repeat(25,1fr);gap:8px}.balls i{height:auto;aspect-ratio:1}.cbl{display:grid;grid-template-columns:1fr 1fr;align-content:start;column-gap:60px}.cbl>div{padding:9px 0}.cbl b{font-size:17px}.proj{grid-template-columns:auto auto 1fr;gap:34px}.proj b{font-size:72px}
 
 /* team, season, summer: bigger words on the left */
 .scr>.field>.cond[style*="font-size"]{font-size:min(8.200vw,17vh,150px)!important}.scr>.field>h2.wide[style]{font-size:clamp(34px,3.900vw,62px)!important}.scr>.field>p{font-size:clamp(17px,1.500vw,22px)!important;line-height:1.35;max-width:26em}.scr>.field>div[style*="font-weight:700"]{font-size:18px}
@@ -107,3 +107,6 @@ h3{font-size:18px}
 @media(min-width:900px) and (max-width:1080px){.ros,.fel{grid-template-columns:1fr}.t4{grid-template-columns:1fr 1fr}.build .scroll:has(.row){grid-template-columns:1fr}.fxs{grid-template-columns:repeat(5,1fr)}.fx1{font-size:13.5px;padding:10px}}
 @media(min-width:900px) and (min-height:520px) and (max-height:700px){.build .fig{height:55vh!important}}
 @media(min-width:900px) and (min-height:520px) and (max-height:620px){.pc.gmc .cst{flex-direction:column;text-align:center;justify-content:center;padding:0 var(--g);gap:20px}.pc.gmc .cface{flex:none}.pc.gmc .gmf{max-height:calc(100vh - 100px)}.grn .trr:has(>:nth-child(4))~.kit{visibility:visible}.colm{min-height:150px}}
+
+@media(min-width:900px) and (min-height:520px) and (max-height:800px){.slide:has(.foot2){gap:8px;padding-top:44px}.slide:has(.foot2) .ring{width:min(44%,21vh)}.slide:has(.foot2) .ring b{font-size:min(12vh,90px)}}
+@media(min-width:900px) and (min-height:520px) and (max-height:660px){.slide:has(.foot2){gap:5px;padding-top:34px}.slide:has(.foot2) .ring{width:14vh}.slide:has(.foot2) .ring b{font-size:9vh}.slide:has(.foot2) .nudge{display:none}.foot2 .btn{min-height:44px}.foot2{gap:7px}}

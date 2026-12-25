@@ -367,7 +367,7 @@ function situation(T, S, who) { // everything a call may ask about or mention
   const vets = t.r.filter(x => !x.me && !x.rk && x.m > 14).sort((x, y) => y.ovr - x.ovr), sd = seedOf(T, t.t), P = who.parts || {}, nm = k => P[k] ? L(P[k].n) : 'somebody';
   return { m: p.m, ovr: p.ovr, ht: p.ht, hts: htStr(p.ht), pct: t.w / Math.max(1, t.w + t.l), rec: `${t.w}–${t.l}`, seed: sd, seedo: NTH(sd), conf: t.conf, win: up ? run : 0, lose: up ? 0 : run, inj: S.out > 0,
     hot: g.length > 8 && m5 > a[0] * 1.13, cold: g.length > 8 && m5 < a[0] * .87, fansup: S.fans >= 2, vet: vets[0] && vets[0].n, mate: vets[1] && vets[1].n, n: String(p.n).split(' ')[0], no: who.no,
-    y: S.car ? S.car.y : 1, rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.ht && P.ht.f === 1 ? fit('sh', P.sh.val, P.ht.val) : P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
+    y: S.car ? S.car.y : 1, oldest: !t.r.some(x => !x.me && S.car && x.yr > S.car.y), rings: S.car ? S.car.rings : 0, homes: S.car ? S.car.homes.length : 1, fading: !!(S.car && S.car.fade), team: SHORT(t.n), city: t.n.slice(0, -SHORT(t.n).length - 1), shv: P.sh ? P.ht && P.ht.f === 1 ? fit('sh', P.sh.val, P.ht.val) : P.sh.val : 0, sh: nm('sh'), fi: nm('fi'), pl: nm('pl'), re: nm('re'), de: nm('de') };
 }
 const STORY = { minutes: .35, load: .35, role: .3, dealt: 1, deadline: .5, reporter: .25, tank: .6, knock: .25 };
 /* what has happened since game `day` */
@@ -382,7 +382,7 @@ function person(T, S, key) {
   if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0)) % A.coach.length]; // nobody keeps that job forever
   if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
-  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else out.name = 'Your draft night rival'; }
+  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else if (S.riv) out.name = S.riv; else out.name = 'Your draft night rival'; }
   return out;
 }
 function rivalOf(T, S) {
@@ -397,7 +397,7 @@ function context(T, S, who, day = 0, goal) {
 }
 const plain = c => { const o = {}; for (const k in c) if (typeof c[k] !== 'object') o[k] = c[k]; return o; };
 const tops = (opts, F) => opts.map((o, i) => [String(i), F(o.b), F(o.s)]);
-const GREEN = /rook|draft/i, green = r => r.green === undefined ? r.green = /^k-/.test(r[0]) ? false : GREEN.test(JSON.stringify(r)) : r.green; // only makes sense in the first year
+const GREEN = /rook|draft/i, ROOKIE_ONLY = ['r-wrong', 'losing', 'advisor', 'newguy'], green = r => r.green === undefined ? r.green = /^k-/.test(r[0]) ? false : ROOKIE_ONLY.includes(r[0]) || GREEN.test(JSON.stringify(r)) : r.green; // only makes sense in the first year
 function nextCall(T, S, slot, who = {}) {
   const A = root.ARCS, ph = PHASE[slot], seen = who.seen || [], done = id => (S.news || []).some(x => x.id === id), lastFrom = S.calls.length ? S.calls[S.calls.length - 1] : '';
   const ring = c => { c.slot = slot; c.who = person(T, S, c.from); S.calls.push(c.from); return c; };
@@ -407,7 +407,7 @@ function nextCall(T, S, slot, who = {}) {
   const due = S.prom.find(p => p.due <= slot);
   if (due) {
     S.prom.splice(S.prom.indexOf(due), 1); const B = A.BACK[due.k], c = context(T, S, who, due.day, due); c.was = due.was; c.wasast = due.was.ast.toFixed(1);
-    if (B.from !== 'rival' || c.rival) { const ok = !!B.ok(c), side = ok ? B.y : B.n, F = s => root.CALLS.fill(s, c); if (due.k !== 'pat') S.kept.push({ k: due.k, ok, what: F(B.what), from: B.from }); return ring({ id: 'back-' + due.k, back: due.k, ok, c: plain(c), from: B.from, title: F(B.title), lines: side[0].map(F), opts: tops(side[1], F) }); }
+    if (B.from !== 'rival' || c.rival) { const ok = !!B.ok(c), side = ok ? B.y : B.n, F = s => root.CALLS.fill(s, c); if (due.k !== 'pat') S.kept.push({ k: due.k, ok, what: F(B.what), from: B.from }); return ring({ id: 'back-' + due.k, back: due.k, ok, ...(due.more ? { more: due.more } : {}), c: plain(c), from: B.from, title: F(B.title), lines: side[0].map(F), opts: tops(side[1], F) }); }
   }
   if (story.id !== 'dealt' && !done(story.id) && rnd() < (STORY[story.id] || .3) * (fresh ? 1 : .6)) return ring(story);
   const c = context(T, S, who), F = s => root.CALLS.fill(s, c);
@@ -440,6 +440,7 @@ function reply(T, S, call, path) {
 function miss(T, S, call) {
   const A = root.ARCS, [say, fx] = A.MISSED[call.from]; let t = say, fxl = effect(T, S, fx);
   if (call.from === 'agent') {
+    if (call.arc) { const k = String([2, 1, 0].find(i => call.opts[i] && !(node(call, String(i)) || {}).opts && (node(call, String(i)) || {}).ch == null && !node(call, String(i)).x) ?? 2), r = answer(T, S, call, k); S.missed = (S.missed || 0) + 1; return { good: false, missed: true, t: say.replace('{pick}', call.opts.find(o => o[0] === k)[1]), fx: r.fx || [] }; }
     const safe = { minutes: 'quiet', load: 'some', role: 'whatever', deadline: 'stay', reporter: 'nocom', tank: 'less', knock: 'manage' }[call.id], row = call.gen && root.CALLS.list.find(r => r[0] === call.id)[6];
     const k = safe || String([2, 1, 0].find(i => row[i].length === 4) ?? 2), r = answer(T, S, call, k); t = say.replace('{pick}', call.opts.find(o => o[0] === k)[1]); fxl = r.fx || [];
   } else { felt(S, call, 'miss', fxl, S.lastV); S.news.push({ d: S.day, k: 'call', id: call.id, a: 'miss', good: false, t: call.title }); }
@@ -474,7 +475,7 @@ function changed(T, S, a, extra = []) { // returns [lines for the screen, how go
   put(b.trust - a.trust, .1, b.trust > a.trust ? 'Coach trusts you more' : 'Coach trusts you less');
   if (b.fans !== a.fans && !extra.some(x => /fans/.test(x[1]))) extra = extra.concat([root.M ? root.M.fromChoice(S, (b.fans - a.fans) / .6) : [b.fans > a.fans, b.fans > a.fans ? 'More fans' : 'Fewer fans']]);
   L.push(...extra); if (b.cash !== a.cash) { const x = b.cash - a.cash; L.push([x > 0, `${x > 0 ? '+' : '−'}$${Math.abs(x)}K`]); } if (b.fine > a.fine) L.push([false, `−$${(b.fine - a.fine) / 1000}K fine`]);
-  if (b.push > a.push) L.push([false, 'Injury risk almost doubled']); if (b.rest > a.rest) L.push([true, 'Less than half the injury risk'], [false, 'One game off in nine']); if (b.fresh > a.fresh) L.push([true, 'Fresher for the playoffs']); if (b.out > a.out) L.push([false, `Out ${b.out} game${b.out > 1 ? 's' : ''}`]);
+  if (b.push > a.push) { const k = (1 + PUSH * b.push) / (1 + PUSH * a.push) / (a.rest ? REST : 1); L.push([false, k > 3 ? 'No more rest days. Injury risk four times higher' : k > 1.7 ? 'Injury risk almost doubled' : 'Injury risk up by half']); } if (b.rest > a.rest) L.push([true, 'Less than half the injury risk'], [false, 'One game off in nine']); if (b.fresh > a.fresh) L.push([true, 'Fresher for the playoffs']); if (b.out > a.out) L.push([false, `Out ${b.out} game${b.out > 1 ? 's' : ''}`]);
   if (b.t === a.t) v += dl[0] + dl[1] * .6 + dl[2] * .9 + stk * 1.3 + (b.m - a.m) * .12 + w * .8; v += (b.trust - a.trust) * .25 + (b.fans - a.fans) * .15 + (b.fresh > a.fresh ? .4 : 0) - Math.max(0, b.push - a.push) * .3 - (b.fine > a.fine ? .5 : 0) - Math.max(0, b.out - a.out) * .1;
   return [L, v];
 }
@@ -486,7 +487,7 @@ const FUN = [[2, 'Just for fun. Nothing changed.']];
 function calls(S) { const F = (S.felt || []).filter(x => Math.abs(x.v) >= .35), b = F.slice().sort((x, y) => y.v - x.v); return { best: b[0] && b[0].v > 0 ? b[0] : null, worst: b.length && b[b.length - 1].v < 0 ? b[b.length - 1] : null }; }
 function effect(T, S, fx) {
   if (S.carry && fx) S.carry.push(fx); // in the summer: do it again when the season starts
-  const p = meOf(T), t = myTeam(T), out = [], a = snap(T, S); let bonus = 0;
+  const p = meOf(T), t = myTeam(T), out = [], a = snap(T, S), chem0 = t.chem; let bonus = 0;
   for (const w of fx.split(' ').filter(Boolean)) {
     const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = (+v || 0) * (k === '$' || k === 'out' ? 1 : SOFT);
     if (k === 'm') bonus += x;
@@ -503,7 +504,7 @@ function effect(T, S, fx) {
     else if (k === 'rest') restOn(S);
     else if (k === 'fresh') S.fresh = Math.max(S.fresh || 0, .6);
   }
-  p.bonus = clamp((p.bonus || 0) + bonus, -14, 14); rotate(t); const [L, v] = changed(T, S, a, out); S.lastV = v; return L;
+  p.bonus = clamp((p.bonus || 0) + bonus, -14, 14); rotate(t); const [L, v] = changed(T, S, a, out); S.lastV = v; if (S.carry) { t.chem = chem0; rotate(t); } return L;
 }
 function trade(T, S, to, sell) {
   const from = myTeam(T), p = meOf(T), dst = T[to];
@@ -518,8 +519,8 @@ function trade(T, S, to, sell) {
 function answer(T, S, call, path) {
   let k = path;
   if (call.arc || call.back) {
-    const o = node(call, path), won = o.ch == null || rnd() < o.ch, F = s => root.CALLS.fill(s, call.c); const fxl = effect(T, S, won ? o.fx : o.fx2);
-    if (o.p && call.slot < 4) { const w = since(S, 0); S.prom.push({ k: o.p, day: S.day, due: Math.min(4, call.slot + 2), was: { pts: w.pts, ast: w.ast, stk: w.stk }, goal: call.c.goal, up: call.c.upn }); }
+    const o = node(call, path), won = o.ch == null || rnd() < o.ch, F = s => root.CALLS.fill(s, call.c); const fxl = effect(T, S, (won ? o.fx : o.fx2).replace(/\$200\b/, m => call.back && call.ok && call.more ? '$' + (200 + call.more) : m));
+    if (o.p && call.slot < 4) { const w = since(S, 0); S.prom.push({ k: o.p, day: S.day, due: Math.min(4, call.slot + 2), was: { pts: w.pts, ast: w.ast, stk: w.stk }, goal: call.c.goal, up: call.c.upn, ...(o.more && won ? { more: o.more } : {}) }); }
     S.news.push({ d: S.day, k: 'call', id: call.id, a: path, good: won, t: call.title });
     felt(S, call, path, fxl, S.lastV); const bad = !won || /(^| )[tcf]-/.test(o.fx); return { good: !bad, t: F(won ? o.r : o.r2), fx: fxl.length ? fxl : FUN, p: !!o.p && call.slot < 4, x: won ? o.x : '' };
   }
@@ -568,7 +569,7 @@ function answer(T, S, call, path) {
 /* ---------- league numbers and awards ---------- */
 /* luck that belongs to a player for the whole season, so the race in January and the vote in April agree */
 const luck = (S, n, k) => { S.nz = S.nz || 1 + Math.floor(rnd() * 1e6); return (Math.imul(hash(`${n}|${k}|${S.nz}`) ^ 0x5bd1e995, 0x9E3779B1) >>> 0) / 4294967296; };
-const nudge = (S, n, k) => clamp(Math.sqrt(-2 * Math.log(luck(S, n, k + 'a') + 1e-6)) * Math.cos(6.28318 * luck(S, n, k + 'b')), -2.6, 2.6);
+const nudge = (S, n, k) => clamp(Math.sqrt(-2 * Math.log(Math.min(1, luck(S, n, k + 'a') + 1e-6))) * Math.cos(6.28318 * luck(S, n, k + 'b')), -2.6, 2.6);
 function field(T, S) { // everybody's season line, as of today
   const out = [], part = S.day / 82;
   for (const t in T) for (const p of T[t].r) {
@@ -682,7 +683,8 @@ function verdict(T, S, A, P) {
   const big = n => n === 'NBA champion' ? 0 : n === 'MVP' ? 1 : 2; add.sort((x, y) => big(x[0]) - big(y[0])); // biggest first, everywhere they are listed
   sc = Math.round(clamp(sc, 1, 100));
   const L = [[92, 'The greatest rookie season ever'], [80, 'A legend by April'], [66, 'Franchise player'], [52, 'A star is born'], [40, 'They found a starter'], [28, 'Solid rotation guy'], [17, 'End of the bench'], [0, 'Out of the league by June']];
-  return { sc, t: L.find(x => (A.allNba ? Math.max(sc, 40) : sc) >= x[0])[1], add, champ, rounds, inPo };
+  const mpg = S.gp ? S.min / S.gp : 0, low = A.allNba || add.some(x => x[0] === 'Rookie of the Year') || (mpg >= 30 && S.gp >= 50) ? 40 : mpg >= 22 && S.gp >= 40 ? 28 : mpg >= 13 ? 17 : 0; // the title never argues with the minutes
+  return { sc, t: L.find(x => Math.max(sc, low) >= x[0])[1], add, champ, rounds, inPo };
 }
 /* ---------- what kind of season was it ---------- */
 const TYPES = {
@@ -724,7 +726,7 @@ function typeOf(T, S, A, P, b) {
 }
 /* the call after which the season changed the most */
 function turning(S) {
-  let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8) continue;
+  let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
 const api = { oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };

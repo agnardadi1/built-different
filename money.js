@@ -27,7 +27,7 @@ const draw = S => clamp((Math.log10(Math.max(1000, fol(S))) - 4.5) / 3.2, 0, 1);
 const fmt = n => { const a = Math.abs(n), f = (x, u) => (x >= 100 ? Math.round(x) : Math.round(x * 10) / 10).toString() + u; return a >= 999500 ? f(n / 1e6, 'M') : a >= 1000 ? f(n / 1000, 'K') : String(Math.round(n)); };
 
 /* ---------- money ---------- */
-const usd = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 99.95 ? `${s}$${Math.round(a)}M` : a >= .9995 ? `${s}$${a.toFixed(1)}M` : `${s}$${Math.round(a * 1000)}K`; };
+const usd = x => { const a = Math.abs(x), s = x < 0 ? '−' : ''; return a >= 99.95 ? `${s}$${a >= 999.5 ? (a / 1000).toFixed(2) + 'B' : Math.round(a) + 'M'}` : a >= .9995 ? `${s}$${a.toFixed(1)}M` : a < .0005 ? '$0' : `${s}$${Math.round(a * 1000)}K`; };
 const infl = S => CC().cap(S) / 165, price = (S, k) => r3(Math.round((STAFF[k] || BUY[k]).p * infl(S) * 20) / 20);
 const STAFF = {
   train: { n: 'Skills trainer', p: 1.2, s: 'Every summer block teaches you 20% more.' },

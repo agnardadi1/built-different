@@ -1,14 +1,19 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '4.0.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '4.0.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wait = ms => new Promise(r => setTimeout(r, Prefs.calm ? Math.min(ms, 60) : ms));
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+let warned = 0;
+const noSave = () => { if (warned++) return; const w = document.createElement('div'); w.className = 'nosave'; w.setAttribute('role', 'status'); w.textContent = 'This device is not saving your progress. Free up some space, or leave private browsing.'; document.body.append(w); setTimeout(() => w.remove(), 7000); };
+const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (k === KEY) noSave(); } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = null, run = 0, shown = 0; // run changes with every screen, so old timers stop themselves
-const save = () => store.set(KEY, S);
+let stale = 0; // another tab played on with the same save: show that one instead of writing over it
+const fresh1 = () => { if (stale && S) { stale = 0; location.reload(); return true; } };
+addEventListener('storage', e => { if (e.key === KEY || e.key === null) stale = 1; }); addEventListener('focus', fresh1);
+const save = () => { if (!fresh1()) store.set(KEY, S); };
 const PN = Object.fromEntries(E.PARTS.map(p => [p.k, p.n]));
 const last = n => { const w = n.split(' '); return w.length > 2 && /^(Jr\.|Sr\.|I+|IV)$/.test(w[w.length - 1]) ? w.slice(1).join(' ') : w.slice(1).join(' ') || n; };
 const nick = n => /Trail Blazers$/.test(n) ? 'Trail Blazers' : n.split(' ').pop();
@@ -83,14 +88,14 @@ function home() {
   <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same seven spins.</p>` : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
   <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
-  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">$${E.BUDGET}</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${saved && saved.phase ? 'Daily' : td ? `Today: ${td.sc}` : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) UI.tips.show('news');
+  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">Budget</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : saved && saved.phase ? 'Daily' : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) UI.tips.show('news');
   if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(E.PARTS).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
 const soundBtn = () => `<button class="snd" data-a="sound" aria-label="Sound" aria-pressed="${Snd.on}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w1" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="w0" d="M17 9.500l5 5M22 9.500l-5 5"/></svg></button>`;
 acts.sound = (_, b) => b.setAttribute('aria-pressed', Snd.toggle());
 function upgrade() { const se = S.se; if (!se || se.prom) return; Object.assign(se, { prom: [], kept: [], texts: [], calls: [] }); S.call = null; S.slot = E.STOPS.filter(x => x <= se.day).length; }
-acts.resume = () => { S = store.get(KEY); upgrade(); screens[S.phase](); };
+acts.resume = () => { S = store.get(KEY); stale = 0; if (!S || !screens[S.phase]) { S = null; return home(); } upgrade(); screens[S.phase](); };
 /* ---------- the creator ---------- */
 let mk = null; // name, number, look and the open tab while you create
 const KIT = { a: '#f7f7f7', b: '#141414' };
@@ -105,7 +110,7 @@ acts.fresh = mode => {
   S = null;
   const da = mode === 'dare' && X.dare(), dy = mode === 'daily'; if (da) mode = da.mode;
   const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', nat: o.nat || homeLand(), look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
-  show(`<div class="top mkh"><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : mode === 'career' ? 'Who goes the distance?' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
+  show(`<div class="top mkh"><button class="bk" data-a="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 5l-7 7 7 7"/></svg></button><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : mode === 'career' ? 'Who goes the distance?' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
   <div class="figwrap" id="pv"><div class="fig" id="mf"><canvas></canvas></div></div>
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
   acts.tab('who');
@@ -113,7 +118,7 @@ acts.fresh = mode => {
 const paintMk = () => Body.draw($('#mf canvas'), kitParts(), { look: mk.look, no: mk.no || '0', zoom: 1.7 });
 acts.tab = k => {
   mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: Prefs.calm ? 'auto' : 'smooth' }); });
-  $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map(c => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : key}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
+  $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map((c, i) => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : `${{ hc: 'Hair', skin: 'Skin', eyes: 'Eyes' }[key] || 'Color'} ${i + 1} of ${list.length}`}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
   const pics = (names, key) => names.map((n, i) => `<button class="pic" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}"><canvas data-k="${key}" data-i="${i}"></canvas><span>${n}</span></button>`).join('');
   op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.career ? `<button class="land" id="ld" data-a="land">${landTxt(mk.nat)}</button>` : ''}${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
     : k === 'hair' ? pics(Body.HAIR, 'hair') : k === 'beard' ? pics(Body.BEARD, 'beard') : k === 'face' ? pics(Body.FACE, 'face')
@@ -135,7 +140,11 @@ acts.tog = (k, b) => { mk.look[k] = mk.look[k] ? 0 : 1; b.setAttribute('aria-pre
 const bounce = () => { if (!Prefs.calm) $('#mf').animate([{ scale: '1 1' }, { scale: '1.025 .965' }, { scale: '.99 1.015' }, { scale: '1 1' }], { duration: 340, easing: 'ease-out' }); };
 acts.shuffle = () => { mk.look = Body.random(); if (!mk.typed) mk.n = E.madeUp(18); acts.tab(mk.tab); bounce(); };
 const blank = o => ({ v: 1, mode: '', parts: {}, seen: [], re: 1, bre: 1, cur: null, money: o.mode ? E.BUDGET : undefined, ...o });
-acts.begin = () => {
+acts.begin = v => {
+  const was = store.get(KEY); if (v !== 'yes' && was && was.phase && was.phase !== 'cwrap' && !(was.phase === 'wrap' && !was.career && !was.car) && was.parts && Object.keys(was.parts).length) {
+    const w = document.createElement('div'); w.id = 'sh'; w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="Start over?"><h2 class="wide">Leave ${esc(was.n)} behind?</h2><p class="sub">You can play one ${was.car ? 'career' : 'run'} at a time. If you start a new one, his is gone.</p><div class="two"><button class="btn light g" data-a="home">Keep him</button><button class="btn" data-a="begin" data-v="yes">Start new</button></div></div>`; app.firstElementChild.append(w); return;
+  }
+  stale = 0;
   const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, nat: mk.nat, own: mk.typed ? n : mk.own });
   if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined }); document.activeElement && document.activeElement.blur(); go('build');
 };
@@ -151,7 +160,7 @@ const tall = () => S.parts.ht ? `transform-origin:50% 100%;scale:${E.clamp(1 + (
 const effects = h => E.SK.map(k => { const d = E.shift(k, h); return `<div class="fx1"><span>${PN[k]}</span><b class="num ${d > 0 ? 'g' : d < 0 ? 'r' : ''}">${d > 0 ? '+' : ''}${d || 'Same'}</b></div>`; }).join('');
 const onMe = (k, x, c) => { const h = S.parts.ht; return !h || !E.SK.includes(k) || !h.f ? x : h.f === 2 ? E.move(k, x, h.val, c.v.ht) : Math.round(E.fit(k, x, h.val)); }; // what his skill is worth on your body, before you take it
 const canSpin = () => freeBody() ? true : bud() ? S.money - E.RESPIN >= E.reserve(openParts()) : S.re > 0;
-const pips = () => `<div class="pips" aria-label="${filled()} of 7 parts">${E.PARTS.map((_, i) => `<i class="${i < filled() ? 'on' : ''}"></i>`).join('')}${bud() ? `<b class="cash num" aria-label="Money left">$<span id="cash">${S.money}</span></b>` : ''}</div>`;
+const pips = () => `<div class="pips" role="img" aria-label="${filled()} of 7 parts">${E.PARTS.map((_, i) => `<i class="${i < filled() ? 'on' : ''}"></i>`).join('')}${bud() ? `<b class="cash num" aria-label="Money left">$<span id="cash">${S.money}</span></b>` : ''}</div>`;
 const grows = p => p.r !== undefined && p.r < p.val; // a career rookie: r is where he starts, val is what he can become
 const ARROW = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h32M26 4l9 8-9 8" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ready = (c, k) => { const g = c.v[k] - c.r[k]; return !S.career || !E.SK.includes(k) || c.v[k] < 60 ? '' : g >= 14 ? 'Raw as a rookie' : g >= 6 ? 'Needed time' : 'Ready right away'; };
@@ -210,7 +219,7 @@ acts.open = v => {
   app.firstElementChild.append(w); shown = performance.now();
 };
 acts.close = () => { const w = $('#sh'); if (!w) return; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); w.querySelectorAll('.scrim,.sheet').forEach(x => x.classList.add('bye')); setTimeout(() => w.remove(), 280); };
-acts.part = (k, b) => { sel.k = k; app.querySelectorAll('.part').forEach(x => x.classList.toggle('on', x === b)); const t = $('#take'); t.disabled = false; t.textContent = `Take ${poss(last(sel.c.n))} ${PN[k].toLowerCase()}${bud() ? ` for $${cost(sel.c, k)}` : ''}`; };
+acts.part = (k, b) => { if (!sel || !$('#take')) return; sel.k = k; app.querySelectorAll('.part').forEach(x => x.classList.toggle('on', x === b)); const t = $('#take'); t.disabled = false; t.textContent = `Take ${poss(last(sel.c.n))} ${PN[k].toLowerCase()}${bud() ? ` for $${cost(sel.c, k)}` : ''}`; };
 const onMe2 = (k, x, c) => S.parts.ht && S.parts.ht.f === 2 ? onMe(k, x, c) : x; // a run that started under the old rule keeps it
 acts.take = async () => {
   if (!sel || !sel.k || S.parts[sel.k] || (bodyTurn() && sel.k !== 'ht')) return; const { c, k, p } = sel; if (!canBuy(c, k)) return; sel = null;
@@ -244,14 +253,14 @@ screens.draft = async () => {
     if (run !== me) return; if (p.no >= at) break;
     if (skipD) { $('#dl').innerHTML = S.board.slice(Math.max(0, at - 9), at - 1).reverse().map(drow).join(''); break; }
     if (p.no === 1) $('#dl').innerHTML = '';
-    const c = col(p.t); scr.style.cssText = fld(p.t); $('#dn').textContent = p.no; $('#dt').textContent = p.n; $('#dp').textContent = `${p.pos}, ${S.T[p.t].n}`;
+    const c = col(p.t); scr.style.cssText = fld(p.t); tint(); $('#dn').textContent = p.no; $('#dt').textContent = p.n; $('#dp').textContent = `${p.pos}, ${S.T[p.t].n}`;
     $('#dl').insertAdjacentHTML('afterbegin', drow(p)); while ($('#dl').children.length > 9) $('#dl').lastElementChild.remove();
     await wait(p.no < 4 ? 1000 : p.no > at - 3 ? 850 : 460);
   }
   if (run !== me) return;
   const t = E.myTeam(S.T), c = fld(t.t); $('.foot').style.visibility = 'hidden';
-  if (S.pick) { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = S.pick; $('#dt').textContent = t.n; $('#dp').textContent = 'are on the clock'; await wait(2000); }
-  else { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; $('#dn').textContent = '0'; $('#dt').textContent = 'Sixty names. Not yours.'; $('#dp').textContent = 'Then the phone rings.'; await wait(2400); }
+  if (S.pick) { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; tint(); $('#dn').textContent = S.pick; $('#dt').textContent = t.n; $('#dp').textContent = 'are on the clock'; await wait(2000); }
+  else { scr.style.cssText = '--fa:#2a2a2a;--fc:#fff'; tint(); $('#dn').textContent = '0'; $('#dt').textContent = 'Sixty names. Not yours.'; $('#dp').textContent = 'Then the phone rings.'; await wait(2400); }
   if (run !== me) return;
   const again = show(`<div class="top" style="font-weight:700;font-size:17px;opacity:.95">${S.pick ? `Pick ${S.pick}, ${esc(t.n)}` : `Undrafted. Signed by the ${esc(t.n)}`}</div><div class="mid" style="justify-content:flex-start;padding-top:10px"><h1 class="wide big">${esc(S.n)}</h1><p style="font-weight:600;font-size:17px">${S.pick ? `The ${esc(t.n)} take ${/^[aeiou]/i.test(E.POSN[meB().pos]) ? 'an' : 'a'} ${E.POSN[meB().pos].toLowerCase()} made of spare parts.` : 'One team saw a hole in their depth chart and picked up the phone.'}</p><div class="kit" style="flex:1;min-height:0;display:flex;justify-content:center">${fig(S.parts, { cls: 'idle', no: S.no, style: 'height:100%' })}</div></div><div class="foot"><button class="btn light" data-a="reveal">See what they got</button></div>`, 'wrap', c);
   wait(1100).then(() => { const w = $('.kit'); if (run !== again || !w) return; w.innerHTML = fig(suited(), { cls: 'idle', no: S.no, style: 'height:100%' }); mount(w); Snd.play('slam'); Prefs.buzz(18); if (!Prefs.calm) w.animate([{ transform: 'scale(1.09,.93)' }, { transform: 'scale(.97,1.04)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); });
@@ -281,11 +290,11 @@ screens.reveal = async () => {
 
 /* ---------- team ---------- */
 acts.team = () => go('team');
-const role = m => m >= 31 ? 'You start tonight' : m >= 25 ? 'In the rotation, pushing to start' : m >= 16 ? 'Off the bench' : m >= 9 ? 'Spot minutes' : 'End of the bench';
+const role = (p, t, m = p.m) => m >= 31 || (m >= 22 && !t.r.some(x => x !== p && x.pos === E.vsDepth(p, t.r).pos && x.m >= m)) ? 'You start tonight' : m >= 25 ? 'In the rotation, pushing to start' : m >= 16 ? 'Off the bench' : m >= 9 ? 'Spot minutes' : 'End of the bench';
 const depthHtml = (t, p) => { const at = E.vsDepth(p, t.r).pos; const L = t.r.filter(x => x === p || x.pos === at).sort((a, b) => b.m - a.m).slice(0, 5); if (!L.includes(p)) L[4] = p; return { at, h: L.map(x => `<div class="dp ${x.me ? 'me' : ''}"><b>${esc(x.n)}</b><span class="cond">${E.oz(x.ovr)}</span><span class="mute">${Math.round(x.m)} min</span></div>`).join('') }; };
 screens.team = () => {
   const t = E.myTeam(S.T), p = E.meOf(S.T), d = depthHtml(t, p), rk = E.ranked(S.T).indexOf(t) + 1; const others = t.r.filter(x => !x.me && x.pos !== d.at).sort((a, b) => b.ovr - a.ovr).slice(0, 3);
-  show(`<div class="field" style="padding-bottom:22px"><button class="chip dk tsk" data-a="player" data-v="team">Your skills</button><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p.m)}. Projected ${ord(rk)} of 30 teams.</p></div>
+  show(`<div class="field" style="padding-bottom:22px"><button class="chip dk tsk" data-a="player" data-v="team">Your skills</button><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(72px,18vw);margin:8px 0 14px">${esc(nick(t.n))}</div><p style="font-weight:600;font-size:17px">${role(p, t)}. Projected ${ord(rk)} of 30 teams.</p></div>
   <div class="scroll"><h3>${E.POSN[d.at]} minutes</h3><div class="depth">${d.h}</div><h3>Best of the rest</h3><div class="depth">${others.map(x => `<div class="dp"><b>${esc(x.n)}</b><span class="cond">${E.oz(x.ovr)}</span><span class="mute">${x.pos}</span></div>`).join('')}</div></div>
   <div class="foot"><button class="btn" data-a="tip">${vet() ? `Start season ${S.car.year}` : 'Start the season'}</button></div>`, '', fld(t.t)); UI.tips.show('team');
 };
@@ -307,7 +316,7 @@ screens.season = async () => {
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div>${two(E.avg(se), 1)}</div>
-  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Colour is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
+  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div><div class="last" id="ls"></div></div>
   <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t));
   const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (g) $('#ls').innerHTML = line(g); };
   if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
@@ -315,7 +324,7 @@ screens.season = async () => {
   const stop = STOPS[S.slot] || 82;
   while (se.day < stop) {
     if (run !== me) return;
-    const g = E.simDay(S.T, se); M.game(S, g); if (S.car && C.practice(S)) gained(S.car.focus); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
+    const g = E.simDay(S.T, se); M.game(S, g); const gz = S.car && C.practice(S); save(); if (gz) gained(S.car.focus); if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); }
     paint(g);
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
   }
@@ -336,7 +345,7 @@ function allStar() {
 
 const ringing = () => UIphone.ringing();
 
-const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
+const UI = { $, app, esc, acts, wait, show, fig, suited, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
 const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
@@ -395,8 +404,9 @@ addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive
 
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ on: !!S && !$('.home') }));
 async function start(d) {
-  try { const r = await fetch('data.json' + Q); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }); }
-  catch (e) { const l = document.getElementById('load'); if (l) l.textContent = 'The player data did not load. Check your connection and reopen the game.'; return; }
+  let dead = 0;
+  try { const r = await fetch('data.json' + Q); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l && !dead) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }); }
+  catch (e) { const l = document.getElementById('load'); dead = 1; if (l) { l.textContent = 'The game did not load all the way. Check your connection.'; l.insertAdjacentHTML('afterend', '<button class="btn" id="rel" style="margin-top:16px;max-width:260px">Try again</button>'); document.getElementById('rel').onclick = () => location.reload(); } return; }
   X.found(); X.readLink(); if (d && d.on && store.get(KEY)) acts.resume(); else home();
 }
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

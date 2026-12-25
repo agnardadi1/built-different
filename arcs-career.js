@@ -25,7 +25,7 @@ A.list.push(
   o('They\'re right', 'It stings', 'That\'s the most honest thing anybody\'s told me this year.', 's3 f1.5'),
   o('There\'s still time', 'You think', 'Is there? I\'m asking as a friend. I think I\'m your friend.', 'c.8'),
   o('Write about basketball', 'Hang up slowly', 'I\'ll write about the other thing too. Sorry.', 'd.5 t.5')]],
-['k-ringed', 'rival', '012', c => c.y >= 3 && c.rings >= 1, 'Nice jewelry', ['I saw a picture of you with the ring on. At a gas station.', 'Who wears it to a gas station?'], [
+['k-ringed', 'rival', '012', c => c.y >= 3 && c.rings >= 1 && c.rival, 'Nice jewelry', ['I saw a picture of you with the ring on. At a gas station.', 'Who wears it to a gas station?'], [
   o('Want to hold it?', 'Generous', 'Yes. No. Send a picture.', 'f1.6'),
   o('You\'ll get yours', 'Mean it', 'Don\'t be nice to me. It\'s unsettling.', 'c.7'),
   o('I\'m getting another one', 'Out loud', 'Over my dead body. And I\'m very healthy.', 's3')]],
@@ -37,7 +37,7 @@ A.list.push(
   o('Something smart', 'Boring is good', 'Very dull. Very good. You own part of a parking lot.', '$250'),
   q('Something fun', 'You only live once', .4, 'You own a bowling alley and it makes money. I\'m as shocked as you are.', '$600 f1', 'You own a bowling alley.', '$-400 c.5'),
   o('Give some of it away', 'Quietly', 'They\'re putting your mother\'s name on a library.', 'f3 $-150')]],
-['k-grandpa', 'mate', '012', c => c.y >= 8, 'We did the math', ['We did the math in the locker room. You\'re the oldest guy here.', 'Rookie wasn\'t born when you got drafted. Okay, he was. Barely.'], [
+['k-grandpa', 'mate', '012', c => c.y >= 8 && c.oldest, 'We did the math', ['We did the math in the locker room. You\'re the oldest guy here.', 'Rookie wasn\'t born when you got drafted. Okay, he was. Barely.'], [
   o('Respect your elders', 'Sit down, son', 'Yes sir. Right away, grandpa sir.', 'c1.2'),
   q('Want to race?', 'Both ends', .4, 'You won. Nobody\'s talking. It\'s very quiet in here.', 'c1.4 f1', 'You pulled something. It was close, though.', 'out3 c1'),
   o('I know where the good food is', 'In every city', 'That\'s it. That\'s real leadership.', 'c1.5')]],
@@ -52,15 +52,15 @@ A.summer = [
   o('Sign it', 'Safe, and a little cheaper', 'Done. Buy your mother something.', 'c.6', { x: 'extend' }),
   q('Tell them it\'s not enough', 'See who blinks', .5, 'They blinked. I love this job.', 'c.3', 'They laughed and left the room. So we wait.', 's1', { x: 'more' }),
   o('I\'ll bet on myself', 'Free agent next summer', 'Brave. I\'ll warm up the phones for next year.', 's2.5')]],
-['s-champ', 'coach', c => c.champ, 8, 'Champion', ['I\'ve watched the last two minutes eleven times.', 'Go home. Eat something. Then call me, because I want another one.'], [
+['s-champ', 'coach', c => c.champ && !c.ship, 8, 'Champion', ['I\'ve watched the last two minutes eleven times.', 'Go home. Eat something. Then call me, because I want another one.'], [
   o('I\'m already in the gym', 'You really are', 'Of course you are. I love this job.', 's2 t1'),
   o('Let me enjoy it', 'You earned it', 'A week. You get one week.', 'c1.2 fresh'),
   o('What are you having, coach?', 'It is nine in the morning', 'Champagne and eggs. Don\'t tell my wife.', 'c1.5')]],
-['s-finals', 'mate', c => c.lostFinals, 8, 'You up?', ['I keep seeing that last shot.', 'We were right there, man.'], [
+['s-finals', 'mate', c => c.lostFinals && !c.ship, 8, 'You up?', ['I keep seeing that last shot.', 'We were right there, man.'], [
   o('Next year', 'Say it', 'Next year. Say it again.', 'c1.4 s1'),
   o('We get them back', 'You mean it', 'I printed the score. It\'s on my fridge.', 'd.5 s2'),
   o('Go be with your kids', 'Good friend', 'Yeah. Yeah. They don\'t even care who won.', 'c1 fresh')]],
-['s-bad', 'gm', c => c.wins <= 27 && c.y > 2 && c.left > 0, 5, 'Honest question', ['That was a hard year to watch. I watched all of it.', 'Do you still want to be here?'], [
+['s-bad', 'gm', c => c.wins <= 27 && c.y > 2 && c.left > 0 && !c.ship, 5, 'Honest question', ['That was a hard year to watch. I watched all of it.', 'Do you still want to be here?'], [
   o('I do', 'Finish what you started', 'Then I\'ll get you some help. That\'s a promise from me, for once.', 'c1.6 f1.5'),
   o('Get me out', 'He asked', 'I figured. I\'ll start making calls.', '', { x: 'demand' }),
   o('Ask me in October', 'Fair enough', 'Fair. I\'d ask me in October too.', 't1')]],
