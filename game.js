@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '4.4.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '4.4.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -62,10 +62,18 @@ function side() {
 }
 /* the phone's own bars take the color of the screen you are on */
 function tint() {
-  const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); if (old && old.content === c) return;
+  const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); edges(c); if (old && old.content === c) return;
   const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; if (old) old.replaceWith(m); else document.head.append(m); if (innerWidth < 600) document.documentElement.style.background = document.body.style.background = app.style.background = c;
 }
 const $m = () => document.querySelector('meta[name=theme-color]');
+/* Newer Safari ignores theme-color, and does not notice when a script repaints the page behind its bars. It does look at anything fixed to the edge of the
+   screen, so there is a thin line at the top and one at the bottom in the color they touch. New ones each time, because it only looks at new ones */
+const safari = CSS.supports('-webkit-touch-callout', 'none');
+function edges(c) {
+  if (!safari && !window.forceEdges) return; document.querySelectorAll('.edge').forEach(x => x.remove()); if (innerWidth > 519) return;
+  const low = document.elementsFromPoint(innerWidth / 2, innerHeight - 3).filter(e => app.contains(e) && !e.closest('button')).map(e => getComputedStyle(e).backgroundColor).find(x => !/^(transparent|rgba\(.*, 0\))$/.test(x)) || c;
+  for (const [k, v] of [['top', c], ['bottom', low]]) { const d = document.createElement('div'); d.className = 'edge'; d.style.cssText = `${k}:0;background-color:${v}`; document.body.append(d); }
+}
 function countUp(el, to, ms = 900, fmt = Math.round) {
   if (!el) return; if (Prefs.calm) { el.textContent = fmt(to); return; }
   const t0 = performance.now(); const st = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st);
