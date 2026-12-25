@@ -206,7 +206,7 @@ def rate2(key,pid,s,v): # half the season you see, half his best one with that t
     return round(x+TOUCH.get((names_of(pid),s,key.split('|')[0]),TOUCH.get((names_of(pid),s),0)))
 names_of=lambda p:info[p]['player']
 # what no box score shows. Points added by hand, few and small
-TOUCH={('Magic Johnson','pl'):3,('Jason Kidd','pl'):2,('Vince Carter','fi','TOR'):3,('Zach LaVine','fi','CHI'):-5,('Kyrie Irving','fi'):8,('Manu Ginóbili','fi'):5,('Steve Johnson','fi'):-6,('Walter Berry','fi'):-6,
+TOUCH={('Magic Johnson','pl'):3,('Jason Kidd','pl'):2,('Vince Carter','fi','TOR'):3,('Kyrie Irving','fi'):8,('Manu Ginóbili','fi'):5,('Steve Johnson','fi'):-6,('Walter Berry','fi'):-6,
        ('Kiki Vandeweghe','fi'):-6,('John Long','sh'):-5,('Junior Bridgeman','sh'):-5,('Shai Gilgeous-Alexander','de'):4}
 P={}
 for key,ps in pools.items():
