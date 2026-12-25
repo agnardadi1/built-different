@@ -21,6 +21,12 @@ names={(int(r['season']),r['abbreviation']):r['team'] for r in rd('Team Abbrev')
 alld={}
 for r in rd('End of Season Teams'):
     if 'def' in r['type'].lower(): alld[(int(r['season']),r['player_id'])]=1 if r['number_tm'].startswith('1') else .6
+# the award files stop at 2025. These are the teams the league announced on May 22, 2026
+D26={'Victor Wembanyama':1,'Chet Holmgren':1,'Rudy Gobert':1,'Ausar Thompson':1,'Derrick White':1,'Bam Adebayo':.6,'OG Anunoby':.6,'Scottie Barnes':.6,'Dyson Daniels':.6,'Cason Wallace':.6}
+if not any(k[0]==2026 for k in alld):
+    for (y,p,t),r in tot.items():
+        if y==2026 and r['player'] in D26: alld[y,p]=D26[r['player']]
+    assert sum(k[0]==2026 for k in alld)==10
 # league-season means
 lg=collections.defaultdict(lambda:collections.Counter())
 for (y,p,t),r in tot.items():
@@ -87,19 +93,22 @@ for k,v in rows.items():
 # defense: the box score misses the best ones, so what they won counts too. Steals and blocks crowns, votes, and a reputation built over years
 sh_={}
 for a in rd('Player Award Shares'):
-    if a['award'].replace('nba ','')=='dpoy': sh_[int(a['season']),a['player_id']]=(f(a['share']),a['winner']=='TRUE')
+    if a['award'].replace('nba ','')=='dpoy': sh_[int(a['season']),a['player_id']]=(max(f(a['share']),.7 if a['winner']=='TRUE' else 0),a['winner']=='TRUE')
+if not any(k[0]==2026 for k in sh_): sh_[2026,next(p for (y,p,t),r in tot.items() if y==2026 and r['player']=='Victor Wembanyama')]=(1,True) # every single vote
 lead=collections.defaultdict(float)
 for y in {k[0] for k in rows}:
     L=[k for k in rows if k[0]==y and rows[k]['g']>=50 and not (k[2] not in MULTI and any((y,k[1],m) in rows for m in MULTI))]
     for c,W in(('stl',1.15),('blk',1.0)):
         for i,k in enumerate(sorted(L,key=lambda k:-f(rows[k]['r'][c])/rows[k]['g'])[:10]): lead[y,k[1]]+=W*(1-i*.085)
 name_=collections.defaultdict(float)
+for k,v in rows.items():
+    pass
 for (y,pid),x in alld.items(): name_[pid]+=.22*x
 for (y,pid),(x,won) in sh_.items(): name_[pid]+=.45 if won else .25*x
 for (y,pid),x in lead.items(): name_[pid]+=.13*x
 for k,v in rows.items():
     q=(k[0],k[1]);v['de0']=v['raw']['de']+lead[q]*.7+1.5*sh_.get(q,(0,))[0]
-    v['raw']['de']+=lead[q]+2.2*sh_.get(q,(0,))[0]+1.35*min(2.5,name_[k[1]])
+    v['raw']['de']+=lead[q]+2.2*sh_.get(q,(0,))[0]+1.35*min(2.5,name_[k[1]])+(1.3*alld.get(q,0)+.55*min(3,name_[k[1]]) if v['r']['pos'].split('-')[0] in('PG','SG','SF') else 0)
 # shooting: how he compared with everybody else in his own years, not how many threes the league happened to take.
 # Threes made, threes hit, touch from the line and the long twos, then what he proved over a whole career
 from statistics import NormalDist
@@ -121,17 +130,33 @@ def zz(y,i,x):
     d=dist[y][i]
     if x is None or not d: return None
     return ND.inv_cdf(max(.02,min(.997,(bisect.bisect_left(d,x)+bisect.bisect_right(d,x)+1)/2/(len(d)+1))))
+def lk(k):
+    v=rows[k];r=v['r'];m=36/v['mp'];return [1,zz(k[0],2,S4[k][2]),f(r['x2pa'])*m/10,(f(r['x2p'])+30)/(f(r['x2pa'])+62)*10,f(r['fta'])/max(60,f(r['x2pa']))*5,f(r['orb'])*m,f(r['blk'])*m,(f(info[k[1]]['ht_in_in'],78)-78)/4,grp(k)==0,grp(k)==1]
+T3=[k for k in S4 if ok(k) and k[0]<=2010 and S4[k][3] is not None];X3=np.array([lk(k) for k in T3],float);Y3=np.array([zz(k[0],3,S4[k][3]) for k in T3]);w3,*_=np.linalg.lstsq(X3,Y3,rcond=None);R3=float(np.corrcoef(X3@w3,Y3)[0,1]);G3=.5+.5*Y3.std()/(X3@w3).std()
 now_={}
 for k,(m,p,t,j) in S4.items():
-    y=k[0];a,b,c,d=(zz(y,i,x) for i,x in enumerate((m,p,t,j)));d=c*.8+.1 if d is None else d
-    now_[k]=.43*a+.23*b*min(1,.45+.55*max(0,a+.6))+.17*c+.29*d+.10*min(6,m) # a hot hand on two tries a night is not the same as a hot hand on eight
+    y=k[0];a,b,c,d=(zz(y,i,x) for i,x in enumerate((m,p,t,j)));a=a*(1-min(.45,max(0,-p)*18)) if a>0 else a;d=max(-2.05,min(2.6,float(np.dot(lk(k),w3))*G3)) if d is None else d
+    q3=min(1,.45+lg[y]['x3pa']/lg[y]['mp']*36/2.0);now_[k]=q3*.43*a+q3*.23*b*min(1,.45+.55*max(0,a+.6))+(.17+.66*(1-q3)*.5)*c+(.29+.66*(1-q3)*.5)*d+.10*min(6,m) # a hot hand on two tries a night is not the same as a hot hand on eight
 life={};by=collections.defaultdict(list)
 for k in now_:
     if k[2] in MULTI or not any((k[0],k[1],m) in rows for m in MULTI): by[k[1]].append(k)
 for pid,K in by.items(): # his best seasons, and he needs a few of them
-    K=sorted(((now_[k],rows[k]['mp']) for k in K if rows[k]['mp']>=700),reverse=True)[:7];life[pid]=(sum(x for x,_ in K)+.2*(8-len(K)))/8 if K else 0
+    K=sorted(((now_[k],rows[k]['mp']) for k in K if rows[k]['mp']>=700),reverse=True)[:7];life[pid]=(sum(x for x,_ in K)+.2*(max(5,len(K)+1)-len(K)))/max(5,len(K)+1) if K else 0
 for k,v in rows.items():
     pr=life.get(k[1],0)+.13*min(3,RACK[v['r']['player']]);v['raw']['sh']=.62*now_[k]+.48*max(pr,-.5);v['sh0']=now_[k]*.95+.1*max(pr,0)
+for v in rows.values(): v['pl0'],v['re0']=v['raw']['pl'],v['raw']['re'] # a rookie has no career behind him yet
+# passing and rebounding: what he did over a career counts too, not only the season you happened to spin
+def career(s,w,pad,col,bonus):
+    M=sorted(v['raw'][s] for k,v in rows.items() if v['mp']>=1000 and k[2] not in MULTI);md=M[len(M)//2]
+    B=collections.defaultdict(list);C=collections.Counter()
+    for y in {k[0] for k in rows}:
+        L=[k for k in rows if k[0]==y and rows[k]['g']>=50 and not (k[2] not in MULTI and any((y,k[1],m) in rows for m in MULTI))]
+        for i,k in enumerate(sorted(L,key=lambda k:-f(rows[k]['r'][col])/rows[k]['g'])[:5]): C[k[1]]+=1-i*.18
+    for k,v in rows.items():
+        if v['mp']>=700 and (k[2] in MULTI or not any((k[0],k[1],m) in rows for m in MULTI)): B[k[1]].append(v['raw'][s])
+    L_={p:(sum(sorted(x,reverse=True)[:7])+md*pad*max(0,5-len(x)))/(min(7,len(x))+max(0,5-len(x))) for p,x in B.items()}
+    for k,v in rows.items(): v['raw'][s]=(1-w)*v['raw'][s]+w*L_.get(k[1],md)+bonus*min(5,C[k[1]])
+career('pl',.35,.93,'ast',.28);career('re',.30,1,'trb',.45)
 base={s:sorted(v['raw'][s] for k,v in rows.items() if v['mp']>=1000 and k[2] not in MULTI) for s in sk}
 med={s:base[s][len(base[s])//2] for s in sk}
 CURVE=[(0,38),(.1,48),(.3,57),(.5,64),(.7,71),(.85,79),(.94,86),(.98,91),(.995,95),(.9995,98),(1,99)]
@@ -153,9 +178,10 @@ def pct(r,a,b): return round(100*f(r[a])/f(r[b])) if f(r[b])>=20 else -1
 players=[];pix={}
 def whole_any(y,pid):
     c=[v for k,v in rows.items() if k[0]==y and k[1]==pid and k[2] in MULTI] or [v for k,v in rows.items() if k[0]==y and k[1]==pid]; return c[0] if c else None
+FAMILY={p:i['player']+(' Sr.' if int(i['from'])<1995 else ' Jr.') for p,i in info.items() if i['player'] in('Mike Dunleavy','Gerald Henderson') and int(i['to'])>=1980} if 'from' in next(iter(info.values())) else {}
 def person(pid):
     if pid not in pix:
-        i=info[pid]; pix[pid]=len(players); players.append([i['player'],int(f(i['ht_in_in'],78)),len(seasons[pid])])
+        i=info[pid]; pix[pid]=len(players); players.append([FAMILY.get(pid,i['player']),int(f(i['ht_in_in'],78)),len(seasons[pid])])
     return pix[pid]
 pools=collections.defaultdict(dict)
 for (y,pid,t),v in rows.items():
@@ -163,6 +189,25 @@ for (y,pid,t),v in rows.items():
     key=f"{FR.get(t,t)}|{y//10*10}"
     o,d,per=bpm(v); ov=ovr(o,d,per,v['mp']/v['g'])
     if pid not in pools[key] or ov>pools[key][pid][0]: pools[key][pid]=(ov,y,t,v)
+top_={}
+for (y,pid,t),v in rows.items():
+    if t in MULTI or y>=CUR or v['mp']<900: continue
+    key=f"{FR.get(t,t)}|{y//10*10}"
+    for s in sk: top_[key,pid,s]=max(top_.get((key,pid,s),0),rate(s,v['raw'][s],v['mp']))
+# The one who carries the offense gets steals and a good plus-minus from that too. If nobody ever voted him onto a defensive team,
+# the number comes down, the more he had the ball the more
+voted={p for _,p in alld};liked=collections.Counter()
+for (y,p),(x,w) in sh_.items(): liked[p]+=x
+def carry(pid,v): return 0 if pid in voted else min(HOLD_MAX,HOLD*max(0,f(v['a']['usg_percent'])-26))*max(.35,1-3*liked[pid])*(1 if v['r']['pos'].split('-')[0] in('PG','SG','SF') else .5)
+HOLD,HOLD_MAX=1.15,12
+def rate2(key,pid,s,v): # half the season you see, half his best one with that team in that decade
+    x=(rate(s,v['raw'][s],v['mp'])+top_[key,pid,s])/2
+    if s=='de': x-=carry(pid,v)*min(1,max(0,x-60)/12)
+    return round(x+TOUCH.get((names_of(pid),s,key.split('|')[0]),TOUCH.get((names_of(pid),s),0)))
+names_of=lambda p:info[p]['player']
+# what no box score shows. Points added by hand, few and small
+TOUCH={('Magic Johnson','pl'):3,('Jason Kidd','pl'):2,('Vince Carter','fi','TOR'):3,('Zach LaVine','fi','CHI'):-5,('Kyrie Irving','fi'):8,('Manu Ginóbili','fi'):5,('Steve Johnson','fi'):-6,('Walter Berry','fi'):-6,
+       ('Kiki Vandeweghe','fi'):-6,('John Long','sh'):-5,('Junior Bridgeman','sh'):-5,('Shai Gilgeous-Alexander','de'):4}
 P={}
 for key,ps in pools.items():
     top=sorted(ps.items(),key=lambda kv:-kv[1][0])[:18]
@@ -174,7 +219,7 @@ for key,ps in pools.items():
     L=[]
     for pid,(ov,y,t,v) in top:
         r=v['r']
-        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate(s,v['raw'][s],v['mp']) for s in sk])
+        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate2(key,pid,s,v) for s in sk])
     last=max(top,key=lambda x:x[1][1])[1]
     P[key]=dict(n=names[(last[1],last[2])],t=last[2],y=last[1],p=L)
 # today's rosters: the last four seasons, newest first. One injured year does not erase a star
@@ -211,7 +256,7 @@ for t,L in teams.items():
 # what everybody was as a rookie, from his real first season. None when he started before 1980 or hardly played
 first={p:min(int(x) for x in seasons[p]) for p in pix}
 for p,i in pix.items():
-    v=whole_any(first[p],p); players[i].append([rate(s,v[{'sh':'sh0','de':'de0','fi':'fi0'}[s]] if s in('sh','de','fi') else v['raw'][s],v['mp']) for s in sk] if v else 0)
+    v=whole_any(first[p],p); players[i].append([rate(s,v[s+'0'],v['mp']) for s in sk] if v else 0)
 # the usual distance between a rookie and the season you pick, by skill and by how good that season was
 EDGE=(55,65,75,85,92,100);gap=[]
 for i,s in enumerate(sk):
