@@ -242,6 +242,73 @@ assert not set(STYLE)-{i['player'] for i in info.values()},set(STYLE)-{i['player
 kin=collections.defaultdict(list)
 for k in rows:
     if k[2] not in MULTI and k[0]<CUR and rows[k]['mp']>=400: kin[k[1]].append(k)
+# How much of an athlete he was. Nobody wrote down speed or strength, so this is what the body left behind in the box score, compared
+# with what a man of his height usually does: dunks (from 1997 on), blocks, offensive boards, steals and trips to the line
+import math
+def solve(A,b):
+    n=len(b);M=[r[:]+[x] for r,x in zip(A,b)]
+    for i in range(n):
+        j=max(range(i,n),key=lambda j:abs(M[j][i]));M[i],M[j]=M[j],M[i]
+        for j in range(n):
+            if j!=i:
+                q=M[j][i]/M[i][i];M[j]=[x-q*y for x,y in zip(M[j],M[i])]
+    return [M[i][n]/M[i][i] for i in range(n)]
+def fitls(X,y,w):
+    n=len(X[0]);return solve([[sum(a[i]*a[j]*c for a,c in zip(X,w)) for j in range(n)] for i in range(n)],[sum(a[i]*b*c for a,b,c in zip(X,y,w)) for i in range(n)])
+HT={p:f(i['ht_in_in'],78) for p,i in info.items()}
+FE={}
+for k,v in rows.items():
+    if k[2] in MULTI or v['mp']<400: continue
+    r=v['r'];m=36/(v['mp']+150);s=shot.get(k);h=HT[k[1]]
+    FE[k]=dict(blk=math.sqrt(f(r['blk'])*m),orb=math.sqrt(f(r['orb'])*m),stl=math.sqrt(f(r['stl'])*m),fta=math.sqrt(f(r['fta'])*m),du=math.sqrt(f(s['num_of_dunks'])*m) if s and f(r['x2p']) else None)
+RES={}
+for c in('blk','orb','stl','fta','du'):
+    K=[k for k in FE if FE[k][c] is not None]
+    for lo in range(1980,2030,5): # five years at a time, because the game itself changed
+        Q=[k for k in K if lo<=k[0]<lo+5]
+        if len(Q)<100: continue
+        B=lambda k:[1,(HT[k[1]]-78)/4,((HT[k[1]]-78)/4)**2];co=fitls([B(k) for k in Q],[FE[k][c] for k in Q],[rows[k]['mp'] for k in Q])
+        e={k:FE[k][c]-sum(a*b for a,b in zip(co,B(k))) for k in Q};sd=(sum(e[k]**2*rows[k]['mp'] for k in Q)/sum(rows[k]['mp'] for k in Q))**.5
+        for k in Q: RES.setdefault(k,{})[c]=e[k]/sd
+# before 1997: what the other four say about dunking, learned from the years we can see
+Q=[k for k in RES if 'du' in RES[k]];CO=fitls([[RES[k][c] for c in('blk','orb','stl','fta')] for k in Q],[RES[k]['du'] for k in Q],[rows[k]['mp'] for k in Q]);print('dunks from the rest',[round(x,2) for x in CO])
+def spring(k):
+    z=RES[k];d=z['du'] if 'du' in z else 1.5*sum(a*z[c] for a,c in zip(CO,('blk','orb','stl','fta')))
+    return .62*d+.24*z['blk']+.12*z['orb']+.12*z['stl']+.08*z['fta']
+AZ={};BY=collections.defaultdict(list)
+for k in RES: BY[k[1]].append(k)
+for p,L in BY.items():
+    best=sorted(L,key=lambda k:-spring(k)*min(1,rows[k]['mp']/1500))[:4];pr=sum(spring(k)*rows[k]['mp'] for k in best)/sum(rows[k]['mp'] for k in best);w=sum(rows[k]['mp'] for k in L);pr*=w/(w+1500)
+    n=info[p]['player'];pr+=(.9 if n in CROWN else .5 if n in SECOND else 0)
+    for k in L: AZ[k]=pr # who he was at his best. The years are taken off below
+AB=sorted(AZ[k] for k in AZ if rows[k]['mp']>=1000)
+def ath(pid,k):
+    q=bisect.bisect_left(AB,AZ.get(k,0))/len(AB);x=next(b+(d-b)*(q-a)/(c-a) for (a,b),(c,d) in zip(CURVE,CURVE[1:]) if q<=c)
+    n=info[pid]['player'];x=ATH.get(n,x);age=f(rows[k]['r'].get('age'),27);return max(25,min(99,round(x-max(0,age-30)*1.6)))
+# seen with our own eyes. The years still come off
+ATH={n:x for x,L in {98:'Vince Carter|LeBron James|Dominique Wilkins',
+     97:'Russell Westbrook|Giannis Antetokounmpo|David Robinson',
+     96:'Zach LaVine|Zion Williamson|Gerald Green',
+     95:'Ja Morant|John Wall|Amen Thompson|Nate Robinson|David Thompson',
+     94:"Derrick Rose|Shaquille O'Neal|Clyde Drexler|Ausar Thompson|Anthony Edwards|Steve Francis",
+     92:'Allen Iverson|Andre Iguodala|Tracy McGrady|Charles Barkley|Aaron Gordon',
+     90:"Scottie Pippen|De'Aaron Fox|Baron Davis|Dennis Rodman|Larry Johnson|Ron Harper|Dee Brown",
+     88:'Kevin Johnson|Karl Malone|Kevin Garnett|Grant Hill|Jaylen Brown|Billy Ray Bates|Darrell Griffith|Eric Bledsoe|Terrence Ross',
+     86:'Victor Wembanyama|Clint Capela|Tyrese Maxey',
+     84:'Anfernee Hardaway|James Worthy|Robert Pack|Montrezl Harrell',
+     82:'Gary Payton|Ray Allen|Tony Parker|Monta Ellis',
+     80:'Isiah Thomas|Clarence Weatherspoon|Randy Smith',
+     78:'Kevin Durant',
+     76:'Magic Johnson|Carmelo Anthony',
+     74:'Derrick Coleman|Moses Malone',
+     72:'Walter Davis|Larry Kenon|Tim Duncan|James Harden|Kareem Abdul-Jabbar',
+     70:'Paul Millsap|Chris Paul',
+     66:'Stephen Curry|John Stockton|Paul Pierce|Pau Gasol|Jahidi White',
+     64:'Dave Cowens|LaSalle Thompson|Kevin McHale|Jamal Mashburn',
+     56:'Chris Dudley|Daniel Theis',
+     52:'Steve Nash',
+     46:'Oliver Miller'}.items() for n in L.split('|')}
+assert not set(ATH)-{i['player'] for i in info.values()},set(ATH)-{i['player'] for i in info.values()}
 P={}
 for key,ps in pools.items():
     top=sorted(ps.items(),key=lambda kv:-kv[1][0])[:18]
@@ -254,7 +321,7 @@ for key,ps in pools.items():
     L=[]
     for pid,(ov,y,t,v) in top:
         r=v['r']
-        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate2(key,pid,s,v) for s in sk]+[style_of(pid,kin[pid])])
+        L.append([person(pid),y,posn(r)]+line(v)+[pct(r,'x3p','x3pa'),round(f(r['x3pa'])/v['g'],1),pct(r,'x2p','x2pa')]+[rate2(key,pid,s,v) for s in sk]+[style_of(pid,kin[pid]),ath(pid,(y,pid,t))])
     last=max(top,key=lambda x:x[1][1])[1]
     P[key]=dict(n=names[(last[1],last[2])],t=last[2],y=last[1],p=L)
 # today's rosters: the last four seasons, newest first. One injured year does not erase a star

@@ -4,7 +4,7 @@
 const SK = ['sh', 'fi', 'pl', 're', 'de'];
 const PARTS = [
   { k: 'ht', n: 'Height' }, { k: 'sh', n: 'Shooting' }, { k: 'fi', n: 'Finishing' }, { k: 'pl', n: 'Playmaking' },
-  { k: 're', n: 'Rebounding' }, { k: 'de', n: 'Defense' }, { k: 'en', n: 'Endurance' }]; // height first: the body decides what the rest is worth
+  { k: 're', n: 'Rebounding' }, { k: 'de', n: 'Defense' }, { k: 'at', n: 'Athleticism' }, { k: 'en', n: 'Endurance' }]; // height first: the body decides what the rest is worth
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 const POSN = { PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' };
 const EAST = ['ATL', 'BOS', 'BRK', 'CHO', 'CHI', 'CLE', 'DET', 'IND', 'MIA', 'MIL', 'NYK', 'ORL', 'PHI', 'TOR', 'WAS'];
@@ -19,18 +19,23 @@ let DB = null, KEYS = [];
 function init(db) {
   DB = db; KEYS = Object.keys(db.pools);
 }
-/* pool rows: [person, season, pos, pts,reb,ast,stl,blk, 3p%,3pa,2p%, sh,fi,pl,re,de, how he finished] */
+/* pool rows: [person, season, pos, pts,reb,ast,stl,blk, 3p%,3pa,2p%, sh,fi,pl,re,de, how he finished, how much of an athlete he was] */
 function card(row) {
   const [n, ht, en] = DB.people[row[0]];
-  return { id: row[0], n, y: row[1], pos: row[2], s: row.slice(3, 8), p3: row[8], a3: row[9], p2: row[10], v: { sh: row[11], fi: row[12], pl: row[13], re: row[14], de: row[15], ht, en }, st: row[16] || 0, r: debut(row) };
+  return { id: row[0], n, y: row[1], pos: row[2], s: row.slice(3, 8), p3: row[8], a3: row[9], p2: row[10], v: { sh: row[11], fi: row[12], pl: row[13], re: row[14], de: row[15], at: row[17] || 62, ht, en }, st: row[16] || 0, r: debut(row) };
 }
 /* the same player as a rookie: his own first season, or the usual distance when nobody measured it */
 const EDGE = [55, 65, 75, 85, 92, 101], GAP = [[1, 4, 8, 13, 17, 15], [0, 0, 4, 8, 10, 10], [1, 4, 5, 6, 8, 10], [0, 0, 1, 4, 9, 12], [0, 2, 5, 8, 13, 19]]; // from tools/build_data.py. Kept here too, so older data still works
 function debut(row) {
   const f = DB.people[row[0]][3], o = {}; SK.forEach((k, i) => { const v = row[11 + i]; o[k] = Math.max(30, Math.min(v, f ? f[i] : v - (DB.gap || GAP)[i][EDGE.findIndex(e => v < e)])); }); return o;
 }
+/* Athleticism is not a sixth skill. Nobody wrote it down properly, so it is only ever shown in words, and it changes what the rest is worth:
+   how big you play, how you hold up on heavy minutes, how you test, and how much there is to lose when the legs go. No athleticism at all: a run from before it existed */
+const LEGS = [[92, 'Freak'], [82, 'Explosive'], [71, 'Athletic'], [57, 'Average'], [46, 'Grounded'], [0, 'Below the rim']];
+const legs = a => a === undefined ? 0 : clamp((a - 69) / 27, -1, 1), SPRING = { fi: [1.6, 1.6], re: [1.2, 1.4], de: [2, 2.6] };
+const spring = (a, k) => { const u = legs(a), q = SPRING[k]; return q && u ? Math.round(u * q[u > 0 ? 0 : 1]) : 0; };
 /* what a set of parts is worth on day one. Parts without r are finished products */
-const startOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].r === undefined ? parts[k].val : parts[k].r; if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; v.st = parts.fi.st || 0; return v; }, peakOf = parts => { const v = {}; for (const { k } of PARTS) v[k] = parts[k].val; if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; v.st = parts.fi.st || 0; return v; };
+const startOf = parts => { const v = {}, a = parts.at && parts.at.val; for (const { k } of PARTS) if (parts[k]) v[k] = (parts[k].r === undefined ? parts[k].val : parts[k].r) + spring(a, k); if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; v.st = parts.fi.st || 0; return v; }, peakOf = parts => { const v = {}, a = parts.at && parts.at.val; for (const { k } of PARTS) if (parts[k]) v[k] = parts[k].val + spring(a, k); if (!parts.ht.f) v.old = 1; if (parts.ht.f === 2) v.z = 1; v.st = parts.fi.st || 0; return v; };
 function pool(key) { const p = DB.pools[key]; return { key, team: p.n, abbr: p.t, y: p.y, dec: +key.split('|')[1], players: p.p.map(card) }; }
 const mix = (a, b) => { let h = (a ^ Math.imul(b + 1, 0x9E3779B1)) >>> 0; h = Math.imul(h ^ h >>> 16, 0x85ebca6b) >>> 0; h = Math.imul(h ^ h >>> 13, 0xc2b2ae35) >>> 0; return (h ^ h >>> 16) >>> 0; };
 // with a seed, the same seed always gives the same row of teams, whatever you pick on the way
@@ -40,18 +45,18 @@ function spin(avoid, seed) { let k, i = 0; do k = seed === undefined ? pick(KEYS
 const BUDGET = 100, RESPIN = 3;
 const PRICES = [[54, 1], [60, 2.4], [65, 4], [72, 7], [80, 12], [85, 17], [90, 24], [95, 32], [99, 40]];
 // height and endurance cost the same for everyone, so the price never gives them away
-const price = (k, v) => k === 'ht' || k === 'en' ? 5 : Math.round(curve(v, PRICES));
+const price = (k, v) => k === 'ht' || k === 'en' ? 5 : k === 'at' ? Math.max(1, Math.round(curve(v, PRICES) * .35)) : Math.round(curve(v, PRICES));
 let FLOOR = null; // the most the cheapest part of each kind can cost, whatever you spin
 function floors() {
   if (FLOOR) return FLOOR; FLOOR = { ht: 5, en: 5 };
-  SK.forEach((k, i) => { FLOOR[k] = Math.max(...KEYS.map(q => Math.min(...DB.pools[q].p.map(r => price(k, r[11 + i]))))); });
+  SK.forEach((k, i) => { FLOOR[k] = Math.max(...KEYS.map(q => Math.min(...DB.pools[q].p.map(r => price(k, r[11 + i]))))); }); FLOOR.at = Math.max(...KEYS.map(q => Math.min(...DB.pools[q].p.map(r => price('at', r[17] || 62)))));
   return FLOOR;
 }
 const reserve = open => sum(open, k => floors()[k]);
 // what you may spend on part k now and still be sure to fill every other slot
 const maxSpend = (money, open, k) => money - reserve(open.filter(x => x !== k));
 
-/* ---------- turning seven parts into a player ---------- */
+/* ---------- turning eight parts into a player ---------- */
 const posOf = ht => ht <= 75 ? 'PG' : ht <= 77 ? 'SG' : ht <= 80 ? 'SF' : ht <= 82 ? 'PF' : 'C';
 /* What a body does to every skill, in points, by inches. Nothing is free: what a giant gains inside he pays for with the ball in his hands */
 const FIT = {
@@ -108,12 +113,12 @@ function build(v) { // v.z: the skills are already moved over to this body
   ];
   if (v.st === 3) s36[0] *= curve(v.ht, LINE);
   const usg = clamp(12 + (s36[0] - 8) * .8, 11, 34);
-  return { e, ovr, o, d, s36, usg, pos: posOf(v.ht), ht: v.ht, en: v.en, st: v.st || 0 };
+  return { e, ovr, o, d, s36, usg, pos: posOf(v.ht), ht: v.ht, en: v.en, st: v.st || 0, at: v.at };
 }
 const htStr = i => `${Math.floor(i / 12)}'${i % 12}"`;
 const cm = i => Math.round(i * 2.54);
 
-/* ---------- the rest of the class: built with the same seven spins ---------- */
+/* ---------- the rest of the class: built with the same eight spins ---------- */
 const FIRST = 'Malik,Jordan,Tariq,Devon,Isaiah,Marcus,Elijah,Andre,Cole,Trey,Jaden,Micah,Quincy,Darnell,Xavier,Roman,Theo,Kofi,Luka,Mateo,Nikola,Emil,Oskar,Bilal,Amadou,Sekou,Ousmane,Hugo,Leo,Felix,Terrence,Caleb,Dorian,Rashad,Khalil,Omar,Zion,Kendrick,Silas,Jalen,Brice,Dante,Grant,Owen,Wesley,Tobias,Ivan,Milos,Kaito,Mamadou,Aron,Birkir,Cassius,Deshawn,Ezra,Finn,Gideon,Hakim,Idris,Jericho,Kian,Lamar,Maceo,Nico,Otis,Percy,Remy,Solomon,Tyrell,Ulysses,Vince,Winston,Zane,Booker,Cyrus,Duke,Ellis,Maverick,Rocco,Sterling'.split(',');
 const LAST = 'Whitlock,Okafor,Bancroft,Delacroix,Pruitt,Vance,Mbaye,Holloway,Stanković,Rowe,Castellano,Abara,Kincaid,Lindqvist,Merritt,Okonkwo,Sinclair,Tate,Underhill,Varga,Wilder,Yates,Zeller,Ashby,Beaumont,Crowder,Diallo,Ellison,Fontaine,Gaines,Hargrove,Ibarra,Jennings,Keita,Lockhart,Marchetti,Nwosu,Osei,Pemberton,Quarles,Rutledge,Sorrell,Traoré,Upshaw,Valentine,Winslow,Drummer,Bell,Cross,Petrov,Archer,Blackwood,Calloway,Dempsey,Everhart,Frost,Goldwyn,Hawthorne,Jónsson,Kingsley,Langston,Mercer,Northcutt,Overton,Prince,Ransom,Steele,Thorne,Voss,Wolfe,Knight,Baptiste,Sharp,Storm,Bright,Castle,Fields,Rivers,Banks,Stone'.split(',');
 let REAL = null; // never hand out the name of somebody in the database
@@ -132,7 +137,7 @@ function rookie(used, budget, top, raw) { // top: 0 to 1, a prospect who picked 
     const looks = top ? 14 + Math.floor(top * 60) : 1 + Math.floor(savvy * 7);
     for (let i = 0; i < looks; i++) {
       const c = pick(ps), k = v.ht ? pick(left) : 'ht';
-      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : move(k, c.v[k], v.ht, c.v.ht, c.st);
+      const val = k === 'ht' ? 60 + rnd() * 20 : k === 'en' ? 58 + rnd() * 20 : k === 'at' ? 56 + rnd() * 12 + (c.v.at - 62) * .35 : move(k, c.v[k], v.ht, c.v.ht, c.st);
       const cost = budget ? price(k, c.v[k]) : 0; if (budget && cost > maxSpend(money, left, k)) continue;
       const worth = val - cost * thrift; if (!best || worth > best.worth) best = { c, k, worth, cost };
     }
@@ -140,7 +145,7 @@ function rookie(used, budget, top, raw) { // top: 0 to 1, a prospect who picked 
     money -= best.cost;
     const on = x => SK.includes(best.k) ? move(best.k, x, v.ht, best.c.v.ht, best.c.st) : x; if (best.k === 'fi') v.st = r0.st = best.c.st; v[best.k] = on(best.c.v[best.k]); r0[best.k] = SK.includes(best.k) ? on(best.c.r[best.k]) : v[best.k]; from[best.k] = best.c.n; left.splice(left.indexOf(best.k), 1);
   }
-  v.z = r0.z = 1; const b = build(raw ? r0 : v); return { n, v: raw ? r0 : v, pot: raw ? v : undefined, from, b, pos: b.pos };
+  v.z = r0.z = 1; for (const k in SPRING) { v[k] += spring(v.at, k); r0[k] += spring(v.at, k); } const b = build(raw ? r0 : v); return { n, v: raw ? r0 : v, pot: raw ? v : undefined, from, b, pos: b.pos };
 }
 
 /* ---------- league ---------- */
@@ -223,7 +228,7 @@ function runDraft(T, cls, worst) {
   });
   return { picks: out, undrafted: left[0] };
 }
-function asPlayer(c) { const b = c.b; return { n: c.n, pos: c.pos, ht: b.ht, ovr: b.ovr, o: b.o, d: b.d, bm: 0, s36: b.s36, usg: b.usg, st: b.st, rk: true, me: !!c.me, en: b.en, ...(c.pot && !c.me ? { pot: build(c.pot).ovr } : {}) }; }
+function asPlayer(c) { const b = c.b; return { n: c.n, pos: c.pos, ht: b.ht, ovr: b.ovr, o: b.o, d: b.d, bm: 0, s36: b.s36, usg: b.usg, st: b.st, at: b.at, rk: true, me: !!c.me, en: b.en, ...(c.pot && !c.me ? { pot: build(c.pot).ovr } : {}) }; }
 function join(T, d) {
   for (const p of d.picks) if (p.no <= 38 || p.c.me) T[p.t].r.push(asPlayer(p.c));
   if (d.undrafted.me) { // nobody called: sign where the depth chart is thinnest
@@ -262,7 +267,7 @@ const durable = en => clamp((en - 3) / 15, 0, 1);
 /* Injuries. One roll a night, and the same roll says why it happened: if you would have been fine without the thing you chose, that thing is the reason */
 const REST = .45, PUSH = .85, HIT = 1.12; // HIT: what living on contact costs a power player
 function hurt(S, p, d, dur) {
-  const base = (.021 - .0155 * dur) * (p.m / 30) * (1 - .15 * (S.care || 0)) * (S.safe || 1) * (p.st === 3 ? HIT : 1), nat = S.heavy ? 1.35 : 1, push = 1 + PUSH * Math.min(2, S.push || 0), ease = S.rest ? REST : 1, u = rnd(), now = base * nat * push * ease;
+  const base = (.021 - .0155 * dur) * (p.m / 30) * (1 - .15 * (S.care || 0)) * (S.safe || 1) * (p.st === 3 ? HIT : 1) * (1 - .2 * legs(p.at)), nat = S.heavy ? 1.35 : 1, push = 1 + PUSH * Math.min(2, S.push || 0), ease = S.rest ? REST : 1, u = rnd(), now = base * nat * push * ease;
   if (u >= now) { if (S.rest && u < base * nat * push) { S.saved = (S.saved || 0) + 1; credit(S, S.restI, 1.6); } return; }
   const k = S.push && u >= base * nat * ease ? 'push' : S.heavy && u >= base * ease ? 'nat' : !S.rest && p.m >= 32 && u >= base * REST ? 'load' : 'luck'; let n = 2 + Math.floor(-Math.log(rnd()) * (9 - 5 * dur));
   if (k === 'push') { n = Math.round(n * 1.4) + 1; if (rnd() < .25) n = Math.max(n, 18 + Math.floor(rnd() * 20)); credit(S, S.pushI, -n * .3); } // a knock you play on can turn into something real
@@ -289,7 +294,7 @@ function simDay(T, S) {
       else if (S.shut && d > S.shut) { sit = true; why = 'Shut down'; }
       let use = mt.net;
       if (sit) use -= Math.max(-3, (p.o + p.d + 2) * p.m / 48);
-      const tired = !sit && p.m > 30 ? (p.m - 30) * .05 * (1 - dur) * (d / 82) * 2 : 0;
+      const tired = !sit && p.m > 30 ? (p.m - 30) * .05 * (1 - .7 * legs(p.at)) * (1 - dur) * (d / 82) * 2 : 0;
       let box = null, m = 0;
       if (!sit) {
         m = clamp(p.m + gauss() * 2.6, 1, 44); box = boxLine(p, m * (1 - tired * .03), mt);
@@ -533,7 +538,7 @@ function answer(T, S, call, path) {
   }
   k = k.split('.')[0];
   if (call.gen) {
-    const o = root.CALLS.list.find(r => r[0] === call.id)[6][+k], won = o.length === 4 || rnd() < (call.id === 'dunk' && k === '0' ? SLAM[meOf(T).st || 0] : o[2]), [text, fx] = o.length === 4 ? [o[2], o[3]] : won ? [o[3], o[4]] : [o[5], o[6]];
+    const o = root.CALLS.list.find(r => r[0] === call.id)[6][+k], won = o.length === 4 || rnd() < (call.id === 'dunk' && k === '0' ? SLAM[meOf(T).st || 0] + .14 * legs(meOf(T).at) : o[2]), [text, fx] = o.length === 4 ? [o[2], o[3]] : won ? [o[3], o[4]] : [o[5], o[6]];
     const fxl = effect(T, S, fx); felt(S, call, k, fxl, S.lastV); S.news.push({ d: S.day, k: 'call', id: call.id, a: k, good: won, t: call.title });
     return { good: won, t: root.CALLS.fill(text, call.c), fx: fxl.length ? fxl : FUN };
   }
@@ -736,6 +741,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -15,22 +15,22 @@ function fade(len, yr) {
   return left < 0 ? 9 : left >= span ? 0 : [6.6, 4.4, 2.7, 1.5, .7][left + (5 - Math.max(span, 3)) * 0];
 }
 const WEAR = { sh: .45, pl: .6, fi: 1.25, re: 1.05, de: 1.2 }; // the jumper goes last
-const NO = { train: 1, sh: 1, care: 1, fade: 1, prac: 1, trust: 0, chem: 0 }, how = (S, k) => k === 'fi' ? [1.25, 1.65, .7, 1.25][S.parts.fi.st || 0] : WEAR[k], help = S => root.M ? root.M.fx(S) : NO; // what his money buys, see money.js
-const raw = S => S.parts.sh.r !== undefined, base0 = (S, k) => raw(S) ? S.parts[k].r : S.parts[k].val; // a real rookie, or (older saves, and careers that began as a single season) a finished product
+const NO = { train: 1, sh: 1, care: 1, fade: 1, prac: 1, trust: 0, chem: 0 }, AT = S => S.parts.at && S.parts.at.val, how = (S, k) => (k === 'fi' ? (S.parts.at ? [1.25, 1.4, .8, 1.25] : [1.25, 1.65, .7, 1.25])[S.parts.fi.st || 0] : WEAR[k]) * (k === 'sh' || k === 'pl' ? 1 : 1 + .4 * E.legs(AT(S))), help = S => root.M ? root.M.fx(S) : NO; // what his money buys, see money.js
+const raw = S => S.parts.sh.r !== undefined, base0 = (S, k) => (raw(S) ? S.parts[k].r : S.parts[k].val) + E.spring(AT(S), k); // a real rookie, or (older saves, and careers that began as a single season) a finished product
 const worn = S => fade(S.car.len, S.car.year) * (1 - Math.min(.35, (S.car.care || 0) * .04)) * help(S).fade; // recovery work softens the end, it never moves it
-function body(S) { // what your seven parts are worth this season
+function body(S) { // what your eight parts are worth this season
   const c = S.car, f = worn(S), g = c.gain || {}, v = {}; for (const k of SK) v[k] = clamp(base0(S, k) + (g[k] || 0) - f * how(S, k), 25, 99);
-  v.ht = S.parts.ht.val; v.en = c.len; if (!S.parts.ht.f) v.old = 1; if (S.parts.ht.f === 2) v.z = 1; v.st = S.parts.fi.st || 0; return E.build(v);
+  v.ht = S.parts.ht.val; v.en = c.len; if (!S.parts.ht.f) v.old = 1; if (S.parts.ht.f === 2) v.z = 1; v.st = S.parts.fi.st || 0; v.at = AT(S); return E.build(v);
 }
 function wearIt(S) { // put this season's body on the player in the league
-  const p = E.meOf(S.T), b = body(S); Object.assign(p, { ovr: b.ovr, o: b.o, d: b.d, s36: b.s36.slice(), usg: b.usg, st: b.st, bonus: 0, en: b.en, old: S.car.year > 1 }); E.rotate(E.myTeam(S.T)); return b;
+  const p = E.meOf(S.T), b = body(S); Object.assign(p, { ovr: b.ovr, o: b.o, d: b.d, s36: b.s36.slice(), usg: b.usg, st: b.st, at: b.at, bonus: 0, en: b.en, old: S.car.year > 1 }); E.rotate(E.myTeam(S.T)); return b;
 }
 
 /* ---------- getting better ----------
    Three blocks of work every summer, and one skill to practice during the season. A skill can end up CAP points over what you picked, no more. */
 const CAP = 8, BLOCKS = 3, blocks = S => BLOCKS - (root.N && root.N.tired(S) ? 1 : 0), MORE = [0, 1, 1.75, 2.3];
 const born = S => E.build(E.startOf(S.parts)), peak = S => E.build(E.peakOf(S.parts)); // the player from draft night
-const top = (S, k) => raw(S) ? S.parts[k].val : S.parts[k].val + CAP; // as good as the season you picked, and not better
+const top = (S, k) => S.parts[k].val + E.spring(AT(S), k) + (raw(S) ? 0 : CAP); // as good as the season you picked, and not better
 const room = (S, k) => { const c = S.car, now = base0(S, k) + ((c.gain || {})[k] || 0) - worn(S) * how(S, k); return Math.max(0, Math.min(top(S, k) - now, 99 - body(S).e[k])); };
 const left = (S, k) => raw(S) ? Math.max(0, S.parts[k].val - S.parts[k].r - ((S.car.gain || {})[k] || 0)) : 0; // talent that has not come out yet
 function pace(S, k) { // points one block is worth on average: weak skills and young legs grow fastest
