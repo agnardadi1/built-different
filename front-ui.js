@@ -12,7 +12,7 @@ function team(from) {
   <div class="scroll tmp"><div class="ned">${bad.length ? `<h3>What is missing</h3>${bad.map((x, i) => `<div><b class="cond num">${ord(x.rank)}</b><span>${esc(x.t)}</span></div>`).join('')}` : `<h3>What is missing</h3><div><b class="cond num">${ord(worst.rank)}</b><span>Not much. ${esc(worst.t)} is the weakest spot</span></div>`}${good.length ? `<h3>What works</h3>${good.map(x => `<div><b class="cond num">${ord(x.rank)}</b><span>${esc(x.t)}</span></div>`).join('')}` : ''}</div>
   <h3>The roster</h3><div class="ros">${R.map(x => `<div class="${x.me ? 'me' : ''}"><b class="cond num">${E.oz(x.ovr)}</b><span><strong>${esc(x.n)}</strong><em>${E.POSN[x.pos]}, ${x.me ? (c ? (c.year === 1 ? 'rookie' : ord(c.year) + ' season') : 'rookie') : x.rk || G.yr(x) === 1 ? 'rookie' : ord(G.yr(x)) + ' season'}${c && !x.me && x.safe === c.year ? '. You vouched for him' : ''}</em></span><i class="num">${Math.round(x.m)} min</i></div>`).join('')}</div>
   ${c ? `<h3>Your say with the GM</h3><div class="syb"><u><i style="width:${sy.v}%"></i></u><p>${sy.t} ${sy.v < 40 ? 'Play well, win and stay a while.' : ''}</p></div>` : ''}</div>
-  <div class="foot">${c && !o.ok && o.when ? `<p class="wn2">${o.when}</p>` : ''}${c && o.ok ? '<button class="btn" data-a="gmcall">Talk to the GM</button><button class="btn sec" data-a="tmback">Back</button>' : '<button class="btn" data-a="tmback">Back</button>'}</div>`, '', fld(t.t));
+  <div class="foot">${c && !o.ok && o.when ? `<p class="wn2">${o.when}</p>` : ''}${c && o.ok ? '<button class="btn" data-a="gmcall">Talk to the GM</button><button class="btn sec" data-a="tmback">Back</button>' : '<button class="btn" data-a="tmback">Back</button>'}</div>`, '', fld(t.t)); UI.tips.at('myteam', '', 1);
 }
 acts.myteam = v => team(v);
 acts.tmback = () => { Snd.hush(); UI.front.leave(back); };
@@ -31,7 +31,7 @@ const opts = h => { const op = $('#op'); op.innerHTML = h; op.scrollTop = 0; bus
 const L = k => G.line(k, S0());
 async function gm(from) {
   if (from) back = from; const S = S0(), o = G.open(S); if (!o.ok) return team(); G.table(S); UI.save(); p = C.caller(S, 'gm'); last = null; busy = 1; const bg = UI.phone.bgFor(p), sy = G.say(S);
-  show(`${UI.sound()}<div class="cst"><div class="cface"><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>General manager. ${esc(sy.t)}</p></div></div><div class="ctalk" id="tk"></div><div class="foot copt gmf" id="op"></div>`, 'pc live gmc', `--fa:${bg};--fc:${on(bg)}`);
+  show(`${UI.sound()}<div class="cst"><div class="cface"><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>General manager. ${esc(sy.t)}</p></div></div><div class="ctalk" id="tk"></div><div class="foot copt gmf" id="op"></div>`, 'pc live gmc', `--fa:${bg};--fc:${on(bg)}`); UI.tips.at('gm', 'b');
   UI.phone.face($('#fa'), p, { size: 460 }); UI.phone.face($('#fb'), p, { size: 460, talk: 1 }); Snd.soon('gm', Object.values(G.LINES).flat()); Snd.play('pick'); await wait(350);
   if ($('#tk') && await speak(L(G.greet(S)))) menu();
 }

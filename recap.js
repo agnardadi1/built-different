@@ -10,14 +10,14 @@ function start() { slides = UI.S().phase === 'cwrap' ? UI.K.slides() : make(); S
 function reset() { si = 0; }
 function slide(i) {
   si = i; Snd.hush(); Snd.hold(false); const s = slides[i], secs = s.d || 5.5;
-  const me = show(`<div class="bars2">${slides.map((_, j) => `<i class="${j < i ? 'on' : ''}">${j === i ? `<u ${s.end || UI.calm || !Prefs.get('auto') ? 'class="full"' : `style="animation-duration:${secs}s"`}></u>` : ''}</i>`).join('')}</div>${UI.sound()}<div class="slide ${s.k || ''}">${s.h}</div>${s.end ? '' : `<div class="taps"><button data-a="prev" aria-label="Back"></button><button data-a="next" aria-label="Next"></button></div>`}`, 'wrap', s.c);
+  const me = show(`<div class="bars2">${slides.map((_, j) => `<i class="${j < i ? 'on' : ''}">${j === i ? `<u ${s.end || UI.calm || !Prefs.get('auto') ? 'class="full"' : `style="animation-duration:${secs}s"`}></u>` : ''}</i>`).join('')}</div>${UI.sound()}<div class="slide ${s.k || ''}">${s.h}</div>${s.end ? '' : `<div class="taps"><button data-a="prev" aria-label="Back"></button><button data-a="next" aria-label="Next"></button></div>`}`, 'wrap', s.c); UI.tips.at(UI.S().phase === 'cwrap' ? 'legacy' : 'recap', 'b');
   app.firstElementChild.classList.remove('in'); app.querySelectorAll('.slide>*').forEach((x, j) => x.style.setProperty('--i', j)); if (i) Snd.play('whoosh'); if (s.f) s.f(() => UI.run() === me);
   const u = $('.bars2 u'); if (u && !s.end && !UI.calm && Prefs.get('auto')) u.addEventListener('animationend', () => { if (UI.run() === me) next(); });
 }
 const next = () => { if (si < slides.length - 1) slide(si + 1); };
 acts.next = () => { if (held) return held = 0; next(); if (!slides[si].end) UI.quick(); }; acts.prev = () => { if (held) return held = 0; slide(Math.max(0, si - 1)); UI.quick(); }; acts.next0 = () => slide(0);
 app.addEventListener('pointerdown', e => { if (!e.target.closest('.taps')) return; held = 0; down = performance.now(); const m = UI.run(); setTimeout(() => { if (down && UI.run() === m) { $('.wrap').classList.add('hold'); held = 1; Snd.hold(true); } }, 240); });
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { down = 0; const w = app.querySelector('.hold'); if (w) { w.classList.remove('hold'); Snd.hold(false); setTimeout(() => held = 0, 60); } });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { down = 0; const w = app.querySelector('.hold:not(.tiph)'); if (w) { w.classList.remove('hold'); Snd.hold(false); setTimeout(() => held = 0, 60); } });
 const paused = () => !!app.querySelector('.hold');
 
 /* one basketball per point, dropped in a pile */

@@ -23,7 +23,7 @@ function ringing() {
   const S = UI.S(), c = S.call, p = c.who, bg = bgFor(p), forced = c.id === 'dealt' || c.forced;
   const me = show(`${UI.sound()}${UI.gear()}<div class="cst"><div class="cface"><i></i><i></i><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>${esc(p.role)}${bond(p) ? `, ${bond(p)}` : ''}</p></div></div>
   <div class="ctalk" id="tk"></div>
-  <div class="foot cring">${forced ? '' : `<button class="rnd no" data-a="ignore"><svg viewBox="0 0 24 24"><g transform="rotate(135 12 12)"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></g></svg><span>Ignore</span></button>`}<button class="rnd yes" data-a="pickup" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></svg><span>Answer</span></button></div>`, 'pc ringing', `--fa:${bg};--fc:${on(bg)}`);
+  <div class="foot cring">${forced ? '' : `<button class="rnd no" data-a="ignore"><svg viewBox="0 0 24 24"><g transform="rotate(135 12 12)"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></g></svg><span>Ignore</span></button>`}<button class="rnd yes" data-a="pickup" aria-label="Answer"><svg viewBox="0 0 24 24"><path d="M7 3l3 4-2 3c1 3 3 5 6 6l3-2 4 3c0 2-2 4-4 4C10 20 4 13 3 7c0-2 2-4 4-4z"/></svg><span>Answer</span></button></div>`, 'pc ringing', `--fa:${bg};--fc:${on(bg)}`); UI.tips.at('calls', 'c');
   base = lookFor(p).face; face($('#fa'), p, { size: 460 }); face($('#fb'), p, { size: 460, talk: 1 });
   Snd.soon(p.key, c.lines); Snd.ring(); Prefs.buzz([120, 80, 120]);
   (async () => { while (UI.run() === me) await wait(400); Snd.stopRing(); })();
@@ -40,7 +40,7 @@ const options = L => { const op = $('#op'); op.innerHTML = L.map((o, i) => `<but
 acts.pickup = async () => {
   const S = UI.S(), c = S.call; if (!c || $('.pc.live')) return; cur = c.who; path = ''; Snd.stopRing(); Snd.play('pick');
   const sc = $('.pc'); sc.classList.remove('ringing', 'in'); sc.classList.add('live'); $('.cring').outerHTML = '<div class="foot copt" id="op"></div>';
-  await wait(380); for (const l of c.lines) { if (!await speak(l)) return; await wait(260); } if ($('#op')) options(c.opts);
+  await wait(380); for (const l of c.lines) { if (!await speak(l)) return; await wait(260); } if ($('#op')) { options(c.opts); UI.tips.show('calls'); }
 };
 /* tap anywhere to finish the sentence */
 app.addEventListener('pointerdown', e => { if (talkNow && !e.target.closest('button,#sh')) talkNow.skip(); });

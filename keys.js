@@ -22,6 +22,7 @@ addEventListener('keydown', e => {
   }
   if (/^[1-9]$/.test(e.key)) { const L = all(s, '.opt2,.gmt'), P = L.length ? L : all(s, '.part').length ? [...s.querySelectorAll('.part')] : all(s, '.offer'); const b = P[+e.key - 1]; if (b && !b.disabled) press(b); return; }
   if (e.key === 'p' || e.key === 'P') return void press(all(s, '[data-a=pause]')[0]);
+  if (e.key === '?') return void (s.id !== 'tip' && press(s.querySelector('.hp')));
   if (e.key === 'm' || e.key === 'M') return void press(all(s, '[data-a=sound]')[0]);
   if (/^Arrow/.test(e.key) && !s.querySelector('.taps')) { // walk through the buttons, nearest one in that direction
     const L = all(s, 'button,input').filter(b => b.tabIndex >= 0), at = document.activeElement; if (!L.length) return; e.preventDefault();

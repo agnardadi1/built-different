@@ -15,7 +15,7 @@ function money(f) {
   <div class="scroll mny">${led && led.news.length ? `<div class="mnw">${led.news.map(n => `<p class="${n[0] ? 'u' : 'd'}">${esc(n[1])}</p>`).join('')}</div>` : ''}
   ${led ? `<h3>Last season, ${yr(led.y)}</h3><div class="led">${led.lines.map(x => `<div class="${x[2] ? 'pd' : ''}"><span>${esc(x[0])}</span><b class="cond num ${x[1] > 0 ? 'u' : ''}">${x[1] > 0 ? '+' : ''}${$M(x[1])}</b></div>`).join('')}</div>` : ''}
   <h3>People who work for you</h3>${staff}<h3>Buy something</h3>${buys}<h3>Make it grow</h3><p class="mute mk">You put in a quarter of what you have. You can lose it.</p>${inv}</div>
-  <div class="foot"><button class="btn" data-a="mback">Back</button></div>`, 'mns', GREEN);
+  <div class="foot"><button class="btn" data-a="mback">Back</button></div>`, 'mns', GREEN); UI.tips.at('bank', '', 1);
   if (led && led.say) { const s = led.say; led.say = null; UI.save(); talk(s); }
 }
 /* somebody has something to say about it */
@@ -40,7 +40,7 @@ function fans(f) {
   <div class="scroll mny">${P.length > 1 ? `<h3>Year by year</h3><div class="cbars" style="--n:${Math.max(8, P.length)}" role="img" aria-label="Fans each season">${P.map((p, i) => `<div><em>${i === P.length - 1 || P.length < 8 || p.v === mx ? M.fmt(p.v) : ''}</em><u style="height:calc((100% - 38px) * ${Math.max(.03, p.v / mx).toFixed(3)});background:${col(p.t).a}"></u><span>’${String(p.y).slice(2)}</span></div>`).join('')}</div>` : ''}
   <h3>What they do for you</h3>${rows.map(r => `<div class="mc fr"><div><b>${r[0]}</b><span>${r[1]}</span></div></div>`).join('')}
   <h3>What moves the number</h3><p class="mute mk">Big nights and wins bring people in. So do trophies and some of the things you say on the phone. Sit out or go quiet, and they drift away.</p></div>
-  <div class="foot"><button class="btn" data-a="mback">Back</button></div>`, 'mns', '--fa:#ffc72c;--fc:#141414');
+  <div class="foot"><button class="btn" data-a="mback">Back</button></div>`, 'mns', '--fa:#ffc72c;--fc:#141414'); UI.tips.at('fans', '', 1);
 }
 acts.money = v => money(v); acts.fans = v => fans(v);
 return { money, fans };
