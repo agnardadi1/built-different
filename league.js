@@ -66,7 +66,7 @@ const peers = (k, n) => !H || !n ? [] : H.people.filter(p => p[COUNT[k]] === n).
 /* ---------- a finished career, kept for good ---------- */
 const KEEP = ['his', 'y', 'n', 't', 'tn', 'w', 'l', 'gp', 'm', 'a', 'tot', 'hi', 'add', 'champ', 'rounds', 'inPo', 'sc', 'ovr', 'sal', 'e', 'po', 'seed', 'ty'];
 function keep(S, F) {
-  const c = S.car, b = C.born(S); return { v: 1, h: c.hist.map(h => Object.fromEntries(KEEP.filter(k => h[k] !== undefined).map(k => [k, k === 'tot' ? h.tot.map(Math.round) : h[k]]))), age: C.age(S, 1), pick: S.pick || 0, ht: b.ht, pos: b.pos, o0: b.ovr, no: S.no, nat: S.nat || '', end: c.ended, cash: Math.round(c.cash), shoes: root.SP ? root.SP.years(S) : [], fans: root.M ? root.M.fol(S) : 0,
+  const c = S.car, b = C.born(S); return { v: 1, h: c.hist.map(h => Object.fromEntries(KEEP.filter(k => h[k] !== undefined).map(k => [k, k === 'tot' ? h.tot.map(Math.round) : h[k]]))), age: C.age(S, 1), pick: S.pick || 0, ht: b.ht, pos: b.pos, o0: b.ovr, no: S.no, nat: S.nat || '', end: c.ended, cash: Math.round(c.cash), shoes: root.SP ? root.SP.years(S) : [], worth: root.M ? Math.round(root.M.net(S)) : 0, life: root.M ? root.M.after(S) : null, fans: root.M ? root.M.fol(S) : 0,
     parts: E.PARTS.map(p => [p.k, S.parts[p.k] ? S.parts[p.k].n : '', S.parts[p.k] ? Math.round(S.parts[p.k].val) : 0]), all: STATS.map((_, i) => place(S, i)), rk: (c.log || []).map(x => [x.y, x.me.r, x.me.mvp]), scars: (c.scars || []).map(x => [x.y, x.inj]), nats: (c.nats || []).map(x => [x.ev, x.y, x.out, x.medal || 0]), riv: c.riv ? [c.riv.n, c.riv.rings] : null, up: F.leg.up };
 }
 

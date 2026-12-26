@@ -57,6 +57,9 @@ const LONG = [
   ['c3', 'Dynasty', 'Win three rings in one career', g => g.r >= 3],
   ['ctop', 'Out on top', 'Retire as the reigning champion', g => g.c.ended === 'choice' && g.H[g.H.length - 1].champ],
   ['c20', 'Twenty years', 'Play 20 seasons', g => g.H.length >= 20],
+  ['cschool', 'Three hundred kids', 'Build a school', g => !!(g.c.own && g.c.own.school)],
+  ['cgive', 'Less is more', 'Give up salary, and win a ring in the same season', g => !!g.c.gaveRing],
+  ['cbil', 'Nine zeros', 'Retire with a billion dollars', g => M.net(UI.S()) >= 1000],
   ['cgoat', 'The greatest', 'Get a career score of 88', g => g.F.leg.sc >= 88]
 ];
 const ALL = GOALS.concat(LONG), ROOK = ['roy', 'cheap', 'budroy', 'steal', 'mvp', 'dream', 'daily3', 'dare', 'score70', 'score90'];

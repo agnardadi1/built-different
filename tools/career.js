@@ -4,9 +4,9 @@ const N = +process.argv[2] || 100, avg = a => a.reduce((x, y) => x + y, 0) / a.l
 const st = c => process.env.STYLE ? +process.env.STYLE : c.st; // STYLE=2 plays everybody as a crafty finisher, to compare the three
 function build(skill) { const parts = {}, left = E.PARTS.map(p => p.k), seen = []; while (left.length) { const key = E.spin(seen); seen.push(key); const ps = E.pool(key).players; let b = null; const looks = skill === 'expert' ? 99 : skill === 'casual' ? 6 : 1; for (let i = 0; i < looks; i++) { const c = looks > 50 ? ps[i % ps.length] : E.pick(ps); for (const k of !parts.ht ? ['ht'] : looks > 1 ? left : [E.pick(left)]) { const v = k === 'ht' ? 62 + E.rnd() * 16 : k === 'en' ? 62 + E.rnd() * 14 : k === 'at' ? 64 + (c.v.at - 62) * .42 : E.move(k, c.v[k], parts.ht && parts.ht.val, c.v.ht); if (!b || v > b.v) b = { c, k, v }; } } const on = x => E.SK.includes(b.k) ? E.move(b.k, x, parts.ht.val, b.c.v.ht, b.k === 'fi' ? st(b.c) : 0) : x; parts[b.k] = { n: b.c.n, val: b.k === 'at' && process.env.AT ? +process.env.AT : on(b.c.v[b.k]), ...(b.k === 'ht' ? { f: 2 } : {}), ...(b.k === 'fi' ? { st: st(b.c) } : {}), ...(E.SK.includes(b.k) && !process.env.FULL ? { r: on(b.c.r[b.k]) } : {}) }; left.splice(left.indexOf(b.k), 1); } return parts; }
 /* somebody who uses everything the game offers: one GM talk per window, and staff he can afford */
-const GMS = { t: 0, ok: 0 };
+const GV = { n: 0, w: 0 }; const GMS = { t: 0, ok: 0 };
 function gm(S) { if (!G.open(S).ok) return; const t = G.table(S), o = ['type']; if (t.push.length) o.push('push', 'push'); if (t.rec.length) o.push('rec'); const w = E.pick(o), r = G.act(S, w, w === 'type' ? (G.needs(S).find(x => !x.pos) || { k: 'def' }).k : 0); GMS.t++; if (r.ok) GMS.ok++; if (/undefined|NaN/.test(JSON.stringify(r))) console.log('BAD GM', r); }
-function shop(S) { const c = M.wallet(S); for (const k in M.STAFF) if (c.bank > M.price(S, k) * 2) M.hire(S, k); for (const k in M.BUY) if (c.bank > M.price(S, k) * 3) M.buy(S, k); for (const k in M.INV) if (E.rnd() < .4) M.put(S, k); if (!(c.bank >= 0)) console.log('BAD BANK', c.bank); }
+function shop(S) { const c = M.wallet(S); for (const k in M.STAFF) for (let i = 0; i < 3; i++) if (M.level(S, k) < 3 && c.bank > M.price(S, k) * 3) M.hire(S, k); if (process.env.GIVE && E.rnd() < .5) { const h = M.helpers(S); if (h.length) { const n = h[0].n; M.give(S, n); GV.n++; GV.w += h[0].w; } } for (const k in M.BUY) if (c.bank > M.price(S, k) * 3) M.buy(S, k); for (const k in M.INV) if (E.rnd() < .4) M.put(S, k); if (!(c.bank >= 0)) console.log('BAD BANK', c.bank); }
 const NT = { n: 0, in: 0, m: [0, 0, 0, 0] }, RANG = {}, GR = []; let PR = 0;
 function ring(S, k) { RANG[k.id] = (RANG[k.id] || 0) + 1; let p = E.pick(k.opts)[0], q; while ((q = E.reply(S.T, S.se, k, p))) p = q.opts.filter(o => o[0] !== 'back')[0][0]; const a = E.answer(S.T, S.se, k, p); if (a.x) C.act(S, a.x); if (/undefined|NaN|\{/.test(a.t + k.lines.join() + k.title)) console.log('BAD TEXT', k.id, a.t, k.lines); }
 /* one season the way the page plays it. PLAN=win and PICK=hurt:play,shot:pass force what he chooses, to compare */
@@ -34,7 +34,7 @@ function career(skill, quit) {
     if (S.car.con.left < 1) { const L = C.offers(S); S.of = S.of || []; S.of.push(L.map(x => ({ ...x }))); C.sign(S, Math.floor(E.rnd() * L.length)); } }
   return { S, lg, L: C.legacy(S) };
 }
-module.exports = { career, build, STAT, ring };
+module.exports = { career, build, STAT, ring, GV };
 if (require.main === module) {
   for (const k of ['random', 'casual', 'expert']) {
     const R = Array.from({ length: N }, () => career(k)), bad = R.filter(r => r.S.car.hist.length !== r.S.car.len && !r.S.car.broke).length, lv = {}; R.forEach(r => lv[r.L.k] = (lv[r.L.k] || 0) + 1); const sc = R.map(r => r.L.sc);
