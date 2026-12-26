@@ -638,7 +638,7 @@ function awards(T, S) {
     mvp: mvp.slice(0, 5).map(strip), mvpRank: at(mvp), dpoy: dp.slice(0, 5).map(strip), dpoyRank: at(dp), roy: roy.slice(0, 5).map(strip), royRank: at(roy),
     six: sixth.slice(0, 3).map(strip), sixRank: at(sixth),
     allNba: at(nba) ? Math.ceil(at(nba) / 5) : 0, allDef: at(dp.slice(0, 10)) ? Math.ceil(at(dp.slice(0, 10)) / 5) : 0, allRook: at(roy.slice(0, 10)) ? (at(nba) ? 1 : Math.ceil(at(roy.slice(0, 10)) / 5)) : 0,
-    lead, elig: S.gp20 >= 65, board: { rank: my + 1, of: bd.length, from: from + 1, rows: bd.slice(from, from + 7).map(strip) }
+    nba: nba.map(x => [x.n, x.t, x.me ? 1 : 0]), df: dp.slice(0, 10).map(x => [x.n, x.t, x.me ? 1 : 0]), lead, elig: S.gp20 >= 65, board: { rank: my + 1, of: bd.length, from: from + 1, rows: bd.slice(from, from + 7).map(strip) }
   };
 }
 function allStar(T, S) { // checked at the break
@@ -756,6 +756,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { score, ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);
