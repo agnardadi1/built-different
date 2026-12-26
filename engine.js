@@ -16,8 +16,11 @@ const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
 const curve = (x, pts) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = pts[i - 1], [c, d] = pts[i]; return b + (d - b) * (x - a) / (c - a); } return pts[pts.length - 1][1]; };
 
 let DB = null, KEYS = [];
+let WHO = null;
+const ageOf = (x, y) => { const b = DB.now && DB.now[x.n]; return x.made || !b ? 19 + hash(x.n) % 4 + (x.yr || 1) - 1 : y - b; }; // how old somebody else in the league is. Real birthdays for real players
+const rookAge = n => { if (!WHO) { WHO = {}; DB.people.forEach((p, i) => { const a = DB.ages && DB.ages[i]; if (a) WHO[p[0]] = a[0]; }); } return clamp(WHO[n] || 21, 19, 25); };
 function init(db) {
-  DB = db; KEYS = Object.keys(db.pools);
+  DB = db; WHO = null; KEYS = Object.keys(db.pools);
 }
 /* pool rows: [person, season, pos, pts,reb,ast,stl,blk, 3p%,3pa,2p%, sh,fi,pl,re,de, how he finished, how much of an athlete he was] */
 function card(row) {
@@ -665,7 +668,7 @@ function playGame(T, S, P, sr) {
   const mine = A === mt || B === mt;
   if (mine) {
     const p = meOf(T);
-    if (S.shut !== undefined || S.nextOut || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
+    if (S.shut !== undefined || S.nextOut || S.scar || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
     else {
     m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m * (S.v5 ? root.MO.legs(S) * (S.play ? .93 : 1) : 1), mt);
     const e = (S.v5 ? (S.en - 60) * .022 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9; if (A === mt) ea += e; else eb += e; }
@@ -753,6 +756,6 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

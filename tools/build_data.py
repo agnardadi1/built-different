@@ -368,8 +368,18 @@ for i,s in enumerate(sk):
             r0=players[q[0]][3]
             if r0: B[next(j for j,e in enumerate(EDGE) if q[11+i]<e or e==100)].append(max(0,q[11+i]-r0[i]))
     gap.append([sorted(x)[len(x)//2] if x else 0 for x in B])
+# how old everybody is: the season he started, his age then (basketball-reference counts age on February 1), for the people list and for everybody in the league now
+first={};byname={}
+for r in rd('Player Season Info'):
+    if f(r['age'])>0:
+        y,p=int(r['season']),r['player_id']
+        if p not in first or y<first[p][0]: first[p]=(y,int(f(r['age'])))
+ages=[None]*len(players)
+for p,i in pix.items(): a=first.get(p); ages[i]=[a[1],a[0]-a[1]] if a else 0
+for q in rd('Player Season Info'):
+    if int(q['season'])==CUR: byname[q['player']]=int(q['season'])-int(f(q['age'],24))
 print('gap',gap,'no rookie season',sum(1 for x in players if not x[3]))
-json.dump(dict(gap=gap,built='2026-12-01',people=players,pools=P,teams=T),open(out,'w'),separators=(',',':'),ensure_ascii=False)
+json.dump(dict(ages=ages,now=byname,gap=gap,built='2026-12-01',people=players,pools=P,teams=T),open(out,'w'),separators=(',',':'),ensure_ascii=False)
 print(len(P),'pools',len(players),'people',len(T),'teams');print(multi[:12])
 ix={s:i for i,s in enumerate(sk)}
 allr={}

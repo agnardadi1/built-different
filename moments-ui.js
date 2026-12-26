@@ -9,7 +9,7 @@ let at = '', lock = 0;
 /* ---------- October: what is this season for? ---------- */
 function plan() {
   const S = S0(), t = E.myTeam(S.T), L = MO.plans(S), rk = E.ranked(S.T).indexOf(t) + 1; if (!L.includes(at)) at = S.car && L.includes(S.car.plan) ? S.car.plan : '';
-  show(`<div class="field" style="padding-bottom:20px"><div style="font-weight:700">${S.car ? `Season ${S.car.year}` : 'Your season'}</div><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px);margin:8px 0 6px">What is this year for?</h2><p style="font-weight:650;font-size:16px">The ${esc(nick(t.n))} are picked to finish ${ord(rk)} of 30. You find out in April if it worked.</p></div>
+  show(`<div class="field" style="padding-bottom:20px"><div style="font-weight:700">${S.car ? `Season ${S.car.year}. You are ${C.age(S)}` : 'Your season'}</div><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px);margin:8px 0 6px">What is this year for?</h2><p style="font-weight:650;font-size:16px">The ${esc(nick(t.n))} are picked to finish ${ord(rk)} of 30. You find out in April if it worked.</p></div>
   <div class="scroll plns">${L.map(k => { const p = MO.PLANS[k]; return `<button class="pln" data-a="plan" data-v="${k}" aria-pressed="${at === k}"><b>${p.n}</b>${UPDN(!S.car && k === 'body' ? { ...p, w: 'Fresh legs for the playoffs' } : p)}</button>`; }).join('')}</div>
   <div class="foot"><button class="btn" data-a="startplan" id="gop" ${at ? '' : 'disabled'}>${at ? 'Start the season' : 'Choose one'}</button></div>`, '', fld(t.t)); UI.tips.at('plan', '', 1);
 }

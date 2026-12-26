@@ -15,14 +15,14 @@ const MONTHS = [[7, 'October'], [19, 'November'], [33, 'December'], [48, 'Januar
 const PLANS = {
   award: { n: 'Chase the awards', w: 'More shots and more eyes on you', l: 'The team gets a little worse, and it wears you down', fx: 's10 f2 c-.6', drain: 1.12 },
   win: { n: 'Win games', w: 'The whole team plays better', l: 'Fewer points for you, so fewer votes', fx: 's-7 a5 d.4 c1', drain: 1 },
-  grow: { n: 'Get better', w: 'Your talent comes out faster', l: 'Extra work every day. You get tired, and you play a bit less', fx: 'm-1.5', drain: 1.22 },
-  body: { n: 'Protect your body', w: 'Fresh legs in spring, and you age slower', l: 'Two minutes less a night', fx: 'm-2', drain: .72 }
+  grow: { n: 'Get better', w: 'Your talent comes out almost twice as fast', l: 'Extra work every day. You get tired, and you play a bit less', fx: 'm-1', drain: 1.15 },
+  body: { n: 'Protect your body', w: 'This year ages you half as much, and your legs are fresh in spring', l: 'Two minutes less a night', fx: 'm-2', drain: .72 }
 };
-const plans = S => ['award', 'win', ...(S.car && CC().raw(S) && E.SK.some(k => CC().left(S, k) >= 2) ? ['grow'] : []), 'body'];
+const plans = S => ['award', 'win', ...(S.car && CC().raw(S) && CC().age(S) < 31 && E.SK.reduce((s, k) => s + Math.max(0, CC().left(S, k)), 0) >= 8 ? ['grow'] : []), ...(!S.car || CC().age(S) >= 28 ? ['body'] : [])]; // only what can really make a difference this year
 function begin(S, k) { // right before game 1
-  const se = S.se; se.v5 = 1; se.en = se.heavy ? 88 : 100; se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
+  const se = S.se; se.v5 = 1; se.en = se.heavy ? 88 : 100; se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.age = CC().age(S); se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
   if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); S.car.outNext = null; }
-  se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.4; if (S.car) S.car.plan = se.plan; return se.planL;
+  se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; return se.planL;
 }
 /* did it work? Said with what really happened */
 function verdict(S) {
@@ -30,7 +30,8 @@ function verdict(S) {
   if (se.plan === 'award') { const got = [A.mvpRank === 1 && 'MVP', A.dpoyRank === 1 && 'Defensive Player of the Year', A.royRank === 1 && 'Rookie of the Year', A.sixRank === 1 && 'Sixth Man of the Year', A.allNba && `All-NBA ${['', 'First', 'Second', 'Third'][A.allNba]} Team`, se.as && se.as.in && 'All-Star', A.allDef && 'All-Defensive', A.allRook && 'All-Rookie'].filter(Boolean); return { n, ok: got.length > 0, t: got.length ? `You got ${got.slice(0, 2).join(' and ')}.` : A.mvpRank && A.mvpRank <= 10 ? `${nth(A.mvpRank)} in the MVP race. Close, but nothing for the shelf.` : 'Nobody voted for you this time.' }; }
   if (se.plan === 'win') { const r = E.ranked(S.T).length && Object.values(S.T).filter(x => x.w > t.w).length + 1, moved = se.teams.length > 1, ok = won || r <= 6 || (!moved && r <= se.start - 4); return { n, ok, t: won ? 'You won all of it.' : `${t.w} wins, ${nth(r)} most in the league.${moved ? '' : ` You were picked to finish ${nth(se.start)}.`}` }; }
   if (se.plan === 'grow') { const g = se.got || 0; return { n, ok: g >= 2, t: g ? `${g} skill point${g > 1 ? 's' : ''} during the season. More comes out in the summer.` : 'The work did not show yet. Some of it comes out in the summer.' }; }
-  return { n, ok: se.gp >= 70, t: `${se.gp} of 82 games, and ${Math.round(se.en)}% energy left at the end.${S.car ? ' You will age a little slower.' : ''}` };
+  const out = 82 - se.gp, why = se.scar ? 'Your body had other plans.' : S.car && CC().age(S) >= 28 ? 'This year took about half of what it normally takes.' : 'Nothing worse than that.';
+  return { n, ok: !se.scar && se.gp >= 75, t: `You played ${se.gp} of 82 games${out > 7 && !se.scar ? ', so it did not keep you healthy' : ''}, with ${Math.round(se.en)}% energy at the end. ${why}` };
 }
 
 /* ---------- energy ----------
@@ -52,11 +53,20 @@ const KEYS = Object.keys(KNOCK), ONE = ['Sore ankle', 'Sick', 'Bruised hip', 'St
 const bad = (se, inj, n, k, why) => { se.inj = inj; se.out = Math.min(82, Math.max(1, Math.round(n))); (se.hurt = se.hurt || []).push({ d: se.day, inj, n: se.out, k, why }); se.news.push({ d: Math.max(0, se.day - 1), k: 'inj', t: `${inj}. Out ${games(se.out)}. ${why}.` }); };
 const feed = (se, t, good, i) => { se.feed.push({ d: se.day, t, good: good ? 1 : 0 }); if (i !== undefined && se.felt[i]) se.felt[i].after = t; };
 const credit = (se, i, v, up) => { const x = se.felt[i]; if (x) x.v += v; };
+/* the big ones. They cost you more than games: see scarred() in career.js. mo is months out, the summer takes four and a half */
+const BIG = { ach: ['Torn Achilles', 11, 'It felt like somebody kicked you from behind. Nobody was there.'], acl: ['Torn ACL', 12, 'Nobody touched you. You planted your foot, and the knee went.'], leg: ['Broken leg', 8, 'You came down wrong. The whole arena went quiet.'], back: ['Back surgery', 7, 'You could not stand up from the bench.'] };
+function serious(se, k, why, push, i) {
+  const d = se.day, left = Math.max(1, 82 - d), [inj, mo, how] = BIG[k]; const n = Math.round(mo * 13.7 - left - 4.5 * 13.7); se.scar = { k, inj, d, push: push ? 1 : 0 }; if (n > 4) se.nextOut = { n: Math.min(70, n), inj };
+  bad(se, inj, left, push ? 'push' : 'luck', why); feed(se, `${inj}. ${push ? `${why}. ` : `${how} `}Your season is over.`, 0, i);
+}
+/* how much easier you break. Real players miss a few more games every year after 30, and the long ones get more common */
+const brittle = se => { const a = se.age || 25; return a <= 28 ? .95 : a <= 38 ? .95 + (a - 28) * .12 : 2.15; };
+/* the chance of a big one, per season: about 1 in 45 when young, 1 in 13 at 37 */
+const grave = (se, p, m) => { const a = se.age || 25; return (a <= 28 ? .022 : Math.min(.1, .022 + (a - 28) * .0062)) / 76 * (m / 30) * (1.35 - .6 * E.durable(p.en)) * (se.plan === 'body' ? .7 : 1) * (se.en < 35 ? 1.4 : 1) * (1 - .1 * Math.min(2, se.care || 0)); };
 function worse(se, p) { // you kept playing on it, and it went
   const q = se.play, K = KNOCK[q.k], ach = q.k === 'calf' && rnd() < (q.bad ? .28 : .06), d = se.day; se.play = null;
-  if (ach) { // about 11 months. The summer takes five of them
-    const left = 82 - d; se.nextOut = { n: Math.round(clamp(11 * 13.7 - left - 4.5 * 13.7, 5, 60)), inj: 'Torn Achilles' }; bad(se, 'Torn Achilles', left, 'push', `You kept playing on the calf in ${month(q.d)}`); feed(se, `Your Achilles tore. You played on that calf in ${month(q.d)}. Season over, and next season starts without you.`, 0, q.i); credit(se, q.i, -9); return;
-  }
+  if (ach) { serious(se, 'ach', `You kept playing on the calf in ${month(q.d)}`, 1, q.i); credit(se, q.i, -9); return; }
+  if (q.k === 'back' && q.bad && rnd() < .3) { serious(se, 'back', `You kept playing on the back in ${month(q.d)}`, 1, q.i); credit(se, q.i, -7); return; }
   const n = 13 + Math.floor(-Math.log(rnd()) * (q.bad ? 13 : 7)); bad(se, K.big, Math.min(n, 45), 'push', `You kept playing on the ${K.part}`); feed(se, `The ${K.part} gave out. ${K.big}, out ${se.out} games. You chose to play on it in ${month(q.d)}.`, 0, q.i); credit(se, q.i, -se.out * .16);
 }
 /* called by simDay before my game: am I playing, and how well */
@@ -73,10 +83,11 @@ function after(T, se, p, g) {
   const d = se.day; if (d === BREAK) se.en = Math.min(100, se.en + (se.as && se.as.in ? 9 : 15)); if (!g) return; if (!g.box) return;
   se.en = clamp(se.en - spent(se, p, g.m) + .62, 5, 100);
   if (se.play) { if (rnd() < KNOCK[se.play.k].r * (se.play.bad ? 3.2 : .55) * (g.m / 32)) return worse(se, p); if (--se.play.left <= 0) { const q = se.play; se.play = null; se.healed = { ...(se.healed || {}), [q.k]: 1 }; feed(se, `The ${KNOCK[q.k].part} feels normal again. You played through it and got away with it.`, 1, q.i); credit(se, q.i, .8); } return; }
-  const dur = E.durable(p.en), h = (.0212 - .0140 * dur) * (g.m / 30) * (1 - .15 * (se.care || 0)) * (se.safe || 1) * (p.st === 3 ? 1.12 : 1) * (1 - .2 * E.legs(p.at)) * (se.heavy ? 1.25 : 1); if (rnd() >= h || se.knock || d >= 81) return;
+  if (d > 3 && d < 81 && !se.knock && rnd() < grave(se, p, g.m)) { const z = rnd(), old = (se.age || 25) >= 31; return serious(se, z < (old ? .32 : .5) ? 'acl' : z < (old ? .68 : .66) ? 'ach' : z < (old ? .84 : .88) ? 'leg' : 'back', se.heavy && rnd() < .3 ? 'You never really rested after the national team' : 'Nothing you did'); }
+  const dur = E.durable(p.en), h = (.0212 - .0140 * dur) * (g.m / 30) * (1 - .15 * (se.care || 0)) * (se.safe || 1) * (p.st === 3 ? 1.12 : 1) * (1 - .2 * E.legs(p.at)) * (se.heavy ? 1.25 : 1) * brittle(se); if (rnd() >= h || se.knock || d >= 81) return;
   const u = rnd(), WHY = se.heavy && rnd() < .2 ? 'You never really rested after the national team' : pick(['Nobody did anything wrong', 'It happens on a play you make every night', 'You landed on somebody\'s foot']);
   if (u < .33) return bad(se, pick(ONE), 1, 'luck', 'The kind that costs one night');
-  if (u > .885) { if (rnd() < .1 && d > 3) { se.nextOut = { n: Math.round(clamp(12 * 13.7 - (82 - d) - 4.5 * 13.7, 10, 70)), inj: 'Torn ACL' }; bad(se, 'Torn ACL', 82 - d, 'luck', 'No contact. You planted your foot and it was gone'); feed(se, 'You tore your ACL. The season is over, and you will miss the start of the next one.', 0); return; } const k = pick(KEYS); return bad(se, KNOCK[k].big, 14 + Math.floor(-Math.log(rnd()) * 8), 'luck', WHY); }
+  if (u > .9 - .06 * (brittle(se) - 1)) { const k = pick(KEYS); return bad(se, KNOCK[k].big, 14 + Math.floor(-Math.log(rnd()) * 8), 'luck', WHY); }
   let x = rnd() * sum(KEYS, k => KNOCK[k].w * (se.healed && se.healed[k] ? 1.41 : 1)), k = 'ankle'; for (const q of KEYS) { x -= KNOCK[q].w * (se.healed && se.healed[q] ? 1.41 : 1); if (x <= 0) { k = q; break; } } // an ankle you sprained once is 1.41 times as likely to go again
   se.knock = { k, d, n: Math.max(2, Math.round(KNOCK[k].n * (.7 + rnd() * .7))), bad: rnd() < .3 ? 1 : 0 };
 }
@@ -263,7 +274,7 @@ function step(S, who) { // after every game. Returns 'mo', 'call' or nothing
   if (se.swap) return 'swap'; if (d - lastD < GAP && n) return '';
   const pr = se.prom.find(p => d - p.day >= 24); if (pr && !se.out) { const k = E.promise(T, se, pr, who); if (k) { S.call = k; st.push({ id: k.id, d }); return 'call'; } }
   if (n >= LIMIT) return '';
-  const c = look(S), can = id => { if ((se.out > 0 || se.shut !== undefined) && id !== 'sign') return false; const m = M[id]; const had = st.filter(x => x.id === id).length; if (had && id !== 'home' && !(id === 'duel' && had < 2 && se.roll.duel < .5 && d - lastD > 12)) return false; if (se.roll[id] === undefined) se.roll[id] = rnd(); return se.roll[id] < (typeof m.how === 'function' ? m.how(S, c) : m.how) && m.if(S, c); };
+  const c = look(S), can = id => { if ((se.out > 0 || se.shut !== undefined) && (id !== 'sign' || se.scar)) return false; const m = M[id]; const had = st.filter(x => x.id === id).length; if (had && id !== 'home' && !(id === 'duel' && had < 2 && se.roll.duel < .5 && d - lastD > 12)) return false; if (se.roll[id] === undefined) se.roll[id] = rnd(); return se.roll[id] < (typeof m.how === 'function' ? m.how(S, c) : m.how) && m.if(S, c); };
   for (const id of ORDER) if (can(id)) return open(S, id);
   if (se.roll.talk === undefined) se.roll.talk = rnd(); if (!st.some(x => TALKS.includes(x.id)) && d >= 9 && d <= 44 && !se.out && se.roll.talk < (se.old ? .75 : .9) && d >= 9 + se.roll.talk * 26) { const k = E.talk(T, se, TALKS, d < 22 ? 0 : 1, who); if (k) { S.call = k; st.push({ id: k.id, d }); return 'call'; } }
   return '';
