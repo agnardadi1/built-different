@@ -664,7 +664,12 @@ function bracket(T) {
   return P;
 }
 const RN = ['First round', 'Conference semifinals', 'Conference finals', 'NBA Finals'];
-function playGame(T, S, P, sr) {
+/* a game is final: into the series, and into your playoff numbers */
+function putGame(P, sr, g) {
+  sr.w[g.a > g.b ? 0 : 1]++; if (g.box) { P.box = P.box || { gp: 0, t: [0, 0, 0, 0, 0], hi: 0 }; P.box.gp++; g.box.forEach((x, i) => P.box.t[i] += x); P.box.hi = Math.max(P.box.hi, g.box[0]); }
+  sr.g.push(g); if (Math.max(...sr.w) === 4) sr.win = sr.w[0] === 4 ? sr.a : sr.b; return g;
+}
+function playGame(T, S, P, sr, who) { // who: the whole save, when somebody is there to play the last minute himself
   const n = sr.g.length, homeA = [1, 1, 0, 0, 1, 0, 1][n]; const mt = myTeam(T); const A = T[sr.a], B = T[sr.b];
   let ea = 0, eb = 0, box = null, m = 0;
   const mine = A === mt || B === mt;
@@ -672,14 +677,15 @@ function playGame(T, S, P, sr) {
     const p = meOf(T);
     if (S.shut !== undefined || S.nextOut || S.scar || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
     else {
-    m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m * (S.v5 ? root.MO.legs(S) * (S.play ? .93 : 1) : 1), mt);
-    const e = (S.v5 ? (S.en - 75) * .022 * m / 36 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9 * m / 36; if (A === mt) ea += e; else eb += e; }
+    const X = root.PO ? root.PO.extra(sr) : { v: 0, s: 1, m: 0, en: 0 }; if (X.en && S.en !== undefined) S.en = Math.max(5, S.en - X.en);
+    m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + X.m + gauss() * 2.4, 0, 46); box = boxLine(p, m * X.s * (S.v5 ? root.MO.legs(S) * (S.play ? .93 : 1) : 1), mt);
+    const e = (S.v5 ? (S.en - 75) * .022 * m / 36 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9 * m / 36 + X.v - clamp((p.ovr - 76) * .24, 0, 3.8); if (A === mt) ea += e; else eb += e; } // in the playoffs they build their whole defense around a star
   }
   let mg = Math.round((A.net - B.net) * 1.75 + ea - eb + (homeA ? 2.6 : -2.6) + gauss() * 10.6) || (rnd() < .5 ? 1 : -1);
-  const my = Math.round(109 + gauss() * 8 + mg / 2); sr.w[mg > 0 ? 0 : 1]++;
-  const g = { a: my, b: my - mg, m: Math.round(m) }; if (box) { g.box = box; P.box = P.box || { gp: 0, t: [0, 0, 0, 0, 0], hi: 0 }; P.box.gp++; box.forEach((x, i) => P.box.t[i] += x); P.box.hi = Math.max(P.box.hi, box[0]); }
-  sr.g.push(g); if (Math.max(...sr.w) === 4) sr.win = sr.w[0] === 4 ? sr.a : sr.b;
-  return g;
+  const my = Math.round(109 + gauss() * 8 + mg / 2);
+  const g = { a: my, b: my - mg, m: Math.round(m) }; if (box) g.box = box;
+  if (who && mine && root.PO.isClose(who, sr, g)) { root.PO.begin(who, sr, g); return null; }
+  putGame(P, sr, g); if (who && mine) root.PO.check(who, sr); return g;
 }
 const mySeries = (T, P) => { const t = myTeam(T).t; return P.r[P.round] && P.r[P.round].find(s => s.a === t || s.b === t); };
 function finishRound(T, S, P) {
@@ -760,6 +766,6 @@ function turning(S) {
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
 const nickOf = n => /Trail Blazers$/.test(n) ? 'Trail Blazers' : n.split(' ').pop();
-const api = { nickOf, score, ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+const api = { putGame, nickOf, score, ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
 if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); require('./moments-more.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

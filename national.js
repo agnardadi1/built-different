@@ -16,7 +16,7 @@ function event(y, c) { const k = y % 4; return k === 3 ? { k: 'wc', n: 'World Cu
 const now = S => CC().year(S) - 1; // the summer you are standing in
 const bar = c => curve(BY[c].s, [[-5, 45], [0, 50], [6, 61], [11, 68], [15, 72], [20, 76], [24, 79], [30, 85]]); // how good you must be to make the team
 /* is there a call this summer? ovr is you, today */
-function invite(S) { const c = S.car, ev = c && event(now(S), S.nat); if (!ev || c.natSum === now(S) || CC().over(S)) return null; const o = E.meOf(S.T).ovr; return S.nat ? { ev, ok: o >= bar(S.nat), bar: Math.round(bar(S.nat)) } : { ev, ok: o >= 68, bar: 68 }; }
+function invite(S) { const c = S.car, ev = c && event(now(S), S.nat); if (!ev || c.natSum === now(S) || CC().over(S) || ev.k === 'cup' && E.hash(`${S.n}${ev.y}`) % 10 < 6) return null; const o = E.meOf(S.T).ovr; return S.nat ? { ev, ok: o >= bar(S.nat), bar: Math.round(bar(S.nat)) } : { ev, ok: o >= 68, bar: 68 }; }
 const FIELD = { wc: 24, oly: 12, cup: 16 }, STRAIGHT = { wc: { E: 8, M: 5, F: 3, A: 5 }, cup: { E: 15, M: 8, F: 8, A: 8 } };
 function game(st, opp, me, p, str) { // one night. str is your team with you in it
   const mg0 = str - opp.s + gauss() * 10.5, use = 1 + clamp((14 - me.s) * .014, -.12, .28), m = clamp(p.nm + gauss() * 2.5, 6, 38), hot = Math.exp(gauss() * .24 - .03);

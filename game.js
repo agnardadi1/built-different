@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '5.7.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '5.8.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -382,7 +382,7 @@ function allStar() {
 const ringing = () => UIphone.ringing();
 
 const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), full: () => { warned = 0; noSave(); }, hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI);
+const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI); UI.po = playoffsUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */
@@ -396,17 +396,19 @@ function seasonEnd() {
 }
 acts.po = () => go('playoffs');
 screens.playoffs = () => {
+  if (S.P && S.P.fin) return UI.po.minute(); if (S.P && S.P.ask) return UI.po.ask();
   const P = S.P, t = E.myTeam(S.T), s = E.mySeries(S.T, P); if (!s) return P && P.champ && LG.run(S) ? acts.poafter() : go('wrap');
   const me = s.a === t.t, o = me ? s.b : s.a, w = me ? s.w : [s.w[1], s.w[0]], os = me ? s.sb : s.sa;
+  { const v = PO.verdict(S, s); if (v) { s.said = v; s.sat = s.g.length; save(); } else if (s.said && s.g.length > s.sat) { s.said = ''; } }
   const bd = x => { const c = col(x); return `<div class="bdg cond" style="--a:${c.a};--b:${c.b};--c:${on(c.a)}">${x}</div>`; };
   const over = s.win; const won = over === t.t; const champ = won && P.round === 3;
   show(`<div class="field" style="padding-bottom:20px"><button class="chip dk tsk" data-a="league" data-v="playoffs">Teams</button><div style="font-weight:700;margin-bottom:14px">${E.RN[P.round]}</div><div class="ser"><div>${bd(t.t)}<span>${esc(nick(t.n))}</span></div><div class="cond num">${w[0]}–${w[1]}</div><div>${bd(o)}<span>${os} ${esc(nick(S.T[o].n))}</span></div></div></div>
-  <div class="scroll" id="gl">${s.g.length ? s.g.map((g, i) => gRow(g, i, me)).reverse().join('') : `<div class="mid" style="height:100%"><p class="wide" style="font-size:27px">First to four.</p><p class="mute" style="font-size:17px">They won ${S.T[o].w} games and play ${S.T[o].net > t.net + 2 ? 'better than you do. Somebody has to get hot.' : S.T[o].net < t.net - 2 ? 'worse than you do. Finish it early.' : 'about as well as you do. Coin flip.'}</p></div>`}</div>
+  <div class="scroll" id="gl">${s.said ? `<p class="psaid">${esc(s.said)}</p>` : ''}${s.g.length ? s.g.map((g, i) => gRow(g, i, me)).reverse().join('') : `<div class="mid" style="height:100%"><p class="wide" style="font-size:27px">First to four.</p><p class="mute" style="font-size:17px">They won ${S.T[o].w} games and play ${S.T[o].net > t.net + 2 ? 'better than you do. Somebody has to get hot.' : S.T[o].net < t.net - 2 ? 'worse than you do. Finish it early.' : 'about as well as you do. Coin flip.'}</p></div>`}</div>
   <div class="foot">${over ? `<button class="btn" data-a="${champ || !won ? 'poend' : 'pnext'}">${champ ? 'Lift the trophy' : won ? `On to the ${E.RN[P.round + 1].replace('NBA ', '').toLowerCase()}` : 'See your playoffs'}</button>` : `<button class="btn" data-a="game">Play game ${s.g.length + 1}</button>${vet() ? '<div class="two"><button class="btn sec" data-a="series">Finish series</button><button class="btn sec" data-a="allpo">Finish playoffs</button></div>' : '<button class="btn sec" data-a="series">Play out the series</button>'}`}</div>`, '', fld(t.t)); UI.tips.at('playoffs', '', 1);
   app.firstElementChild.classList.remove('in');
 };
-const gRow = (g, i, me) => { const my = me ? g.a : g.b, op = me ? g.b : g.a; return `<div class="gm"><span class="cond" style="color:${my > op ? 'var(--win)' : 'var(--mute)'}">${my}–${op}</span><span>Game ${i + 1}<br><span class="mute" style="font-size:14px">${my > op ? 'Win' : 'Loss'}</span></span><em>${g.box ? `${g.box[0]} pts, ${g.box[1]} reb, ${g.box[2]} ast<br>${g.box[3]} stl, ${g.box[4]} blk` : ''}</em></div>`; };
-acts.game = () => { const s = E.mySeries(S.T, S.P); if (!s.win) E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); };
+const gRow = (g, i, me) => { const my = me ? g.a : g.b, op = me ? g.b : g.a; return `<div class="gm"><span class="cond" style="color:${my > op ? 'var(--win)' : 'var(--mute)'}">${my}–${op}</span><span>Game ${i + 1}<br><span class="mute" style="font-size:14px">${g.fin ? my > op ? 'Close win' : 'Close loss' : my > op ? 'Win' : 'Loss'}</span></span><em>${g.box ? `${g.box[0]} pts, ${g.box[1]} reb, ${g.box[2]} ast<br>${g.box[3]} stl, ${g.box[4]} blk` : ''}</em></div>`; };
+acts.game = () => { const s = E.mySeries(S.T, S.P); if (!s.win) E.playGame(S.T, S.se, S.P, s, S); save(); screens.playoffs(); };
 acts.series = async () => { const s = E.mySeries(S.T, S.P); while (!s.win) { E.playGame(S.T, S.se, S.P, s); save(); screens.playoffs(); const me = run; app.querySelectorAll('.foot').forEach(f => f.style.visibility = s.win ? '' : 'hidden'); await wait(420); if (run !== me) return; } };
 acts.allpo = () => { const t = E.myTeam(S.T).t; for (;;) { const s = E.mySeries(S.T, S.P); while (!s.win) E.playGame(S.T, S.se, S.P, s); if (s.win !== t || S.P.round === 3) break; E.finishRound(S.T, S.se, S.P); } save(); screens.playoffs(); };
 acts.pnext = () => { E.finishRound(S.T, S.se, S.P); save(); screens.playoffs(); };
