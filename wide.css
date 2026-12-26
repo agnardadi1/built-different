@@ -46,7 +46,7 @@ h3{font-size:18px}
 
 /* make your player */
 .scr.who{padding-left:var(--l)}.scr.who .figwrap{position:absolute;left:0;top:0;bottom:0;width:var(--l);padding:5vh 0!important;align-items:center;-webkit-mask:none!important;mask:none!important}.scr.who .fig{height:min(82vh,860px)}
-#pv[data-zoom=head] #mf{transform:scale(1.5)}
+#pv[data-zoom=head]{align-items:flex-end!important;padding-bottom:0!important}.scr.who .fig.hd{height:auto;width:min(100%,82vh)}
 .scr.who>.top{background:#fff;padding:clamp(28px,7vh,72px) var(--p) 10px;color:var(--ink)}.scr.who .mkh h2{font-size:clamp(30px,3vw,44px);color:var(--ink)}
 .scr.who .foot{flex:1;border-radius:0;padding:10px var(--p) clamp(28px,6vh,60px);grid-template-rows:auto 1fr auto;gap:18px;min-height:0}.scr.who .tabs{flex-wrap:wrap;margin:0 -13px;padding:0;overflow:visible;align-self:start}.tabs button{font-size:17px;min-height:50px}.tabs button:hover{color:var(--ink)}
 .opts,.opts.o-extra{height:auto;min-height:0;margin:0;padding:6px 4px;overflow:hidden auto;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;touch-action:pan-y}.opts.o-hair,.opts.o-beard,.opts.o-face{padding:8px 6px;gap:18px 16px}.opts.o-skin,.opts.o-eyes,.opts.o-hc{align-content:start;gap:14px;overflow:visible}.opts.o-tat{align-content:start;gap:12px}.sw{height:74px}.pic{width:124px;font-size:14.5px}.pic canvas{width:124px;height:124px}

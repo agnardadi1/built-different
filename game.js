@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '5.9.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '6.0.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -125,7 +125,7 @@ acts.fresh = mode => {
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
   acts.tab('who'); UI.tips.at('maker', '.mkh', 1);
 };
-const paintMk = () => Body.draw($('#mf canvas'), kitParts(), { look: mk.look, no: mk.no || '0', zoom: 1.7 });
+const paintMk = () => { const f = $('#mf'), cv = f.firstElementChild, z = $('#pv').dataset.zoom; f.classList.toggle('hd', !!z); if (z) Body.head(cv, mk.look, KIT, '', 720); else Body.draw(cv, kitParts(), { look: mk.look, no: mk.no || '0' }); }; // picking hair or a beard shows his face, everything else shows all of him
 acts.tab = k => {
   mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: Prefs.calm ? 'auto' : 'smooth' }); });
   $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map((c, i) => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : `${{ hc: 'Hair', skin: 'Skin', eyes: 'Eyes' }[key] || 'Color'} ${i + 1} of ${list.length}`}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
@@ -143,7 +143,7 @@ acts.rename = (_, b) => { mk.n = E.madeUp(18); mk.typed = false; const i = $('#n
 acts.own = () => { mk.n = mk.own; mk.typed = true; $('#nm').value = mk.n; };
 let shotRun = 0;
 async function shots() { // the little portraits, one per frame so nothing stutters
-  const me = ++shotRun, list = [...app.querySelectorAll('.pic canvas')]; for (const cv of list) { await new Promise(r => requestAnimationFrame(r)); if (me !== shotRun || !cv.isConnected) return; const l = { ...mk.look, [cv.dataset.k]: +cv.dataset.i }; if (cv.dataset.k === 'hair' && l.hc === 'team') l.hc = Body.HAIRC[2]; Body.head(cv, l, KIT); cv.classList.add('on'); }
+  const me = ++shotRun, list = [...app.querySelectorAll('.pic canvas')]; for (const cv of list) { await new Promise(r => requestAnimationFrame(r)); if (me !== shotRun || !cv.isConnected) return; const l = { ...mk.look, [cv.dataset.k]: +cv.dataset.i }; if (cv.dataset.k === 'hair' && l.hc === 'team') l.hc = Body.HAIRC[2]; Body.head(cv, l, KIT, '', 216, cv.dataset.k !== 'hair'); cv.classList.add('on'); }
 }
 acts.set = v => { const i = v.indexOf(':'), k = v.slice(0, i), x = v.slice(i + 1); mk.look[k] = /^\d+$/.test(x) ? +x : x; app.querySelectorAll(`[data-a=set][data-v^="${k}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); paintMk(); bounce(); };
 acts.tog = (k, b) => { mk.look[k] = mk.look[k] ? 0 : 1; b.setAttribute('aria-pressed', !!mk.look[k]); paintMk(); bounce(); };
@@ -284,7 +284,7 @@ const drow = p => { const c = col(p.t); return `<div class="dr" style="--a:${c.a
 let skipD = false; acts.skipd = () => { skipD = true; };
 acts.reveal = () => screens.reveal();
 screens.reveal = async () => {
-  const b = meB(), pk = isRaw() ? pkB() : null, t = E.myTeam(S.T), px = roomy.matches ? Math.min(6, innerHeight * .74 / 107) : innerHeight < 700 ? 2 : 2.9, body = 1.2; // picture height over floor-to-crown height
+  const b = meB(), pk = isRaw() ? pkB() : null, t = E.myTeam(S.T), px = roomy.matches ? Math.min(6, innerHeight * .74 / 107) : innerHeight < 700 ? 2 : 2.9, body = 1.056; // picture height over floor-to-crown height
   const me = show(`<div class="top"><h2 class="wide" style="font-size:28px">${esc(S.n)}</h2></div>
   <div class="ovr"><div class="ov cond num" id="ov">??</div><div><b style="font-size:19px">${pk ? 'Overall today' : 'Overall'}</b><p id="rl">${E.htStr(b.ht)}, ${E.POSN[b.pos].toLowerCase()}. The last thing nobody knows.</p></div></div>
   <div class="reveal"><div class="ruler" style="height:${px * 107}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" style="bottom:${b.ht * px}px;opacity:1"></div>${fig(suited(), { no: S.no, style: `height:${78 * body * px}px;transform:scale(${(b.ht / 78).toFixed(3)})` })}</div><div class="bars" id="br"></div></div>
@@ -444,7 +444,7 @@ addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ on: !!S && !$('.home') }));
 async function start(d) {
   let dead = 0;
-  try { const r = await fetch('data.json' + Q); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l && !dead) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }); }
+  try { const r = await fetch('data.json' + Q); if (!r.ok) throw 0; E.init(await r.json()); await Body.load(p => { const l = document.getElementById('load'); if (l && !dead) l.textContent = `Lacing up, ${Math.round(p * 100)}%`; }, [lookOf(), { ...Body.START, ...((store.get(KEY) || {}).look || {}) }]); }
   catch (e) { const l = document.getElementById('load'); dead = 1; if (l) { l.textContent = 'The game did not load all the way. Check your connection.'; l.insertAdjacentHTML('afterend', '<button class="btn" id="rel" style="margin-top:16px;max-width:260px">Try again</button>'); document.getElementById('rel').onclick = () => location.reload(); } return; }
   X.found(); X.readLink(); if (d && d.on && store.get(KEY)) acts.resume(); else home();
 }

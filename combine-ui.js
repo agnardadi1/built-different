@@ -15,7 +15,7 @@ async function tape() {
   const s = S(), r = s.cb.r, H = roomy.matches ? Math.min(620, innerHeight * .56) : innerHeight < 620 ? 236 : innerHeight < 760 ? 280 : 320, px = H / 98, small = .7;
   const me = show(`${top('The combine', 0)}<p class="cbp" id="sy">Shoes off. Stand against the wall.</p>
   <div class="cbh off" id="hh"><b class="cond num">${E.htStr(r.ht)}</b><em>${E.cm(r.ht)} cm, ${rk('ht')}</em></div>
-  <div class="cbw"><div class="ruler" style="height:${H}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" id="mk"></div>${fig(s.parts, { no: s.no, style: `height:${78 * 1.2 * px}px;transform:scale(${small})` })}</div>
+  <div class="cbw"><div class="ruler" style="height:${H}px">${[60, 66, 72, 78, 84, 90].map(i => `<span style="bottom:${i * px}px"><em>${E.htStr(i)}</em></span>`).join('')}<div class="mark" id="mk"></div>${fig(s.parts, { no: s.no, style: `height:${78 * 1.056 * px}px;transform:scale(${small})` })}</div>
   <div class="cbc">${stat('wing')}${stat('reach')}</div></div>${foot('On to the jump', 'cbstep', 1)}`, 'wrap cb', ORANGE); UI.tips.at('combine', '.cbt');
   hide(); $('#nx').style.visibility = 'hidden'; await wait(1100); if (UI.run() !== me) return;
   const f = $('.cb .fig'), m = $('#mk'); f.style.transform = `scale(${(r.ht / 78).toFixed(3)})`; Snd.play('whoosh'); m.style.cssText = `bottom:${r.ht * px}px;opacity:1`;
@@ -27,7 +27,7 @@ async function tape() {
 async function jump() {
   const s = S(), r = s.cb.r, H = roomy.matches ? Math.min(680, innerHeight * .62) : innerHeight < 620 ? 268 : innerHeight < 760 ? 370 : 520, px = H / 162, th = r.reach + r.mv, over = th - CB.RIM, n = v => v % 1 ? v.toFixed(1) : v;
   const me = show(`${top('Now jump', 1)}<p class="cbp" id="sy">The rim is ten feet up. How far past it can you reach?</p>
-  <div class="cbw"><div class="hoop" style="height:${H}px"><div class="brd" style="bottom:${(CB.RIM + 6) * px}px;height:${24 * px}px"></div><div class="rim" style="bottom:${CB.RIM * px}px"></div><div class="mark" id="mk"></div><div class="jp" id="jp">${fig(s.parts, { no: s.no, style: `height:${r.ht * 1.2 * px}px` })}</div></div>
+  <div class="cbw"><div class="hoop" style="height:${H}px"><div class="brd" style="bottom:${(CB.RIM + 6) * px}px;height:${24 * px}px"></div><div class="rim" style="bottom:${CB.RIM * px}px"></div><div class="mark" id="mk"></div><div class="jp" id="jp">${fig(s.parts, { no: s.no, style: `height:${r.ht * 1.056 * px}px` })}</div></div>
   <div class="cbc">${stat('sv')}${stat('mv')}<div class="cbs" id="c-top"><span>Highest touch</span><b class="cond num">${E.htStr(Math.round(th))}</b><em>${over >= 0 ? `${n(over)}" over the rim` : `${n(-over)}" under the rim`}</em></div></div></div>${foot('On to the floor drills', 'cbstep', 2)}`, 'wrap cb', PURPLE); UI.tips.at('combine', '.cbt');
   hide(); $('#nx').style.visibility = 'hidden'; const j = $('#jp'), hop = (inch, ms) => { if (UI.calm) return; j.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.06,.88)', offset: .22, easing: 'cubic-bezier(.1,.7,.3,1)' }, { transform: `translateY(${-inch * px}px) scale(.97,1.05)`, offset: .56, easing: 'cubic-bezier(.7,0,.9,.4)' }, { transform: 'scale(1.05,.92)', offset: .88 }, { transform: 'none' }], { duration: ms }); };
   await wait(1200); if (UI.run() !== me) return; hop(r.sv, 1050); await wait(560); if (UI.run() !== me) return; pop('c-sv');

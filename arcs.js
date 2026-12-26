@@ -10,15 +10,15 @@ const n = (b, s, say, opts) => ({ b, s, say, opts });
 
 /* face: 0 cool, 1 fierce, 2 happy, 3 chill, 4 game face. pitch: how the voice sounds when there is no recording */
 const PEOPLE = {
-  agent: { name: 'Dana Reyes', role: 'Your agent', bg: '#f47b2a', pitch: 1.15, look: { skin: '#c4855a', hair: 10, hc: '#3a2416', beard: 0, face: 0, eyes: '#5a3216', ear: 2 } },
-  coach: { role: 'Head coach', pitch: .62, look: { skin: '#dca57c', hair: 11, hc: '#9a9a9e', beard: 4, face: 4, eyes: '#3f78b5' } },
+  agent: { name: 'Dana Reyes', role: 'Your agent', bg: '#f47b2a', pitch: 1.15, look: { skin: '#c4855a', hair: 10, hc: '#3a2416', beard: 0, face: 0, eyes: '#5a3216', ear: 2, w: 1, top: 'blazer' } },
+  coach: { role: 'Head coach', pitch: .62, look: { skin: '#dca57c', hair: 11, hc: '#9a9a9e', beard: 4, face: 0, eyes: '#3f78b5', top: 'polo' } },
   doc: { role: 'Team doctor', bg: '#dfeae8', pitch: 1, look: { skin: '#dca57c', hair: 10, hc: '#3a2416', beard: 0, face: 0, eyes: '#4d7a43' } },
-  gm: { role: 'General manager', bg: '#1f3a5f', pitch: .78, look: { skin: '#6b4029', hair: 1, hc: '#17120f', beard: 0, face: 0, eyes: '#1d1410', glass: 3 } },
+  gm: { role: 'General manager', bg: '#1f3a5f', pitch: .78, look: { skin: '#6b4029', hair: 1, hc: '#17120f', beard: 0, face: 0, eyes: '#1d1410', glass: 3, top: 'suit' } },
   mate: { role: 'Teammate', pitch: .95, look: { hair: 5, face: 3, band: 1, ear: 1 } },
-  mom: { name: 'Mom', role: 'Your mother', bg: '#c8325b', pitch: 1.4, look: { hair: 9, hc: '#17120f', beard: 0, face: 2, ear: 1 } },
-  press: { name: 'Marcus Webb', role: 'Beat reporter', bg: '#ffc72c', pitch: 1.05, look: { skin: '#9a5f3c', hair: 8, hc: '#17120f', beard: 3, face: 0, eyes: '#5a3216', glass: 3 } },
-  brand: { name: 'Chase Lindqvist', role: 'Shoe company', bg: '#00857c', pitch: 1.25, look: { skin: '#f0c3a0', hair: 11, hc: '#d9b26a', beard: 0, face: 2, eyes: '#3f78b5', glass: 2 } },
-  pat: { name: 'Big Pat', role: 'Equipment manager', bg: '#3d6b35', pitch: .5, look: { skin: '#f0c3a0', hair: 0, beard: 2, hc: '#a5522b', face: 3, eyes: '#4d7a43' } },
+  mom: { name: 'Mom', role: 'Your mother', bg: '#c8325b', pitch: 1.4, look: { hair: 12, hc: '#17120f', beard: 0, face: 2, ear: 2, w: 1, top: 'blouse' } },
+  press: { name: 'Marcus Webb', role: 'Beat reporter', bg: '#ffc72c', pitch: 1.05, look: { skin: '#9a5f3c', hair: 8, hc: '#17120f', beard: 3, face: 0, eyes: '#5a3216', glass: 3, top: 'polo' } },
+  brand: { name: 'Chase Lindqvist', role: 'Shoe company', bg: '#00857c', pitch: 1.25, look: { skin: '#f0c3a0', hair: 11, hc: '#d9b26a', beard: 0, face: 2, eyes: '#3f78b5', top: 'suit' } },
+  pat: { name: 'Big Pat', role: 'Equipment manager', bg: '#3d6b35', pitch: .5, look: { skin: '#f0c3a0', hair: 0, beard: 2, hc: '#a5522b', face: 3, eyes: '#4d7a43', top: 'polo' } },
   rival: { role: 'Fellow rookie', bg: '#141414', pitch: 1, look: { skin: '#9a5f3c', hair: 7, hc: '#e23c6d', beard: 5, face: 1, eyes: '#8a5a22', ear: 1, chain: 1 } }
 };
 const any = () => true;
