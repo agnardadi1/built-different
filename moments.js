@@ -273,7 +273,7 @@ function step(S, who) { // after every game. Returns 'mo', 'call' or nothing
   for (const x of se.due.filter(x => x.d <= d)) { const i = se.due.indexOf(x); if (i < 0 || (x.from !== undefined && d < 78 && se.log.slice(x.from).filter(g => g.box).length < 6)) continue; se.due.splice(i, 1); settle(S, x); } if (d === DEADLINE + 1 && !se.deals) deals(S);
   if (se.backs === d - 1 && se.hurt.length) { const h = se.hurt[se.hurt.length - 1]; se.backs = 0; if (h.n > 9) feed(se, `First game back after ${h.n} out.`, 1); }
   const st = se.stops, lastD = st.length ? st[st.length - 1].d : -9, n = st.length;
-  if (se.knock) { if (se.knock.seen || (n < LIMIT + 1 && st.filter(x => x.id === 'hurt').length < 2)) return open(S, 'hurt'); const k = M.hurt.team(S); se.mo = { id: 'hurt', d, quiet: 1 }; act(S, k); se.mo = null; return ''; }
+  if (se.knock) { if (se.knock.seen || (n < LIMIT + 1 && !st.some(x => x.id === 'hurt') && (se.knock.n > 2 || se.knock.bad))) return open(S, 'hurt'); const k = M.hurt.team(S); se.mo = { id: 'hurt', d, quiet: 1 }; act(S, k); se.mo = null; return ''; }
   if (se.swap) return 'swap'; if (d - lastD < GAP && n) return '';
   const pr = se.prom.find(p => d - p.day >= 24); if (pr && !se.out) { const k = E.promise(T, se, pr, who); if (k) { S.call = k; st.push({ id: k.id, d }); return 'call'; } }
   if (n >= LIMIT) return '';
