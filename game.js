@@ -1,11 +1,12 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '5.8.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '5.8.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const wait = ms => new Promise(r => { const go = () => document.getElementById('tip') ? setTimeout(go, 120) : r(); setTimeout(go, Prefs.calm ? Math.min(ms, 60) : ms); }); // everything stands still while you read a help panel
+const hold = ms => new Promise(r => setTimeout(r, ms)); // time to read. Never cut short, also when motion is off
 let warned = 0;
 const noSave = () => { if (warned++) return; const w = document.createElement('div'); w.className = 'nosave'; w.setAttribute('role', 'status'); w.textContent = 'This device is not saving your progress. Free up some space, or leave private browsing.'; document.body.append(w); setTimeout(() => w.remove(), 7000); };
 const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (k === KEY) noSave(); return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -351,8 +352,8 @@ screens.season = async () => {
 };
 /* game after game, until something happens to you */
 async function live(me, se, t, mx, paint) {
-  const heard = store.get('spareparts-calls') || [], W = { ...who(), seen: heard }; let had = se.feed.length;
-  const news = async () => { if (se.feed.length === had) return; const L = se.feed.slice(had); had = se.feed.length; for (const f of L) { if (run !== me) return; $('#ls').innerHTML = UI.mo.said(f); Snd.play(f.good ? 'good' : 'bad'); await wait(se.auto ? 500 : fast ? 1500 : 1500 + f.t.length * 22); } }; // long enough to read, and then on
+  const heard = store.get('spareparts-calls') || [], W = { ...who(), seen: heard }; let had = se.day ? se.feed.length : 0;
+  const news = async () => { if (se.feed.length === had) return; const L = se.feed.slice(had); had = se.feed.length; for (const f of L) { if (run !== me) return; $('#ls').innerHTML = UI.mo.said(f); Snd.play(f.good ? 'good' : 'bad'); await hold(se.auto ? f.long ? 1500 : 500 : f.long ? 3400 : fast ? 1500 : 1500 + f.t.length * 22); } }; // long enough to read, and then on
   if (se.auto) fast = true;
   for (;;) {
     if (run !== me) return; if (se.late && !se.tight && !se.mo) { se.late = 0; const g = se.log[se.log.length - 1]; M.game(S, g); E.textFor(S.T, se, g, W); } const at = E.myTeam(S.T), k = MO.step(S, W); save(); if (E.myTeam(S.T) !== at && !se.swap) paint(); await news(); if (run !== me) return;
@@ -364,7 +365,7 @@ async function live(me, se, t, mx, paint) {
     M.game(S, g); E.textFor(S.T, se, g, W); save();
     if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); } paint(g);
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
-    const top = se.auto ? [] : LG.high(S, g); if (top.length) { $('#ls').innerHTML = `<strong class="nhi">New ${top.some(x => x.career) ? 'career' : 'season'} high</strong> ${top.map(x => `${x.v} ${x.n}`).join(' and ')}<em>${g.w ? 'Beat' : 'Lost to'} the ${nick(S.T[g.o].n)}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}</em>`; Snd.play('good'); await wait(fast ? 750 : 1300); if (run !== me) return; }
+    const top = se.auto ? [] : LG.high(S, g); if (top.length) { $('#ls').innerHTML = `<strong class="nhi">New ${top.some(x => x.career) ? 'career' : 'season'} high</strong> ${top.map(x => `${x.v} ${x.n}`).join(' and ')}<em>${g.w ? 'Beat' : 'Lost to'} the ${nick(S.T[g.o].n)}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}</em>`; Snd.play('good'); await hold(fast ? 750 : 1300); if (run !== me) return; }
   }
   save(); await wait(500); if (run === me) seasonEnd();
 }
@@ -391,7 +392,7 @@ function seasonEnd() {
   const t = E.myTeam(S.T), sd = E.seedOf(S.T, t.t), a = E.avg(S.se), inn = E.mySeries(S.T, S.P), pi = S.P.playin.find(x => x.teams.includes(t.t));
   const line = inn ? (pi ? 'You survived the play-in. Now it gets real.' : `The ${ord(sd)} seed in the ${t.conf}. You're in the playoffs.`) : pi ? 'You lost in the play-in. That\'s the season.' : `${ord(sd)} in the ${t.conf}. No playoffs this year.`;
   show(`<div class="field" style="padding-bottom:24px"><div style="font-weight:700">Regular season over</div><div class="cond" style="font-size:min(31vw,138px);margin-top:10px">${t.w}–${t.l}</div><p style="font-weight:650;font-size:18px;margin-top:12px">${line}</p></div>
-  <div class="season" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="mid2"><div class="avgs"><div><b class="cond">${f1(a[0])}</b><span>points</span></div><div><b class="cond">${f1(a[1])}</b><span>rebounds</span></div><div><b class="cond">${f1(a[2])}</b><span>assists</span></div>${two(a)}</div><div><div class="strip">${strip(S.se.log)}</div><p style="font-size:14px;padding-top:8px" class="mute">${S.se.gp} games, ${Math.round(S.se.min / Math.max(1, S.se.gp))} minutes a night.</p></div></div></div>
+  <div class="season" style="flex:1;display:flex;flex-direction:column;min-height:0"><div class="mid2"><div class="avgs"><div><b class="cond">${f1(a[0])}</b><span>points</span></div><div><b class="cond">${f1(a[1])}</b><span>rebounds</span></div><div><b class="cond">${f1(a[2])}</b><span>assists</span></div>${two(a)}</div><div><div class="strip">${strip(S.se.log)}</div><p style="font-size:14px;padding-top:8px" class="mute">${S.se.gp} games, ${Math.round(S.se.min / Math.max(1, S.se.gp))} minutes a night.</p>${(m => m ? `<p class="mst">${esc(m)}</p>` : '')(MO.missed(S.se))}</div></div></div>
   <div class="foot"><button class="btn" data-a="${inn ? 'po' : 'towrap'}">${inn ? 'Go to the playoffs' : 'See your season'}</button></div>`, '', fld(t.t)); UI.tips.at(inn ? 'playoffs' : 'awards', '');
 }
 acts.po = () => go('playoffs');

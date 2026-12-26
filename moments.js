@@ -21,7 +21,7 @@ const PLANS = {
 const plans = S => ['award', 'win', ...(S.car && CC().raw(S) && CC().age(S) < 31 && E.SK.reduce((s, k) => s + Math.max(0, CC().left(S, k)), 0) >= 8 ? ['grow'] : []), ...(!S.car || CC().age(S) >= 28 ? ['body'] : [])]; // only what can really make a difference this year
 function begin(S, k) { // right before game 1
   const se = S.se; se.v5 = 1; se.en = (se.heavy ? 88 : 100) - (root.SP ? root.SP.drain(S) : 0); if (root.SP && S.car && root.SP.own(S)) { const b = root.SP.book(S); if (b.ownY !== S.car.year) { b.own = (b.own || 0) + 1; b.ownY = S.car.year; } } se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.rest = root.M && S.car ? root.M.fx(S).drain : 1; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.age = CC().age(S); if (S.car && S.car.tx) se.skip = Object.keys(S.car.tx).filter(k => S.car.year - S.car.tx[k] <= 5); se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
-  if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); S.car.outNext = null; }
+  if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); feed(se, `You start the year hurt. ${se.inj}, out ${games(se.out)}.`); S.car.outNext = null; }
   se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; return se.planL;
 }
 /* did it work? Said with what really happened */
@@ -51,7 +51,7 @@ const KNOCK = {
 };
 const KEYS = Object.keys(KNOCK), ONE = ['Sore ankle', 'Sick', 'Bruised hip', 'Stiff back', 'Sore foot'];
 const bad = (se, inj, n, k, why) => { se.inj = inj; se.out = Math.min(82, Math.max(1, Math.round(n))); (se.hurt = se.hurt || []).push({ d: se.day, inj, n: se.out, k, why }); se.news.push({ d: Math.max(0, se.day - 1), k: 'inj', t: `${inj}. Out ${games(se.out)}. ${why}.` }); };
-const feed = (se, t, good, i) => { se.feed.push({ d: se.day, t, good: good ? 1 : 0 }); if (i !== undefined && se.felt[i]) se.felt[i].after = t; };
+const feed = (se, t, good, i) => { const h = (se.hurt || []).slice(-1)[0]; se.feed.push({ d: se.day, t, good: good ? 1 : 0, ...(!good && se.out >= 10 && h && h.d === se.day && h.k !== 'rest' ? { long: 1 } : {}) }); if (i !== undefined && se.felt[i]) se.felt[i].after = t; };
 const credit = (se, i, v, up) => { const x = se.felt[i]; if (x) x.v += v; };
 /* the big ones. They cost you more than games: see scarred() in career.js. mo is months out, the summer takes four and a half */
 const BIG = { ach: ['Torn Achilles', 11, 'It felt like somebody kicked you from behind. Nobody was there.'], acl: ['Torn ACL', 12, 'Nobody touched you. You planted your foot, and the knee went.'], leg: ['Broken leg', 8, 'You came down wrong. The whole arena went quiet.'], back: ['Back surgery', 7, 'You could not stand up from the bench.'] };
@@ -87,7 +87,7 @@ function after(T, se, p, g) {
   const dur = E.durable(p.en), h = (.0330 - .0150 * dur) * (g.m / 30) * (1 - .15 * (se.care || 0)) * (se.safe || 1) * (p.st === 3 ? 1.12 : 1) * (1 - .2 * E.legs(p.at)) * (se.heavy ? 1.25 : 1) * brittle(se); if (rnd() >= h || se.knock || d >= 81) return;
   const u = rnd(), WHY = se.heavy && rnd() < .2 ? 'You never really rested after the national team' : pick(['Nobody did anything wrong', 'It happens on a play you make every night', 'You landed on somebody\'s foot']);
   if (u < .33) return bad(se, pick(ONE), 1, 'luck', 'The kind that costs one night');
-  if (u > .9 - .06 * (brittle(se) - 1)) { const k = pick(KEYS); return bad(se, KNOCK[k].big, 14 + Math.floor(-Math.log(rnd()) * 8), 'luck', WHY); }
+  if (u > .9 - .06 * (brittle(se) - 1)) { const k = pick(KEYS); bad(se, KNOCK[k].big, 14 + Math.floor(-Math.log(rnd()) * 8), 'luck', WHY); return feed(se, `${KNOCK[k].big}, out ${games(se.out)}. ${WHY}.`); }
   let x = rnd() * sum(KEYS, k => KNOCK[k].w * (se.healed && se.healed[k] ? 1.41 : 1)), k = 'ankle'; for (const q of KEYS) { x -= KNOCK[q].w * (se.healed && se.healed[q] ? 1.41 : 1); if (x <= 0) { k = q; break; } } // an ankle you sprained once is 1.41 times as likely to go again
   se.knock = { k, d, n: Math.max(2, Math.round(KNOCK[k].n * (.7 + rnd() * .7))), bad: rnd() < .3 ? 1 : 0 };
 }
@@ -301,6 +301,12 @@ const auto = S => { const m = S.se.mo, k = M[m.id].team(S); return act(S, m.opts
 function tight(T, se, p, g, mt) { if (!se.v5 || se.tight || se.knock || se.play && se.play.bad || Math.abs(g.my - g.op) > 3 || !g.box || g.m < 20 || se.day < 4 || se.day > 79 || (se.stops || []).length >= LIMIT || (se.stops || []).some(x => x.id === 'shot')) return false; const top = mt.r.filter(x => x !== p && x.s36[0] * x.m > p.s36[0] * p.m).length; if (rnd() > (top === 0 ? .075 : top === 1 ? .05 : .02)) return false; const tie = rnd() < .35, s = Math.min(g.my, g.op); se.tight = { o: g.o, t: mt.t, tie, my: s, op: tie ? s : s + 1 }; g.w = false; g.my = s; g.op = s + 1; return true; } // last shots go in about 29% of the time
 
 const since = (se, from) => { const g = se.log.slice(from).filter(q => q.box); return g.length ? sum(g, q => q.box[0]) / g.length : 0; };
-const api = { doctor, BREAK, X: { look, say, opt, feed, credit, fact, last, short, town, few, cap1, bad, since }, PLANS, plans, begin, verdict, before, after, tight, step, act, auto, month, KNOCK, M, look, legs, DEADLINE, nextGame, games, TALKS };
+/* why you did not play: every missed game, the biggest reason first */
+function missed(se) {
+  const L = se.log.filter(g => !g.box), by = {}; if (!L.length) return ''; for (const g of L) { const k = g.sit || 'Rest'; by[k] = (by[k] || 0) + 1; }
+  const A = Object.entries(by).sort((a, b) => b[1] - a[1]), h = (se.hurt || []).filter(x => x.inj === A[0][0]).sort((a, b) => b.n - a.n)[0], low = s => s.charAt(0).toLowerCase() + s.slice(1), rest = L.length - sum(A.slice(0, 3), x => x[1]);
+  return `Missed ${games(L.length)}: ${A.length === 1 ? low(A[0][0]) : A.slice(0, 3).map(x => `${low(x[0])} (${x[1]})`).join(', ') + (rest ? `, other (${rest})` : '')}.${h && h.n > 1 && h.k !== 'rest' ? ` ${h.why === 'Nothing you did' ? 'It was nothing you did' : h.why}.` : ''}`;
+}
+const api = { missed, doctor, BREAK, X: { look, say, opt, feed, credit, fact, last, short, town, few, cap1, bad, since }, PLANS, plans, begin, verdict, before, after, tight, step, act, auto, month, KNOCK, M, look, legs, DEADLINE, nextGame, games, TALKS };
 if (typeof module !== 'undefined') module.exports = api; root.MO = api;
 })(typeof window !== 'undefined' ? window : globalThis);
