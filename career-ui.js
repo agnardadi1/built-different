@@ -21,13 +21,13 @@ acts.career = () => { // out of the rookie recap and into the first summer
 };
 function summer() {
   const S = S0(), c = S.car;
-  if (c.step === 'call') { if (!S.call && !c.ended) { S.call = C.callFor(S); UI.save(); } if (S.call) return UI.phone.ringing(); c.step = c.mv ? 'move' : 'hub'; UI.save(); }
+  if (c.step === 'call') { if (!S.call && !c.ended) { S.call = C.callFor(S); UI.save(); } if (S.call) return UI.phone.ringing(); c.step = c.natQ ? 'natask' : c.mv ? 'move' : 'hub'; UI.save(); }
   if (c.ended) return UI.go('cwrap'); if (c.step === 'body') return bodyScreen(); if ((c.step === 'hub' || !c.step) && C.raw(S) && c.grew && c.grew.length && c.saw !== c.year && c.trained !== c.year) { c.step = 'grown'; UI.save(); }
-  ({ nat, res, ship, move, offers, hub, train, trained, grown }[c.step] || hub)();
+  ({ natask, nat, res, ship, move, offers, hub, train, trained, grown }[c.step] || hub)();
 }
 const to = step => { S0().car.step = step; UI.save(); summer(); };
 acts.sum = to;
-function hung() { const c = S0().car; if (c.ended) return UI.go('cwrap'); to(c.natGo ? 'nat' : c.mv ? 'move' : 'hub'); }
+function hung() { const c = S0().car; if (c.ended) return UI.go('cwrap'); to(c.natGo ? 'nat' : c.natQ ? 'natask' : c.mv ? 'move' : 'hub'); }
 
 const delta = (a, b) => b === undefined ? '' : Math.abs(a - b) < .05 ? '<i>same</i>' : `<i class="${a > b ? 'u' : 'd'}">${a > b ? '▲' : '▼'} ${f1(Math.abs(a - b))}</i>`;
 const after = c => c.broke || c.fresh && !C.over(S0()) ? 'body' : c.ship ? 'ship' : 'call';
@@ -62,6 +62,13 @@ const bw = se => { const q = E.calls(se), top = x => x.dn ? 'got you hurt' : x.u
 const lands = () => N.LAND.slice().sort((a, b) => a.n.localeCompare(b.n));
 acts.land = () => { sheet(`<h2 class="wide">Who do you play for?</h2><p class="sub">The World Cup and the Olympics come around in the summers. Small countries have to qualify first, and strong ones only pick their best.</p><div class="lands">${lands().map(x => `<button data-a="setland" data-v="${x.c}"><i>${N.flag(x.c)}</i><b>${esc(x.n)}</b></button>`).join('')}</div>`); UI.tips.sheet('nat'); };
 const STAGE = { Qualifying: 'Qualifying', Group: 'Group stage' }, NATC = { wc: '--fa:#0f3d8c;--fc:#ffffff', oly: '--fa:#141414;--fc:#ffffff', cup: '--fa:#6a1b9a;--fc:#ffffff' };
+/* after the first call it is only a question */
+function natask() {
+  const S = S0(), c = S.car, iv = N.invite(S); if (!iv || !iv.ok || !S.nat) { c.natQ = 0; return to(c.mv ? 'move' : 'hub'); }
+  show(`<div class="field natf"><div style="font-weight:700">Summer ${N.now(S)}</div><div class="nfl"><i>${N.flag(S.nat)}</i><h2 class="wide" style="font-size:clamp(28px,8.6vw,40px)">${esc(iv.ev.n)}</h2></div><p style="font-weight:650;font-size:17px">${esc(UI.cap(N.name(S.nat)))} wants you this summer.</p></div><div class="scroll" style="padding:20px 16px"><div class="fx2"><span class="up">▲ New fans, and a medal counts for the Hall of Fame</span><span class="dn">▼ One training block less</span><span class="dn">▼ Higher injury risk next season</span></div></div><div class="foot"><button class="btn" data-a="natyes">Play for ${esc(N.name(S.nat))}</button><button class="btn sec" data-a="natno">Rest this summer</button></div>`, '', NATC[iv.ev.k]); UI.tips.at('nat', '');
+}
+acts.natyes = () => { const c = S0().car; if (!c.natQ) return; c.natQ = 0; c.natGo = 1; to('nat'); };
+acts.natno = () => { const c = S0().car; c.natQ = 0; to(c.mv ? 'move' : 'hub'); };
 async function nat() {
   const S = S0(), c = S.car; if (!c.natGo) return to('hub');
   if (!S.nat) { // a career from before there were countries
@@ -111,13 +118,15 @@ const goBack = v => v === 'season' ? player('season') : v === 'team' ? UI.go('te
 function hub() {
   const S = S0(), c = S.car, H = c.hist, o = C.totals(c), t = E.myTeam(S.T), me = E.meOf(S.T), was = H[H.length - 1].ovr, d = E.oz(me.ovr) - E.oz(was), r = C.rings(c), free = c.con.left < 1, ask = !free && c.asked !== c.year && !c.moved, rk = C.rankOf(S.T, t.t);
   show(`<div class="field" style="padding-bottom:18px"><div style="font-weight:700">Summer ${C.year(S) - 1}. You are ${C.age(S)}</div><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px);margin:8px 0 6px">${free ? 'You are a free agent' : esc(t.n)}</h2><p style="font-weight:650;font-size:16px">${free ? 'The phone is about to get busy.' : c.con.next ? `${money(C.pay(S))} next season. Then ${pl(c.con.next.yrs, 'more year')} at ${money(c.con.next.sal)}.` : `${c.con.left === 1 ? 'Last year' : `${c.con.left} years left`} on your deal, ${money(C.pay(S))} next season.`}</p></div>
-  <div class="scroll hubs">${tiles('hub', d)}${UI.lg.links('hub')}${UI.lg.summerBox(S)}<h3>Your career, ${H.length === 1 ? 'one season' : H.length + ' seasons'}</h3>${chart(H)}${yearTook(S) ? `<p class="mute hl">${yearTook(S)}</p>` : ''}
+  <div class="scroll hubs">${C.canLeave(S) && c.trained !== c.year ? `<div class="optl"><div><b>The last year is your choice</b><p>Stay for ${money(C.pay(S))}, or leave and hear offers.</p></div><button class="tx" data-a="optout">Leave</button></div>` : ''}${tiles('hub', d)}${UI.lg.links('hub')}${UI.lg.summerBox(S)}<h3>Your career, ${H.length === 1 ? 'one season' : H.length + ' seasons'}</h3>${chart(H)}${yearTook(S) ? `<p class="mute hl">${yearTook(S)}</p>` : ''}
   <div class="st3 v5">${['points', 'rebounds', 'assists', 'steals', 'blocks'].map((l, i) => `<div><b class="cond">${f1(o.a[i])}</b><span>${l}</span></div>`).join('')}</div>
   <p class="mute hl">${big(o.tot[0])} points in ${big(o.gp)} games. ${r ? pl(r, 'ring') + '.' : 'No ring yet.'} ${money(c.cash)} earned.</p>
   ${c.news.length ? `<h3>Around the league</h3><ul class="nw">${c.news.map(n => `<li>${esc(n.t)}</li>`).join('')}</ul>` : ''}</div>
   <div class="foot">${free ? '<button class="btn" data-a="sum" data-v="offers">See your offers</button>' : c.trained !== c.year ? '<button class="btn" data-a="sum" data-v="train">Train for next season</button>' : `<button class="btn" data-a="nextyear">Start season ${c.year}</button>`}<div class="${ask ? 'two' : ''}">${ask ? '<button class="btn sec" data-a="asktrade">Ask for a trade</button>' : ''}<button class="btn sec" data-a="askretire">Retire</button></div></div>`, '', fld(t.t)); UI.tips.show('summer'); UI.tips.at('summer', '');
 }
 acts.nextyear = () => { const S = S0(), c = S.car; if (S.phase !== 'summer' || c.con.left < 1) return; c.carry = S.se.carry || []; C.next(S); S.slot = 1; S.calls = []; UI.go('team'); };
+acts.optout = () => { const S = S0(); sheet(`<h2 class="wide">Leave your contract?</h2><p class="sub">You give up ${money(C.pay(S))} next season, and every team can make you an offer.</p><div class="two"><button class="btn light g" data-a="close">Stay</button><button class="btn" data-a="dooptout">Leave</button></div>`); };
+acts.dooptout = () => { const S = S0(); if (!C.canLeave(S)) return; C.optOut(S); to('offers'); };
 acts.asktrade = () => { sheet(`<h2 class="wide">Ask for a trade?</h2><p class="sub">You can ask. They decide where. If nobody makes a real offer you stay, and everybody knows you asked.</p><div class="two"><button class="btn light g" data-a="close">Never mind</button><button class="btn" data-a="dotrade">Ask</button></div>`); UI.tips.sheet('trade'); }; 
 acts.dotrade = () => { const S = S0(), c = S.car; if (c.asked === c.year) return; const was = E.myTeam(S.T).t, d = C.demand(S); c.mv = d.won ? { t: d.t, h: `You got your trade`, p: `The ${teamName(d.t)} sent ${d.back ? d.back + ' and picks' : 'picks'} for you.` } : { t: was, h: 'Nobody bit', p: `You are still with the ${teamName(was)}. It will be a quiet first week.` }; to('move'); };
 acts.askretire = () => { const c = S0().car, o = C.totals(c), H = c.hist, b = Math.max(...H.map(h => h.a[0])); sheet(`<h2 class="wide">Hang them up?</h2><p class="sub">These are the numbers that stay on the page forever.</p><div class="st3 v5">${['points', 'rebounds', 'assists', 'steals', 'blocks'].map((l, i) => `<div><b class="cond">${f1(o.a[i])}</b><span>${l}</span></div>`).join('')}</div><p class="sub" style="margin-top:12px">${H.length > 1 ? `Your best year was ${f1(b)}. Last season you scored ${f1(H[H.length - 1].a[0])}.` : ''} You can't come back from this one.</p><div class="two"><button class="btn light g" data-a="close">Keep playing</button><button class="btn" data-a="doretire">Retire</button></div>`); UI.tips.sheet('age'); };
@@ -126,9 +135,9 @@ acts.doretire = () => { const S = S0(), c = S.car; if (c.ended) return; c.left =
 /* ---------- free agency ---------- */
 let pickd = -1;
 function offers() {
-  const S = S0(), c = S.car, L = c.offers || C.offers(S); UI.save(); pickd = -1; const tg = C.tags(L);
+  const S = S0(), c = S.car; if (S.bc) return UI.big(); if (c.con.left > 0) return to('hub'); if (!c.offers || c.offers.some(o => !o.why)) C.offers(S); if (BIG.summer(S)) { UI.save(); return UI.big(); } const L = c.offers; UI.save(); pickd = -1; const tg = C.tags(L);
   show(`<div class="field" style="padding-bottom:18px"><h2 class="wide" style="font-size:clamp(28px,8.6vw,38px)">${L.length === 1 ? 'One offer' : `${['', '', 'Two', 'Three', 'Four'][L.length]} offers`}</h2><p style="font-weight:650;font-size:16px;margin-top:6px">${c.rfa && L.length > 1 ? `The ${esc(nick(E.myTeam(S.T).n))} can match anything you sign.` : 'Pick one. The rest move on by tonight.'}</p></div>
-  <div class="scroll" style="padding:14px 16px">${L.map((o, i) => { const k = col(o.t); return `<button class="offer" data-a="pickoffer" data-v="${i}" aria-pressed="false" style="--a:${k.a};--c:${on(k.a)}"><span class="ob"><em>${tg[i]}</em><b class="wide">${esc(nick(teamName(o.t)))}</b></span><span class="od"><span><b class="cond">${money(o.sal)}</b>a year</span><span><b class="cond">${o.yrs}</b>year${o.yrs > 1 ? 's' : ''}</span><span><b class="cond">${o.m}</b>minutes</span><span><b class="cond">${ord(o.rk)}</b>best team</span></span></button>`; }).join('')}</div>
+  <div class="scroll" style="padding:14px 16px">${L.map((o, i) => { const k = col(o.t); return `<button class="offer" data-a="pickoffer" data-v="${i}" aria-pressed="false" style="--a:${k.a};--c:${on(k.a)}"><span class="ob"><em>${tg[i]}</em><b class="wide">${esc(nick(teamName(o.t)))}</b></span><span class="od"><span><b class="cond">${money(o.sal)}</b>a year</span><span><b class="cond">${o.yrs}</b>year${o.yrs > 1 ? 's' : ''}</span><span><b class="cond">${o.m}</b>minutes</span><span><b class="cond">${ord(o.rk)}</b>best team</span></span><span class="owhy"><span>${esc(o.why)}</span><span><b>But:</b> ${esc(o.but)}</span></span></button>`; }).join('')}</div>
   <div class="foot"><button class="btn" id="sg" data-a="signit" disabled>Choose a team</button><button class="btn sec" data-a="sum" data-v="hub">Not yet</button></div>`, '', '--fa:#141414;--fc:#ffffff'); UI.tips.show('offers'); UI.tips.at('offers', '');
 }
 acts.pickoffer = (v, b) => { pickd = +v; app.querySelectorAll('.offer').forEach(x => x.setAttribute('aria-pressed', x === b)); const s = $('#sg'), S = S0(); s.disabled = false; s.textContent = `Sign with the ${nick(teamName(S.car.offers[pickd].t))}`; Snd.play('tap'); };

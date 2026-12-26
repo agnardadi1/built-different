@@ -3,7 +3,8 @@
    No page code. S is the whole save, se is the season. What the numbers are based on is written next to them. */
 (function (root) {
 'use strict';
-const LIMIT = 6; // stops a season, at most
+const LIMIT = 6; // stops a season, at most, in the one-season game
+const BIGS = 2, WAITS = 13; // a career is long: two big things a year at most, and room between them
 const E = root.E || (typeof require !== 'undefined' ? require('./engine.js') : null);
 const { rnd, gauss, clamp, pick, sum } = E;
 const CC = () => root.C, F1 = x => (Math.round(x * 10) / 10).toFixed(1), nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), few = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n), games = n => `${few(n)} game${n === 1 ? '' : 's'}`, cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), last = n => String(n).split(' ').slice(1).join(' ') || n;
@@ -22,6 +23,8 @@ const plans = S => ['award', 'win', ...(S.car && CC().raw(S) && CC().age(S) < 31
 function begin(S, k) { // right before game 1
   const se = S.se; se.v5 = 1; se.en = (se.heavy ? 88 : 100) - (root.SP ? root.SP.drain(S) : 0); if (root.SP && S.car && root.SP.own(S)) { const b = root.SP.book(S); if (b.ownY !== S.car.year) { b.own = (b.own || 0) + 1; b.ownY = S.car.year; } } se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.rest = root.M && S.car ? root.M.fx(S).drain : 1; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.age = CC().age(S); if (S.car && S.car.tx) se.skip = Object.keys(S.car.tx).filter(k => S.car.year - S.car.tx[k] <= 5); se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
   if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); feed(se, `You start the year hurt. ${se.inj}, out ${games(se.out)}.`); S.car.outNext = null; }
+  if (S.car && !se.riv) E.person(S.T, se, 'rival'); // everybody has one from the first night
+  if (S.car && (S.car.lastMo || {}).shot && S.car.year - S.car.lastMo.shot < 3) se.noShot = 1;
   se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; return se.planL;
 }
 /* did it work? Said with what really happened */
@@ -74,7 +77,7 @@ function before(T, se, p) {
   const d = se.day; if (se.out > 0) { const why = se.inj; se.out--; se.en = Math.min(100, se.en + 1.6); if (!se.out && se.hurt && se.hurt.length) se.backs = d; return { sit: 1, why }; }
   if (se.shut !== undefined && d > se.shut) return { sit: 1, why: 'Shut down' };
   if (se.pace && d % se.pace === 2) { se.en = Math.min(100, se.en + 3.5); return { sit: 1, why: 'Rest' }; }
-  let f = legs(se), drag = (1 - f) * 22 * p.m / 48; if (se.play) { const b = se.play.bad; f *= b ? .87 : .93; drag += (b ? 1.7 : .9) * p.m / 36; } for (const x of se.form || []) if (d < x.to) f *= x.f;
+  let f = legs(se), drag = (1 - f) * 22 * p.m / 48; if (se.play) { const b = se.play.bad; f *= b ? .87 : .93; drag += (b ? 1.7 : .9) * p.m / 36; } for (const x of se.form || []) if (d < x.to) f *= x.f; if (se.force && se.force.d === d) f *= se.force.f;
   if (se.duel && se.duel.d === d) { const x = se.duel, e = se.sk || 75; if (x.k === 'lock') { f *= .8; drag -= clamp(2.4 + (e - 76) * .16, -.5, 6); } if (x.k === 'over') { f *= clamp(Math.exp(gauss() * .27 + .1), .5, 1.8); drag += .3; } if (x.k === 'team') { f *= .93; drag -= 1.5; } }
   if (se.big && se.big.d === d) f *= clamp(Math.exp(gauss() * .42 - .06), .3, 2.1); return { f, drag };
 }
@@ -249,6 +252,7 @@ function ask(S, loud) { const { T, se } = look(S), i = se.felt.length; se.ask = 
 /* ---------- what comes of it ---------- */
 function settle(S, x) {
   const T = S.T, se = S.se, t = E.myTeam(T), now = from => { const g = se.log.slice(from).filter(q => q.box); return g.length ? sum(g, q => q.box[0]) / g.length : 0; };
+  if (root.BIG && root.BIG.after[x.k]) return root.BIG.after[x.k](S, x);
   if (M[x.k] && M[x.k].after) return M[x.k].after(S, x);
   if (x.k === 'spot') { if (se.teams.length > 1 && se.teams[se.teams.length - 1] !== x.t && x.t) return; if (x.soft) { if (rnd() < .32) { E.effect(T, se, 'm4 t.5'); feed(se, 'Coach put you back in the starting five. He said you never complained once.', 1, x.i); credit(se, x.i, 1.2); } else feed(se, 'You\'re still coming off the bench. The second unit has been winning its minutes.', 1, x.i); return; } const n = now(x.from); if (n >= x.goal) { E.effect(T, se, 'm7 t1.5'); feed(se, `You gave him ${F1(n)} a night. He asked for ${x.goal}. You\'re starting again.`, 1, x.i); credit(se, x.i, 1.8); } else { feed(se, `You gave him ${F1(n)} a night. He asked for ${x.goal}. You stay on the bench.`, 0, x.i); credit(se, x.i, -.8); } return; }
   if (x.k === 'mins') { if (x.ok) { E.effect(T, se, 'm4 t1.5'); feed(se, 'Coach started calling your name earlier. He never said why. You know why.', 1, x.i); credit(se, x.i, 1.2); } else feed(se, 'Nothing changed. You still sit most of the night.', 0, x.i); return; }
@@ -262,6 +266,8 @@ function deals(S) { const T = S.T, me = E.myTeam(T), ts = Object.values(T).filte
 
 /* ---------- when the season stops ---------- */
 const GAP = 6, FIRST = ['sign', 'mile', 'home', 'grudge', 'line', 'tank', 'lock', 'contest', 'dealt', 'born'], ORDER = ['star', 'swapask', 'mateout', 'wall', 'coach', 'spot', 'mins', 'out', 'gone', 'tired', 'hot', 'meet', 'fight', 'streak', 'rumor', 'mentor', 'vetrole', 'pos', 'push', 'duel'];
+/* in a career: DROP was small talk, SMALL does not count as one of the two, AGAIN may come back in another year */
+const DROP = ['mile', 'hot', 'push', 'streak', 'rumor', 'fight', 'pos', 'mins', 'gone'], SMALL = ['shot', 'sign', 'dealt', 'hurt'], AGAIN = ['sign', 'dealt', 'shot'];
 const COOL = { duel: 1, gone: 1, coach: 2, spot: 1, mins: 1, out: 1, star: 2, meet: 2, line: 1, tank: 1 }; // seasons before the same thing can happen again
 /* real talks with a coach, a GM, a teammate or a rival. They have voices, and most are a promise that comes back */
 const TALKS = ['c-defend', 'c-pass', 'c-lie', 'g-win', 'g-cap', 'm-ball', 'r-playoffs', 'x-talk'];
@@ -273,13 +279,21 @@ function step(S, who) { // after every game. Returns 'mo', 'call' or nothing
   for (const x of se.due.filter(x => x.d <= d)) { const i = se.due.indexOf(x); if (i < 0 || (x.from !== undefined && d < 78 && se.log.slice(x.from).filter(g => g.box).length < 6)) continue; se.due.splice(i, 1); settle(S, x); } if (d === DEADLINE + 1 && !se.deals) deals(S);
   if (se.backs === d - 1 && se.hurt.length) { const h = se.hurt[se.hurt.length - 1]; se.backs = 0; if (h.n > 9) feed(se, `First game back after ${h.n} out.`, 1); }
   const st = se.stops, lastD = st.length ? st[st.length - 1].d : -9, n = st.length;
+  const cr = !!S.car, busy = st.filter(x => !SMALL.includes(x.id)).length, B = root.BIG;
+  if (cr && se.knock && !se.knock.seen) { // only the one that matters becomes a conversation. The rest is a line on the screen
+    const q = se.knock, c = S.car; if (B && q.k === 'knee' && c.year >= 2 && !B.had(S, 'knee') && d < 64 && busy < BIGS && rnd() < .7 && B.open(S, 'knee')) return 'big';
+    if (!(q.bad && !(c.lastMo || {}).hurt && busy < BIGS)) { const K = KNOCK[q.k], k = M.hurt.team(S), i = se.felt.length; se.mo = { id: 'hurt', d, quiet: 1 }; act(S, k); se.mo = null; feed(se, k === 'sit' ? `${K.inj}, out ${games(se.out)}.` : `${K.inj}. They taped it, and you keep playing.`, 0); return ''; }
+  }
   if (se.knock) { if (se.knock.seen || (n < LIMIT + 1 && !st.some(x => x.id === 'hurt') && (se.knock.n > 2 || se.knock.bad))) return open(S, 'hurt'); const k = M.hurt.team(S); se.mo = { id: 'hurt', d, quiet: 1 }; act(S, k); se.mo = null; return ''; }
-  if (se.swap) return 'swap'; if (d - lastD < GAP && n) return '';
+  if (se.swap) return 'swap'; if (cr && B && d === 81 && !se.lastBig) { se.lastBig = 1; if (B.step(S, look(S))) return 'big'; } if (cr && d >= 44 && d <= DEADLINE && (d - lastD > 4 || d === DEADLINE) && !st.some(x => x.id === 'dealt')) { const c = look(S); if (se.roll.dealt === undefined) se.roll.dealt = rnd(); if (se.roll.dealt < M.dealt.how(S, c) && M.dealt.if(S, c)) return open(S, 'dealt'); } // a trade does not wait for a good moment
+  if (d - lastD < (cr ? WAITS : GAP) && n) return '';
   const pr = se.prom.find(p => d - p.day >= 24); if (pr && !se.out) { const k = E.promise(T, se, pr, who); if (k) { S.call = k; st.push({ id: k.id, d }); return 'call'; } }
-  if (n >= LIMIT) return '';
-  const c = look(S), can = id => { if ((se.out > 0 || se.shut !== undefined) && (id !== 'sign' || se.scar)) return false; const m = M[id], y = S.car && S.car.lastMo && S.car.lastMo[id]; if (st.some(x => x.id === id) && id !== 'home' && id !== 'mile') return false; if (y && S.car.year > y && S.car.year - y <= (m.cool || COOL[id] || 0)) return false; if (se.roll[id] === undefined) se.roll[id] = rnd(); return se.roll[id] < (typeof m.how === 'function' ? m.how(S, c) : m.how) && m.if(S, c); };
+  if (cr ? busy >= BIGS : n >= LIMIT) return '';
+  const c = look(S), can = id => { if ((se.out > 0 || se.shut !== undefined) && (id !== 'sign' || se.scar)) return false; const m = M[id], y = S.car && S.car.lastMo && S.car.lastMo[id]; if (cr && (DROP.includes(id) || y && !AGAIN.includes(id))) return false; if (st.some(x => x.id === id) && id !== 'home' && id !== 'mile') return false; if (y && S.car.year > y && S.car.year - y <= (m.cool || COOL[id] || 0)) return false; if (se.roll[id] === undefined) se.roll[id] = rnd(); return se.roll[id] < (typeof m.how === 'function' ? m.how(S, c) : m.how) && m.if(S, c); };
   if (!se.order) se.order = ORDER.map(x => [x, rnd()]).sort((a, b) => a[1] - b[1]).map(x => x[0]); // a different order every year, so it is not always the same three things
+  if (cr && can('sign')) return open(S, 'sign'); if (B && B.step(S, c)) return 'big';
   for (const id of FIRST.concat(se.order)) if (M[id] && can(id)) return open(S, id);
+  if (cr) return '';
   if (se.roll.talk === undefined) se.roll.talk = rnd(); if (!st.some(x => TALKS.includes(x.id)) && d >= 9 && d <= 44 && !se.out && se.roll.talk < (se.old ? .75 : .9) && d >= 9 + se.roll.talk * 26) { const k = E.talk(T, se, TALKS.filter(x => !(S.car && S.car.lastMo && S.car.year - S.car.lastMo[x] <= 4)), d < 22 ? 0 : 1, who); if (k) { if (S.car) (S.car.lastMo = S.car.lastMo || {})[k.id] = S.car.year; S.call = k; st.push({ id: k.id, d }); return 'call'; } }
   return '';
 }
@@ -298,7 +312,7 @@ function act(S, k) {
 /* playing the season out: the people around you decide, and they are not always thinking about you */
 const auto = S => { const m = S.se.mo, k = M[m.id].team(S); return act(S, m.opts.some(o => o.k === k) ? k : m.opts[0].k); };
 /* a close one, before anybody knows how it ends. Called by simDay */
-function tight(T, se, p, g, mt) { if (!se.v5 || se.tight || se.knock || se.play && se.play.bad || Math.abs(g.my - g.op) > 3 || !g.box || g.m < 20 || se.day < 4 || se.day > 79 || (se.stops || []).length >= LIMIT || (se.stops || []).some(x => x.id === 'shot')) return false; const top = mt.r.filter(x => x !== p && x.s36[0] * x.m > p.s36[0] * p.m).length; if (rnd() > (top === 0 ? .075 : top === 1 ? .05 : .02)) return false; const tie = rnd() < .35, s = Math.min(g.my, g.op); se.tight = { o: g.o, t: mt.t, tie, my: s, op: tie ? s : s + 1 }; g.w = false; g.my = s; g.op = s + 1; return true; } // last shots go in about 29% of the time
+function tight(T, se, p, g, mt) { if (!se.v5 || se.noShot || se.force || se.tight || se.knock || se.play && se.play.bad || Math.abs(g.my - g.op) > 3 || !g.box || g.m < 20 || se.day < 4 || se.day > 79 || (se.stops || []).length >= LIMIT || (se.stops || []).some(x => x.id === 'shot')) return false; const top = mt.r.filter(x => x !== p && x.s36[0] * x.m > p.s36[0] * p.m).length; if (rnd() > (top === 0 ? .075 : top === 1 ? .05 : .02)) return false; const tie = rnd() < .35, s = Math.min(g.my, g.op); se.tight = { o: g.o, t: mt.t, tie, my: s, op: tie ? s : s + 1 }; g.w = false; g.my = s; g.op = s + 1; return true; } // last shots go in about 29% of the time
 
 const since = (se, from) => { const g = se.log.slice(from).filter(q => q.box); return g.length ? sum(g, q => q.box[0]) / g.length : 0; };
 /* why you did not play: every missed game, the biggest reason first */

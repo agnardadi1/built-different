@@ -163,31 +163,27 @@ function move(S, to, from, keep) { const T = S.T, a = E.myTeam(T), p = E.meOf(T)
   p.bonus = 0; b.r.push(p); minutes(a); minutes(b); E.rotate(a); E.rotate(b); S.car.trust = 0; return back; }
 function tryOn(S, t) { // how many minutes would he get there
   const p = E.meOf(S.T); return E.earned(p, S.T[t].r.filter(x => x !== p).concat(p)); }
+/* Up to four offers, and every one is another life. Each one has a good side and a price, and both are true.
+   stay: your own team, the longest deal. win: a real contender that pays a lot less. build: a bad team that gives you everything. bet: one year, then you choose again */
 function offers(S) {
-  const c = S.car, T = S.T, mine = E.myTeam(T).t, v = value(S), p = E.meOf(T), C = cap(S), slip = old(S), L = [];
-  const long = slip > 1 ? 1 : slip ? 2 : 4;
-  for (const t in T) { const m = tryOn(S, t), rk = rankOf(T, t), room = 1 - clamp((bill(T[t]) - (t === mine ? cost(p) : 0)) / (bill(T[mine]) + 60), .2, 1.1) * .32; const like = m / 34 + room + gauss() * .12; const sal = C * v * clamp(.78 + room * .32 + rnd() * .1 - (rk <= 6 && v < .2 ? .14 : 0), .55, 1); L.push({ t, m, rk, like, sal }); }
-  const out = [], put = (x, k) => { if (x && !out.some(o => o.t === x.t)) out.push({ t: x.t, k, rk: x.rk, m: Math.round(x.m), yrs: Math.max(1, x.t === mine ? long + (long > 2 ? 1 : 0) : long - (long > 2 && rnd() < .4 ? 1 : 0)), sal: rnd1(Math.max(2.2 * C / 165, x.sal)) }); };
-  const me = L.find(x => x.t === mine), away = L.filter(x => x.t !== mine).sort((a, b) => b.like - a.like), few = away.slice(0, (p.ovr >= 74 ? 16 : p.ovr >= 66 ? 9 : 4) + (root.M ? Math.round(root.M.draw(S) * 6) : 0)); // a famous player hears from more teams
-  if (me.m > 11 || c.year < 4 || c.hist.filter(h => h.t === mine).length > 6 || !few.length) { me.sal = Math.max(me.sal, C * v * (.86 + rnd() * .12)); put(me, 'stay'); }
-  put(few.slice().sort((a, b) => a.rk - b.rk)[0], 'win'); put(few.slice().sort((a, b) => b.sal - a.sal).find(x => !out.some(o => o.t === x.t)), 'money'); if (few.length > 6) put(few.slice().sort((a, b) => b.m - a.m || b.sal - a.sal).find(x => !out.some(o => o.t === x.t)), 'role');
-  if (!out.length) put(me, 'stay');
-  const rich = out.reduce((a, b) => b.sal > a.sal ? b : a); if (rich.k === 'win' && out.length > 1) { const o = out.find(x => x.k === 'money'); if (o) o.sal = rnd1(Math.min(C * most(S), rich.sal * 1.12)); }
+  const c = S.car, T = S.T, home = E.myTeam(T), mine = home.t, v = value(S), p = E.meOf(T), C = cap(S), slip = old(S), out = [], long = slip > 1 ? 1 : slip ? 2 : 4, min = 2.2 * C / 165, used = new Set([mine]);
+  const L = Object.keys(T).map(t => ({ t, m: tryOn(S, t), rk: rankOf(T, t) })), me = L.find(x => x.t === mine), pull = p.ovr >= 74 ? 1 : p.ovr >= 66 ? .6 : .3, fam = root.M ? root.M.draw(S) : 0;
+  const nick = t => T[t].n.split(' ').slice(/Trail Blazers$/.test(T[t].n) ? -2 : -1).join(' '), star = t => T[t].r.filter(x => !x.me).sort((a, b) => b.ovr - a.ovr)[0], few = n => ['no', 'one', 'two', 'three', 'four', 'five'][n] || n;
+  const put = (x, k, sal, yrs, why, but) => { used.add(x.t); out.push({ t: x.t, k, rk: x.rk, m: Math.round(x.m), yrs: Math.max(1, yrs), sal: rnd1(Math.min(most(S) * C, Math.max(min, sal))), why, but }); }, best = (f, s) => L.filter(x => !used.has(x.t) && f(x)).sort((a, b) => s(b) - s(a))[0];
+  if (me.m > 11 || c.year < 4 || c.hist.filter(h => h.t === mine).length > 6) { const y = long + (long > 2 ? 1 : 0), n = c.hist.filter(h => h.t === mine).length; put(me, 'stay', C * v * (.88 + rnd() * .1), y, y > 2 ? 'The longest deal anybody can give you. You know everybody here.' : n > 1 ? `You've played ${few(n)} seasons here. They know what you can still do.` : 'You know the coach, and he knows you.', me.rk <= 8 ? 'They\'re good already, so they won\'t change much for you.' : me.rk <= 18 ? `They were ${me.rk <= 12 ? 'good' : 'average'} last year, and it's mostly the same team.` : 'It\'s the same team that lost all those games.'); }
+  const win = best(x => x.rk <= 6 && x.m >= (pull < 1 ? 12 : 0), x => x.m * .06 - x.rk * .3 + gauss() * .8); if (win && (pull === 1 || rnd() < pull + fam)) { const s = star(win.t), less = win.m < me.m - 3; put(win, 'win', C * v * (.58 + rnd() * .1), Math.min(2, long), `Your best shot at a ring. You'd play with ${s.n}.`, `Much less money${less ? ', and fewer minutes' : ''}. ${s.ovr >= p.ovr ? `It's ${s.n.split(' ').slice(1).join(' ') || s.n}'s team, not yours.` : 'Everybody there took less to do this.'}`); }
+  const build = best(x => x.rk >= 20 && x.m >= 14, x => x.m * .08 + x.rk * .06 + gauss() * .8); if (build && (pull > .3 || rnd() < .6)) put(build, 'build', C * v * (1 + rnd() * .04), Math.min(3, long), `It's your team. Their GM listens to you: your trade ideas work more often there.`, `They're ${rnk(build.rk)} of 30. You're going to lose a lot at first.`);
+  const bet = best(x => x.rk > 6 && x.rk < 20 && x.m >= 12, x => x.m * .1 - Math.abs(x.rk - 10) * .05 + gauss() * .8); if (bet) put(bet, 'bet', C * v * (.8 + rnd() * .08), 1, slip ? 'One year, no pressure. You decide again next summer.' : 'One year. Play well, and you name your price next summer.', slip ? 'If your body says no, there may not be another offer.' : 'Get hurt, and nobody owes you anything.');
+  if (!out.length) put(me, 'stay', C * v * .85, 1, 'They\'ll keep a place for you.', 'Nobody else called.');
   c.offers = out; c.rfa = !!c.con.rookie && c.con.yrs === 4; return out;
 }
-/* the line on top of every offer. Only says "most" or "best" when no other offer can say the same, and never the same thing twice */
-function tags(L) {
-  const top = f => { const m = Math.max(...L.map(f)), w = L.filter(o => f(o) === m); return w.length === 1 ? w[0] : null; }, used = [], best = [['Best chance to win', top(o => -o.rk)], ['Most money', top(o => o.sal)], ['Most minutes', top(o => o.m)], ['Longest deal', top(o => o.yrs)]];
-  const rich = Math.max(...L.map(o => o.sal)), away = L.filter(o => o.k !== 'stay'), first = { win: 0, money: 1, role: 2 };
-  return L.map(o => {
-    if (o.k === 'stay') return 'Stay'; const own = best.filter(b => b[1] === o).map(b => b[0]).sort((a, b) => (best[first[o.k]][0] === b) - (best[first[o.k]][0] === a)), few = L.filter(q => q.sal === rich).length <= L.length / 2;
-    const say = [...own, o.k === 'win' && away.length > 1 && 'Best new team', few && o.sal === rich && 'Pays the maximum', o.rk > 20 && 'Rebuilding', o.rk <= 8 && 'Already good', o.m >= 30 && 'A big role', 'A new start', 'Somewhere else', 'Another option'].find(x => x && !used.includes(x)); used.push(say); return say;
-  });
-}
+const rnk = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+/* the name on top of every offer */
+const KIND = { stay: 'Stay', win: 'Win now', build: 'Your own team', bet: 'Bet on yourself' }, tags = L => L.map(o => KIND[o.k] || 'An offer');
 function sign(S, i) { // returns what happened: rookies on their first deal can be matched
   const c = S.car, o = c.offers[i], mine = E.myTeam(S.T).t, p = E.meOf(S.T); let matched = false;
   if (c.rfa && o.t !== mine && rnd() < clamp(.3 + (p.ovr - 72) * .04, .15, .8)) matched = true;
-  c.con = { yrs: o.yrs, left: o.yrs, sal: o.sal, up: .06 }; const to = matched ? mine : o.t; if (to !== mine) move(S, to); c.offers = null; c.moved = to !== mine ? 'signed' : ''; return { matched, t: to, o };
+  c.con = { yrs: o.yrs, left: o.yrs, sal: o.sal, up: .06, ...(o.k === 'build' && !matched ? { say: 1 } : {}) }; const to = matched ? mine : o.t; if (to !== mine) move(S, to); c.offers = null; c.moved = to !== mine ? 'signed' : ''; return { matched, t: to, o };
 }
 function extend(S, k = 1) { const c = S.car, v = value(S), yrs = old(S) > 1 ? 1 : old(S) ? 2 : 4; c.con.next = { yrs, left: yrs, sal: rnd1(Math.min(most(S), v * .92 * k) * cap(S) * 1.055), up: .06 }; return c.con.next; }
 function demand(S) { // you may ask. They decide where
@@ -204,7 +200,7 @@ function shipped(S) { // traded without asking
 const over = S => !!S.car.broke || S.car.hist.length >= S.car.len; // every season in the body has been played. Ask after book()
 function summer(S) { // call once, right after book()
   const c = S.car; c.moved = ''; c.ship = null; c.call = null; c.offers = null; if (over(S)) return; // the body has no more seasons in it
-  c.riv && (c.rivGone = c.rivOut); turnover(S); c.year++; c.grew = ripen(S); { const h = c.hist[c.hist.length - 1]; if (h.plan === 'grow' && h.pv) { const n = (S.se.got || 0) + c.grew.reduce((s, x) => s + x.b - x.a, 0); h.pv = { ...h.pv, ok: n >= 9, t: n ? `${n} skill point${n > 1 ? 's' : ''} this year, with what came out in the summer.${n >= 9 ? '' : ' You hoped for more.'}` : 'Nothing came of it. The minutes were not there.' }; } } c.form = 0; wearIt(S); c.ship = shipped(S);
+  c.riv && (c.rivGone = c.rivOut); if (root.BIG) root.BIG.leave(S); turnover(S); c.year++; c.grew = ripen(S); { const h = c.hist[c.hist.length - 1]; if (h.plan === 'grow' && h.pv) { const n = (S.se.got || 0) + c.grew.reduce((s, x) => s + x.b - x.a, 0); h.pv = { ...h.pv, ok: n >= 9, t: n ? `${n} skill point${n > 1 ? 's' : ''} this year, with what came out in the summer.${n >= 9 ? '' : ' You hoped for more.'}` : 'Nothing came of it. The minutes were not there.' }; } } c.form = 0; wearIt(S); c.ship = shipped(S);
 }
 function next(S) { // start the season you are standing in front of
   const c = S.car; wearIt(S); for (const t in S.T) { S.T[t].w = S.T[t].l = 0; } S.se = E.newSeason(S.T); S.se.trust = Math.round((c.trust || 0) * .5); S.se.fans = c.fans * .7; S.se.won = {}; S.se.past = c.hist.slice(-3).reverse().map(h => h.ty); for (const l of (c.log || []).slice(-4)) [l.mvp, l.dp].forEach((w, i) => { if (w) (S.se.won[w[0]] = S.se.won[w[0]] || [0, 0])[i]++; }); S.se.old = c.year > 1; S.se.care = (c.rec || 0) + (c.soft ? 1 : 0); c.rec = c.soft = 0; if (root.N && root.N.tired(S)) S.se.heavy = 1; if (root.M) { const x = help(S); root.M.open(S); S.se.safe = x.care; S.se.trust += x.trust; if (x.chem) { const t = E.myTeam(S.T); t.chem = (t.chem || 0) + x.chem; E.rotate(t); } } if (c.riv) S.se.riv = c.riv.n;
@@ -222,7 +218,9 @@ function legacy(S) {
   const by = {}; for (const h of c.hist) { const q = by[h.t] = by[h.t] || { t: h.t, tn: h.tn, n: 0, v: 0 }; q.n++; q.v += h.sc * .1 + (h.champ ? 9 : 0) + (h.add.includes('MVP') ? 9 : 0); }
   const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };
 }
-const api = { shift, slow, age, aged, old, at: AT, rehab, SCAR, ceiling, raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, tags, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
+/* a contract with a last year that is yours to decide */
+const canLeave = S => !!(S.car.con.opt && S.car.con.left === 1 && !S.car.con.next), optOut = S => { if (canLeave(S)) { S.car.con.left = 0; S.car.con.opt = 0; S.car.offers = null; } };
+const api = { canLeave, optOut, shift, slow, age, aged, old, at: AT, rehab, SCAR, ceiling, raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, tags, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
 if (typeof module !== 'undefined') module.exports = api; root.C = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ---------- who calls in the summer ---------- */
@@ -239,8 +237,8 @@ function wrap(S, id, from, title, lines, opts, x) {
   return { id, arc: 1, slot: 9, c: x || {}, from, who, title: F(title), lines: lines.map(F), opts: opts.map((o, i) => [String(i), F(o.b), F(o.s)]) };
 }
 function callFor(S) {
-  const A = root.ARCS, c = S.car; if (C.over(S)) return goodbye(S); const x = ctx(S), seen = c.done, last = c.lastCall;
-  const heard = c.callY = c.callY || {}, WAIT = { 's-flag': 0, 's-ext': 1, 's-number': 0, 's-rivalout': 0, 's-champ': 2, 'n-scar': 0, 'n-mvp': 2, 'n-ringchase': 2, 'n-newteam': 2 }, fit = A.summer.filter(r => r[2](x) && (r[0] !== last || r[0] === 's-flag') && !(heard[r[0]] && c.year - heard[r[0]] <= (WAIT[r[0]] === undefined ? 5 : WAIT[r[0]])) && (r[3] > 4 || E.rnd() < .85)); if (!fit.length) return null;
+  const A = root.ARCS, c = S.car; if (C.over(S)) return goodbye(S); const x = ctx(S), seen = c.done, last = c.lastCall; c.natQ = x.nat && (c.callY || {})['s-flag'] ? 1 : 0; // the first time somebody calls. After that it is just a question
+  const heard = c.callY = c.callY || {}, WAIT = { 's-flag': 0, 's-ext': 3, 's-number': 0, 's-rivalout': 0, 's-champ': 2, 'n-scar': 0, 'n-mvp': 2, 'n-ringchase': 2, 'n-newteam': 2 }, does = r => { const f = o => o.x && o.x !== 'join' || (o.opts || []).some(f); return r[6].some(f); }, once = ['s-flag', 's-ext'], fit = A.summer.filter(r => !(r[0] === 's-flag' && heard['s-flag']) && does(r) && (once.includes(r[0]) || !heard[r[0]]) && r[2](x) && (r[0] !== last || r[0] === 's-flag') && !(heard[r[0]] && c.year - heard[r[0]] <= (WAIT[r[0]] === undefined ? 5 : WAIT[r[0]])) && (r[3] > 4 || E.rnd() < .85)); if (!fit.length) return null;
   const top = fit.map(r => [r, r[3] + E.rnd() * 3 - seen.filter(i => i === r[0]).length * (r[0] === 's-ext' || r[0] === 's-champ' ? .4 : 2.2)]).sort((a, b) => b[1] - a[1])[0]; if (top[1] < 1) return null;
   const r = top[0]; c.done.push(r[0]); c.lastCall = r[0]; heard[r[0]] = c.year; const V = (A.VAR || {})[r[0]], i = V && root.MOV ? root.MOV.choose(S, r[0], V.length + 1, j => !j || !V[j - 1][2] || V[j - 1][2](x)) : 0, v = i ? V[i - 1] : [r[4], r[5]]; return wrap(S, r[0], r[1], v[0], v[1], r[6], x);
 }

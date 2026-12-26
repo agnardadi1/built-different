@@ -305,7 +305,7 @@ function simDay(T, S) {
         use += (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.2 * p.m / 36 - tired;
       }
       mg = (use - opp.net) + (home ? 2.2 : -2.2) + gauss() * 12.3;
-      mg = Math.round(mg) || (rnd() < .5 ? 1 : -1);
+      mg = Math.round(mg) || (rnd() < .5 ? 1 : -1); if (S.force && S.force.d === d && S.force.mg) mg = S.force.mg; // the last night of the year can already be decided
       const base = 114 + gauss() * 9; let my = Math.round(base + mg / 2), op = my - mg;
       if (box && box[0] > my * .72) box[0] = Math.round(my * .72);
       mine = { d, o: opp.t, home, w: mg > 0, my, op, box, m: Math.round(m), sit: why, t: mt.t };

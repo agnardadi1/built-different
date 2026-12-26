@@ -58,7 +58,7 @@ function open(S) {
 }
 
 /* ---------- trades that both teams could live with ---------- */
-const MOVES = { push: 1, type: 1, rec: 1 }, mood = S => store(S).log.some(l => l.ok && MOVES[l.kind] && l.y === S.car.year) ? .1 : .52; // he makes one real move for you a year, if that
+const MOVES = { push: 1, type: 1, rec: 1 }, mood = S => store(S).log.some(l => l.ok && MOVES[l.kind] && l.y === S.car.year) ? .1 : S.car.con && S.car.con.say ? .85 : .52; // he makes one real move for you a year, if that
 const PICK = 34, safe = (S, x) => x.me || x.safe === S.car.year; // what a first-round pick is worth in a trade
 function why(o, sent, got, picks) { // their side of it
   const rebuild = E.ranked(o.T).indexOf(o.tm) >= 19, at = o.tm.r.filter(x => x !== got && x.pos === sent[0].pos).sort((a, b) => b.ovr - a.ovr)[0];

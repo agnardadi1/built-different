@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '5.8.2', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '5.9.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -326,7 +326,7 @@ const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function line(g) { const o = nick(S.T[g.o].n); const r = `${g.w ? 'Beat' : 'Lost to'} the ${o}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}`; return g.box ? `${pl(g.box[0], 'point')}, ${pl(g.box[1], 'rebound')}, ${pl(g.box[2], 'assist')}, ${pl(g.box[3], 'steal')}, ${pl(g.box[4], 'block')}<em>${r}</em>` : (h => `${g.sit}${h && S.se.out ? `, ${pl(S.se.out, 'more game')}` : ''}. ${h ? esc(h.why) : 'You watched from the bench'}.<em>${r}</em>`)((S.se.hurt || []).slice(-1).find(x => x.inj === g.sit)); }
 const who = () => ({ parts: S.parts, no: S.no, pick: S.pick });
 screens.season = async () => {
-  const se = S.se, V = !!se.v5; if (S.call) return ringing(); if (se.mo) return UI.mo.moment(); if (se.swap) return UI.mo.swap(); if (se.day >= 82) return seasonEnd(); // V: a season with a plan. Older saves finish the old way
+  const se = S.se, V = !!se.v5; if (S.bc) return UI.big(); if (S.call) return ringing(); if (se.mo) return UI.mo.moment(); if (se.swap) return UI.mo.swap(); if (se.day >= 82) return seasonEnd(); // V: a season with a plan. Older saves finish the old way
   if (!V && vet()) while (S.slot < STOPS.length && S.slot !== 1 && S.slot !== 3 && !(S.slot === 4 && se.prom.length)) S.slot++; // two calls a year, three if you owe somebody
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
@@ -358,7 +358,7 @@ async function live(me, se, t, mx, paint) {
   for (;;) {
     if (run !== me) return; if (se.late && !se.tight && !se.mo) { se.late = 0; const g = se.log[se.log.length - 1]; M.game(S, g); E.textFor(S.T, se, g, W); } const at = E.myTeam(S.T), k = MO.step(S, W); save(); if (E.myTeam(S.T) !== at && !se.swap) paint(); await news(); if (run !== me) return;
     if (k === 'call') store.set('spareparts-calls', [S.call.id, ...heard.filter(x => x !== S.call.id)].slice(0, 125));
-    if (se.auto && k) { if (k === 'mo') MO.auto(S); else if (k === 'swap') se.swap = null; else { const c = S.call; E.miss(S.T, se, c); S.call = null; } save(); if (E.myTeam(S.T) !== t) return screens.season(); continue; }
+    if (se.auto && k) { if (k === 'mo') MO.auto(S); else if (k === 'big') BIG.auto(S); else if (k === 'swap') se.swap = null; else { const c = S.call; E.miss(S.T, se, c); S.call = null; } save(); if (E.myTeam(S.T) !== t) return screens.season(); continue; }
     if (k) { await wait(fast ? 250 : 650); if (run === me) screens.season(); return; }
     if (se.day >= 82) break; if (se.day >= 55 && !se.as) { se.as = E.allStar(S.T, se); save(); if (se.as.in && !se.auto) { await wait(400); return run === me && allStar(); } }
     const g = E.simDay(S.T, se), gz = S.car && C.practice(S); if (gz) gained(S.car.focus); if (se.tight) { se.late = 1; save(); continue; } // nobody knows how this one ends yet
@@ -383,7 +383,7 @@ function allStar() {
 const ringing = () => UIphone.ringing();
 
 const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), full: () => { warned = 0; noSave(); }, hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI); UI.po = playoffsUI(UI);
+const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI); UI.po = playoffsUI(UI); UI.big = bigUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */
