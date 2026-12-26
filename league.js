@@ -23,8 +23,15 @@ const where = S => { const m = {}; for (const t in S.T) for (const x of S.T[t].r
 const say = (S, x) => x.in ? `${x.n} joins your team${x.o ? ` from the ${short(S.T[x.o].n)}` : x.k === 'draft' ? ' out of the draft' : ''}.` : x.o ? `${x.n} leaves for the ${short(S.T[x.o].n)}.` : x.k === 'quit' ? `${x.n} retires.` : `${x.n} is let go.`;
 
 /* ---------- every season, the one you are in too ---------- */
-const now = S => { const se = S.se; if (!se || !se.gp && !se.day || S.car && (S.car.ended || S.phase === 'cwrap' || S.phase === 'summer') || S.car && S.car.hist.some(h => h.y === year(S))) return null; const a = E.avg(se), t = mine(S); if (!t || S.phase === 'summer') return null; return { y: year(S), n: S.car ? S.car.year : 1, t: t.t, tn: t.n, ts: se.teams, gp: se.gp, m: se.gp ? Math.round(se.min / se.gp) : 0, a, tot: se.tot, w: t.w, l: t.l, ovr: E.meOf(S.T).ovr, hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), add: [], live: 1, po: S.P && S.P.box ? { gp: S.P.box.gp, t: S.P.box.t, hi: S.P.box.hi } : null }; };
+const now = S => { const se = S.se; if (!se || !se.gp && !se.day || S.car && (S.car.ended || S.phase === 'cwrap' || S.phase === 'summer') || S.car && S.car.hist.some(h => h.y === year(S))) return null; const a = E.avg(se), t = mine(S); if (!t || S.phase === 'summer') return null; return { y: year(S), n: S.car ? S.car.year : 1, t: t.t, tn: t.n, ts: se.teams, gp: se.gp, m: se.gp ? Math.round(se.min / se.gp) : 0, a, tot: se.tot, w: t.w, l: t.l, ovr: E.meOf(S.T).ovr, hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), his: [0, 1, 2, 3, 4].map(i => Math.max(0, ...se.log.map(g => g.box ? g.box[i] : 0))), add: [], live: 1, po: S.P && S.P.box ? { gp: S.P.box.gp, t: S.P.box.t, hi: S.P.box.hi } : null }; };
 const seasons = S => { const n = now(S); return (S.car ? S.car.hist : []).concat(n || []); };
+/* the best night so far in each of the five. And: was this game one of them? */
+const NAMES = ['points', 'rebounds', 'assists', 'steals', 'blocks'], FLOOR = [20, 10, 7, 4, 4];
+const highs = log => [0, 1, 2, 3, 4].map(i => { let b = null; for (const g of log) if (g.box && g.box[i] > (b ? b.v : 0)) b = { v: g.box[i], d: g.d, o: g.o, w: g.w }; return b; });
+function high(S, g) { // after a game: [{i, v, career}] for every new season high worth stopping for
+  if (!g || !g.box) return []; const L = S.se.log, before = L.filter(x => x !== g && x.d < g.d && x.box); if (before.length < 4) return [];
+  return [0, 1, 2, 3, 4].filter(i => g.box[i] >= FLOOR[i] && before.every(x => x.box[i] < g.box[i])).map(i => { const H = S.car ? S.car.hist : [], old = H.map(h => h.his ? h.his[i] : i ? null : h.hi); return { i, v: g.box[i], n: NAMES[i], career: H.length > 0 && old.every(x => x !== null && x < g.box[i]) }; });
+}
 /* your playoffs, series by series */
 function run(S) {
   const P = S.P, t = mine(S).t; if (!P) return null; const L = []; for (const r of P.r) { const s = r.find(x => x.a === t || x.b === t); if (!s || !s.g.length) break; const me = s.a === t, g = s.g.filter(x => x.box), sum = [0, 0, 0, 0, 0]; g.forEach(x => x.box.forEach((v, i) => sum[i] += v)); L.push({ o: me ? s.b : s.a, w: me ? s.w[0] : s.w[1], l: me ? s.w[1] : s.w[0], won: s.win === t ? 1 : 0, gp: g.length, a: sum.map(v => g.length ? Math.round(v / g.length * 10) / 10 : 0) }); }
@@ -57,12 +64,12 @@ const COUNT = { MVP: 7, 'All-Star': 8, 'All-NBA': 9 };
 const peers = (k, n) => !H || !n ? [] : H.people.filter(p => p[COUNT[k]] === n).slice(0, 2).map(p => p[0]);
 
 /* ---------- a finished career, kept for good ---------- */
-const KEEP = ['y', 'n', 't', 'tn', 'w', 'l', 'gp', 'm', 'a', 'tot', 'hi', 'add', 'champ', 'rounds', 'inPo', 'sc', 'ovr', 'sal', 'e', 'po', 'seed', 'ty'];
+const KEEP = ['his', 'y', 'n', 't', 'tn', 'w', 'l', 'gp', 'm', 'a', 'tot', 'hi', 'add', 'champ', 'rounds', 'inPo', 'sc', 'ovr', 'sal', 'e', 'po', 'seed', 'ty'];
 function keep(S, F) {
-  const c = S.car, b = C.born(S); return { v: 1, h: c.hist.map(h => Object.fromEntries(KEEP.filter(k => h[k] !== undefined).map(k => [k, k === 'tot' ? h.tot.map(Math.round) : h[k]]))), age: C.age(S, 1), pick: S.pick || 0, ht: b.ht, pos: b.pos, o0: b.ovr, no: S.no, nat: S.nat || '', end: c.ended, cash: Math.round(c.cash), fans: root.M ? root.M.fol(S) : 0,
+  const c = S.car, b = C.born(S); return { v: 1, h: c.hist.map(h => Object.fromEntries(KEEP.filter(k => h[k] !== undefined).map(k => [k, k === 'tot' ? h.tot.map(Math.round) : h[k]]))), age: C.age(S, 1), pick: S.pick || 0, ht: b.ht, pos: b.pos, o0: b.ovr, no: S.no, nat: S.nat || '', end: c.ended, cash: Math.round(c.cash), shoes: root.SP ? root.SP.years(S) : [], fans: root.M ? root.M.fol(S) : 0,
     parts: E.PARTS.map(p => [p.k, S.parts[p.k] ? S.parts[p.k].n : '', S.parts[p.k] ? Math.round(S.parts[p.k].val) : 0]), all: STATS.map((_, i) => place(S, i)), rk: (c.log || []).map(x => [x.y, x.me.r, x.me.mvp]), scars: (c.scars || []).map(x => [x.y, x.inj]), nats: (c.nats || []).map(x => [x.ev, x.y, x.out, x.medal || 0]), riv: c.riv ? [c.riv.n, c.riv.rings] : null, up: F.leg.up };
 }
 
-const api = { record, load, list, place, myTot, peers, keep, STATS, get ready() { return !!H; }, watch, say, seasons, now, run, mine, year, short };
+const api = { highs, high, NAMES, record, load, list, place, myTot, peers, keep, STATS, get ready() { return !!H; }, watch, say, seasons, now, run, mine, year, short };
 if (typeof module !== 'undefined') module.exports = api; root.LG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

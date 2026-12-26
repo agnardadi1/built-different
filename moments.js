@@ -20,7 +20,7 @@ const PLANS = {
 };
 const plans = S => ['award', 'win', ...(S.car && CC().raw(S) && CC().age(S) < 31 && E.SK.reduce((s, k) => s + Math.max(0, CC().left(S, k)), 0) >= 8 ? ['grow'] : []), ...(!S.car || CC().age(S) >= 28 ? ['body'] : [])]; // only what can really make a difference this year
 function begin(S, k) { // right before game 1
-  const se = S.se; se.v5 = 1; se.en = se.heavy ? 88 : 100; se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.age = CC().age(S); if (S.car && S.car.tx) se.skip = Object.keys(S.car.tx).filter(k => S.car.year - S.car.tx[k] <= 5); se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
+  const se = S.se; se.v5 = 1; se.en = (se.heavy ? 88 : 100) - (root.SP ? root.SP.drain(S) : 0); if (root.SP && S.car && root.SP.own(S)) { const b = root.SP.book(S); if (b.ownY !== S.car.year) { b.own = (b.own || 0) + 1; b.ownY = S.car.year; } } se.plan = PLANS[k] ? k : 'win'; se.stops = []; se.feed = []; se.due = []; se.roll = {}; se.felt = se.felt || []; se.year = S.car ? S.car.year : 1; se.age = CC().age(S); if (S.car && S.car.tx) se.skip = Object.keys(S.car.tx).filter(k => S.car.year - S.car.tx[k] <= 5); se.start = E.ranked(S.T).indexOf(E.myTeam(S.T)) + 1;
   if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); S.car.outNext = null; }
   se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; return se.planL;
 }

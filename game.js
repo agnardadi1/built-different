@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '5.5.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '5.6.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -330,9 +330,10 @@ screens.season = async () => {
   const t = E.myTeam(S.T); let mx = Math.max(24, ...se.log.map(g => g.box ? g.box[0] : 0));
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div>${two(E.avg(se), 1)}</div>
-  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div>${V ? `<div class="enr"><span>Energy</span><u class="enb" id="en"><i></i></u><b class="num" id="ep"></b></div>` : ''}<div class="last" id="ls"></div></div>
+  <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div>${V ? `<div class="enr"><span>Energy</span><u class="enb" id="en"><i></i></u><b class="num" id="ep"></b></div>` : ''}<div class="hgh" id="hg"><span>Season highs</span>${['pts', 'reb', 'ast', 'stl', 'blk'].map((n, i) => `<div><b class="cond num" id="h${i}">0</b><em>${n}</em></div>`).join('')}</div><div class="last" id="ls"></div></div>
   <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t)); UI.tips.at('live', '');
-  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (V) { const n = Math.round(se.en), u = $('#en'); u.className = 'enb' + (n < 35 ? ' lo' : n < 60 ? ' mi' : ''); u.firstChild.style.width = n + '%'; $('#ep').textContent = n + '%'; } if (g) $('#ls').innerHTML = line(g); };
+  const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (V) { const n = Math.round(se.en), u = $('#en'); u.className = 'enb' + (n < 35 ? ' lo' : n < 60 ? ' mi' : ''); u.firstChild.style.width = n + '%'; $('#ep').textContent = n + '%'; } if (g) $('#ls').innerHTML = line(g); hs(g); };
+  let hv = [0, 0, 0, 0, 0]; const hs = g => { const B = LG.highs(se.log); for (let i = 0; i < 5; i++) { const v = B[i] ? B[i].v : 0, e = $('#h' + i); if (!e || v === hv[i]) continue; hv[i] = v; e.textContent = v; if (g && se.day > 4) { const p = e.parentNode; p.classList.remove('nw'); void p.offsetWidth; p.classList.add('nw'); } } };
   if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
   paint(se.log[se.log.length - 1]); fast = Prefs.get('season') === 'fast'; await wait(se.day ? 500 : 900);
   if (V) return live(me, se, t, mx, paint);
@@ -363,6 +364,7 @@ async function live(me, se, t, mx, paint) {
     M.game(S, g); E.textFor(S.T, se, g, W); save();
     if (g.box && g.box[0] > mx) { mx = g.box[0]; $('#sp').innerHTML = strip(se.log); } else { const x = $('#sp').children[g.d]; if (x) x.outerHTML = bar(g, mx); } paint(g);
     if (!fast) await wait(g.box && g.box[0] >= mx && se.day > 8 ? (vet() ? 260 : 520) : vet() ? 62 : 150); else if (se.day % 3 === 0) await wait(28);
+    const top = se.auto ? [] : LG.high(S, g); if (top.length) { $('#ls').innerHTML = `<strong class="nhi">New ${top.some(x => x.career) ? 'career' : 'season'} high</strong> ${top.map(x => `${x.v} ${x.n}`).join(' and ')}<em>${g.w ? 'Beat' : 'Lost to'} the ${nick(S.T[g.o].n)}, ${Math.max(g.my, g.op)}–${Math.min(g.my, g.op)}</em>`; Snd.play('good'); await wait(fast ? 750 : 1300); if (run !== me) return; }
   }
   save(); await wait(500); if (run === me) seasonEnd();
 }

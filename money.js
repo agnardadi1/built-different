@@ -65,10 +65,10 @@ function settle(S, h) { // once, right after the season is written down
   const c = wallet(S), se = S.se, k = infl(S), L = [], add = (n, x) => { if (Math.abs(x) >= .0005) L.push([n, r3(x)]); }, won = x => h.add.some(y => y.startsWith(x));
   if (se.fol === undefined) open(S); if (!h.fol) { se.fol = tidy(se.fol + prizes(se.fol, h)); } c.fol = se.fol; h.fol = c.fol;
   if (h.paid) return c.led; h.paid = 1;
-  const before = c.bank, sp = (1.5 * Math.pow(c.fol / 1e6, .75) + ((won('MVP') ? 6 : 0) + (won('All-Star') ? 1.5 : 0) + (h.champ ? 2 : 0)) * draw(S)) * k, extra = (se.cash || 0) / 1000 - (se.fine || 0) / 1e6;
-  const gross = h.sal + sp; add('Salary', h.sal); add('Sponsors', sp); add(extra < 0 ? 'Side business, and it cost you' : 'Side business', extra); add('Your agent', -gross * .04); add('Taxes', -gross * .96 * .4); const live = .15 * k + gross * .1 + Math.max(0, gross - 20 * k) * .06; add('Living', -live);
+  const before = c.bank, base = (1.5 * Math.pow(c.fol / 1e6, .75) + ((won('MVP') ? 6 : 0) + (won('All-Star') ? 1.5 : 0) + (h.champ ? 2 : 0)) * draw(S)) * k, P = root.SP ? root.SP.pay(S, h) : null, small = P ? base * .1 : base, sp = small + (P ? sum(P.L, x => x[1]) : 0), extra = (se.cash || 0) / 1000 - (se.fine || 0) / 1e6;
+  const gross = h.sal + sp; add('Salary', h.sal); if (P) { for (const x of P.L) add(x[0], x[1]); add('Autographs and appearances', small); } else add('Sponsors', sp); add(extra < 0 ? 'Side business, and it cost you' : 'Side business', extra); add('Your agent', -gross * .04); add('Taxes', -gross * .96 * .4); const live = .15 * k + gross * .1 + Math.max(0, gross - 20 * k) * .06; add('Living', -live);
   for (const [n, x] of c.spent || []) if (n && x) L.push([n, x, 1]); c.spent = []; // already paid when you bought it
-  c.bank = Math.max(0, r3(c.bank + gross * .96 * .6 + extra - live)); const news = []; let say = null;
+  c.bank = Math.max(0, r3(c.bank + gross * .96 * .6 + extra - live)); const news = []; let say = null; if (P && P.by) news.push([true, `You never picked a shoe company, so your agent signed ${P.by.b} for one year.`]);
   for (const i in c.inv) { // what your money did
     const v = c.inv[i], was = v.v; if (i === 'fund') { v.v = r3(was * (1 + clamp(.05 + gauss() * .06, -.12, .2))); news.push([v.v >= was, `The fund went ${v.v >= was ? 'up' : 'down'} ${usd(Math.abs(v.v - was))}.`]); }
     if (i === 'food') { if (rnd() < .12) { news.push([false, `The restaurant closed. ${usd(was)} is gone.`]); delete c.inv[i]; say = ['agent', LINES.agent[0]]; } else { v.v = r3(was * (.9 + rnd() * .55)); news.push([v.v >= was, `The restaurant ${v.v >= was ? 'made' : 'lost'} ${usd(Math.abs(v.v - was))}.`]); } }
