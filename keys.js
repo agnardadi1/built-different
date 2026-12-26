@@ -4,7 +4,7 @@
 const app = document.getElementById('app'), seen = b => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && +c.opacity > .4; };
 const scope = () => app.querySelector('#tip') || app.querySelector('.sheet:not(.bye)') || app.querySelector('.scr'), all = (s, q) => [...s.querySelectorAll(q)].filter(b => !b.disabled && seen(b));
 const press = b => { if (!b) return false; b.click(); return true; };
-const BACK = '[data-a=plback],[data-a=tmback],[data-a=mback],[data-a=home]';
+const BACK = '[data-a=plback],[data-a=tmback],[data-a=mback],[data-a=lgback],[data-a=home]';
 addEventListener('keydown', e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !app) return; const s = scope(), t = e.target, typing = t.matches && t.matches('input'); if (!s) return;
   if (e.repeat && !/^Arrow/.test(e.key)) { if (!typing) e.preventDefault(); return; }

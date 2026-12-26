@@ -17,7 +17,7 @@ function fade(len, yr) {
 const WEAR = { sh: .45, pl: .6, fi: 1.25, re: 1.05, de: 1.2 }; // the jumper goes last
 /* your age, and what it takes. You start as old as the man whose endurance you took was as a rookie.
    Measured on every NBA player since 1985 with 600 minutes two years in a row: flat from 26 to 28, a slow drop from 29, faster from 33, and free throws and rebounds go before the jumper */
-const age = (S, n) => { const c = S.car, a = c && c.age0 || E.rookAge(S.parts.en && S.parts.en.n); if (c) c.age0 = a; return a + (n || (c ? c.year : 1)) - 1; };
+const age = (S, n) => { const c = S.car, a = c && c.age0 || E.rookAge(S.parts.en && S.parts.en.n); if (c && !c.age0) { c.age0 = a; if (c.hist && c.hist.length) c.saved = Math.max(0, aged(a + c.year - 1) - 1); } return a + (n || (c ? c.year : 1)) - 1; }; // a career from before there were ages starts getting old from here, not all at once
 const YEARLY = [[28, .1], [29, .35], [30, .5], [31, .65], [32, .75], [33, .95], [34, 1.2], [35, 1.45], [36, 1.7], [37, 2], [38, 2.3], [40, 2.8]];
 const aged = a => { let s = 0; for (let i = 28; i <= a; i++) s += curve(i, YEARLY); return s; };
 const slow = S => age(S) >= 31 || worn(S) > 1.5; // from here on nobody promises you growth
@@ -101,7 +101,7 @@ function rehab(S, slow) { const c = S.car, x = c.scars[c.scars.length - 1]; if (
 function book(S) {
   const c = S.car, se = S.se, A = S.A, P = S.P, t = E.myTeam(S.T), V = S.V || E.verdict(S.T, se, A, P), a = E.avg(se), add = V.add.map(x => x[0]);
   if (V.champ && P.box) { const p = E.meOf(S.T), mates = t.r.filter(x => !x.me).sort((x, y) => (y.o + y.d) * y.m - (x.o + x.d) * x.m)[0]; if (P.box.t[0] / P.box.gp >= 17 && (p.o + p.d + 1) * p.m >= ((mates.o + mates.d) + 1) * mates.m) add.splice(1, 0, 'Finals MVP'); }
-  const h = { y: year(S), n: c.year, t: t.t, tn: t.n, ts: se.teams.slice(), w: t.w, l: t.l, gp: se.gp, min: se.min, tot: se.tot.slice(), a: a.map(rnd1), hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), add, champ: V.champ, rounds: V.rounds, inPo: V.inPo, sc: V.sc, ovr: E.meOf(S.T).ovr, m: se.gp ? Math.round(se.min / se.gp) : 0, sal: pay(S), e: SK.map(k => Math.round(body(S).e[k])), po: P.box ? { gp: P.box.gp, t: P.box.t.slice() } : null, plan: se.plan, shut: se.shut !== undefined ? 1 : 0, c: P.champ, mvp: A.mvp[0] && A.mvp[0].n, seed: E.seedOf(S.T, t.t) };
+  const h = { y: year(S), n: c.year, t: t.t, tn: t.n, ts: se.teams.slice(), w: t.w, l: t.l, gp: se.gp, min: se.min, tot: se.tot.slice(), a: a.map(rnd1), hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), add, champ: V.champ, rounds: V.rounds, inPo: V.inPo, sc: V.sc, ovr: E.meOf(S.T).ovr, m: se.gp ? Math.round(se.min / se.gp) : 0, sal: pay(S), e: SK.map(k => Math.round(body(S).e[k])), po: root.LG ? root.LG.run(S) : P.box ? { gp: P.box.gp, t: P.box.t.slice() } : null, plan: se.plan, shut: se.shut !== undefined ? 1 : 0, c: P.champ, mvp: A.mvp[0] && A.mvp[0].n, seed: E.seedOf(S.T, t.t) };
   if (root.MO && se.plan) h.pv = root.MO.verdict(S); c.outNext = se.nextOut || null; if (se.scar) scarred(S); if (se.plan === 'body') { h.yr = curve(age(S) + 1, YEARLY); c.saved = (c.saved || 0) + h.yr * .55 * (se.scar ? .3 : 1); } if (se.soft) c.soft = 1;
   const r = se.riv; if (r) { c.riv = c.riv || { n: r, rings: 0, nba: 0 }; if (c.riv.n === r) { const at = Object.values(S.T).find(x => x.r.some(y => y.n === r)); if (at && at.t === P.champ) c.riv.rings++; } }
   c.hist.push(h); c.cash += h.sal + (se.cash || 0) / 1000 - (se.fine || 0) / 1e6; c.fans = clamp(c.fans * .6 + se.fans * .6, -4, 6); c.con.left--; if (c.con.left < 1 && c.con.next) c.con = c.con.next; c.trust = se.trust; if (root.M) root.M.settle(S, h); return h;
@@ -147,7 +147,7 @@ function turnover(S) { // retirements, free agents, the draft. Your own team kee
   // now and then a big name moves, and it is not always you
   if (rnd() < .55) { const st = others(T).slice(0, 25).filter(q => q.safe !== c.year), x = pick(st), a = ts.find(tm => tm.r.includes(x)), b = pick(ts.filter(tm => tm !== a)), y = b.r.filter(q => !q.me && q.safe !== c.year && q.ovr < x.ovr).sort((p, q) => q.ovr - p.ovr)[0]; if (y && y.ovr > x.ovr - 12) { a.r.splice(a.r.indexOf(x), 1, y); b.r.splice(b.r.indexOf(y), 1, x); minutes(a); minutes(b); news.push({ k: 'trade', t: `${x.n} is traded to the ${b.n} for ${y.n} and picks.`, v: x.ovr + 1 }); } }
   for (const x of gone) if (x.ovr >= 74 || (x.yr >= 14 && x.ovr >= 68) || (c.riv && x.n === c.riv.n)) news.push({ k: 'quit', n: x.n, t: `${x.n} retires after ${x.yr - 1} seasons.`, v: x.ovr + 8 + (c.riv && x.n === c.riv.n ? 40 : 0) });
-  for (const tm of ts) E.rotate(tm); c.news = news.sort((a, b) => b.v - a.v).slice(0, 3); c.rivOut = !!(c.riv && gone.some(x => x.n === c.riv.n)); return c.news;
+  for (const tm of ts) E.rotate(tm); c.quit = gone.map(x => x.n); c.news = news.sort((a, b) => b.v - a.v).slice(0, 3); c.rivOut = !!(c.riv && gone.some(x => x.n === c.riv.n)); return c.news;
 }
 
 /* ---------- where next ---------- */

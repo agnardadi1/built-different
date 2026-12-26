@@ -7,11 +7,11 @@ const posn = p => E.POSN[p].toLowerCase();
 
 /* ---------- the team page: works in every mode ---------- */
 function team(from) {
-  if (from) back = from; const S = S0(), c = S.car, t = E.myTeam(S.T), me = E.meOf(S.T), rk = E.ranked(S.T).indexOf(t) + 1, N = G.needs(S), o = G.open(S), mid = S.phase !== 'summer' && S.se && S.se.day > 0, R = t.r.slice().sort((a, b) => b.m - a.m || b.ovr - a.ovr), bySkill = t.r.slice().sort((a, b) => b.ovr - a.ovr).indexOf(me) + 1, sy = c ? G.say(S) : null, worst = N[0], bad = N.filter(x => x.rank >= 18).slice(0, 3), good = N.slice().reverse().filter(x => x.rank <= 8).slice(0, 2);
+  if (from) back = from; const S = S0(), c = S.car, t = E.myTeam(S.T), me = E.meOf(S.T), rk = E.ranked(S.T).indexOf(t) + 1, N = G.needs(S), o = G.open(S), mid = S.phase !== 'summer' && S.se && S.se.day > 0, bySkill = t.r.slice().sort((a, b) => b.ovr - a.ovr).indexOf(me) + 1, sy = c ? G.say(S) : null, worst = N[0], bad = N.filter(x => x.rank >= 18).slice(0, 3), good = N.slice().reverse().filter(x => x.rank <= 8).slice(0, 2);
   show(`<div class="field" style="padding-bottom:20px"><div style="font-weight:700">${esc(city(t.n))}</div><div class="cond" style="font-size:min(64px,17vw);margin:8px 0 12px">${esc(nick(t.n))}</div><p style="font-weight:650;font-size:16px">${mid ? `${t.w}–${t.l}, ${ord(E.seedOf(S.T, t.t))} in the ${t.conf}. ` : ''}${mid ? `The ${ord(rk)} best roster of 30.` : `Projected ${ord(rk)} of 30 teams.`} ${bySkill === 1 ? 'You are the best player here.' : `You are the ${ord(bySkill)} best player here.`}</p></div>
   <div class="scroll tmp"><div class="ned">${bad.length ? `<h3>What is missing</h3>${bad.map((x, i) => `<div><b class="cond num">${ord(x.rank)}</b><span>${esc(x.t)}</span></div>`).join('')}` : `<h3>What is missing</h3><div><b class="cond num">${ord(worst.rank)}</b><span>Not much. ${esc(worst.t)} is the weakest spot</span></div>`}${good.length ? `<h3>What works</h3>${good.map(x => `<div><b class="cond num">${ord(x.rank)}</b><span>${esc(x.t)}</span></div>`).join('')}` : ''}</div>
-  <h3>The roster</h3><div class="ros">${R.map(x => `<div class="${x.me ? 'me' : ''}"><b class="cond num">${E.oz(x.ovr)}</b><span><strong>${esc(x.n)}</strong><em>${E.POSN[x.pos]}, ${x.me ? C.age(S) : E.ageOf(x, c ? C.year(S) : 2027)}, ${x.me ? (c ? (c.year === 1 ? 'rookie' : ord(c.year) + ' season') : 'rookie') : x.rk || G.yr(x) === 1 ? 'rookie' : ord(G.yr(x)) + ' season'}${c && !x.me && x.safe === c.year ? '. You vouched for him' : ''}</em></span><i class="num">${Math.round(x.m)} min</i></div>`).join('')}</div>
-  ${c ? `<h3>Your say with the GM</h3><div class="syb"><u><i style="width:${sy.v}%"></i></u><p>${sy.t} ${sy.v < 40 ? 'Play well, win and stay a while.' : ''}</p></div>` : ''}</div>
+  <div class="lks one"><button class="tx" data-a="league" data-v="mt:${back}">See all 30 teams</button></div><h3>The roster</h3>${UI.lg.rows(S, t)}
+  ${UI.lg.movesBox(S)}${c ? `<h3>Your say with the GM</h3><div class="syb"><u><i style="width:${sy.v}%"></i></u><p>${sy.t} ${sy.v < 40 ? 'Play well, win and stay a while.' : ''}</p></div>` : ''}</div>
   <div class="foot">${c && !o.ok && o.when ? `<p class="wn2">${o.when}</p>` : ''}${c && o.ok ? '<button class="btn" data-a="gmcall">Talk to the GM</button><button class="btn sec" data-a="tmback">Back</button>' : '<button class="btn" data-a="tmback">Back</button>'}</div>`, '', fld(t.t)); UI.tips.at('myteam', '', 1);
 }
 acts.myteam = v => team(v);
@@ -56,5 +56,5 @@ acts.gmgo = async v => {
 };
 acts.gmcall = () => { Snd.play('tap'); gm(); };
 acts.gmteam = () => { Snd.hush(); team(); };
-return { team, gm, leave(v) { ({ season: () => UI.back('season'), team: () => UI.go('team') }[v] || (() => S0().phase === 'summer' ? UI.go('summer') : acts.season()))(); } };
+return { team, gm, leave(v) { ({ season: () => UI.back('season'), team: () => UI.go('team'), plan: () => UI.go('plan'), playoffs: () => UI.go('playoffs'), lg: () => UI.lg.league() }[v] || (() => S0().phase === 'summer' ? UI.go('summer') : acts.season()))(); } };
 };
