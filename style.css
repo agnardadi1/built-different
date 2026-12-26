@@ -496,3 +496,5 @@ button.pb{width:100%;text-align:left}button.pb:active{background:var(--soft)}
 @media(max-height:620px){.fnb b{font-size:min(17vw,54px)}.fnc b{font-size:28px}.fnb{margin-top:6px}.fnf2{padding-bottom:12px}.fns{padding:10px 16px}.fnt{font-size:17px}.fnt.big{font-size:23px}}
 /* a season page that is longer than the screen fades out at the bottom, so you can see there is more */
 .season:has(.pvd) .mid2::after{content:'';flex:none;position:sticky;bottom:0;height:26px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+/* rows you can open */
+.pb.go{position:relative;padding-right:44px;cursor:pointer}.pb.go::after{content:'';position:absolute;right:20px;top:50%;width:9px;height:9px;margin-top:-6px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}@media(hover:hover){.pb.go:hover{background:#f4f4f2}}
