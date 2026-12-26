@@ -1,6 +1,6 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '6.0.0', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '6.0.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -63,7 +63,7 @@ function side() {
 }
 /* the phone's own bars take the color of the screen you are on */
 function tint() {
-  const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); edges(c); if (old && old.content === c) return;
+  const s = app.firstElementChild, c = (getComputedStyle(s).getPropertyValue('--fa') || '').trim() || '#ffffff', old = $m(); if (innerWidth < 600) app.style.background = c; edges(c); if (old && old.content === c) return;
   const m = document.createElement('meta'); m.name = 'theme-color'; m.content = c; if (old) old.replaceWith(m); else document.head.append(m); if (innerWidth < 600) document.documentElement.style.background = document.body.style.background = app.style.background = c;
 }
 const $m = () => document.querySelector('meta[name=theme-color]');

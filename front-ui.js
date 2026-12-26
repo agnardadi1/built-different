@@ -31,7 +31,7 @@ const opts = h => { const op = $('#op'); op.innerHTML = h; op.scrollTop = 0; bus
 const L = k => G.line(k, S0());
 async function gm(from) {
   if (from) back = from; const S = S0(), o = G.open(S); if (!o.ok) return team(); G.table(S); UI.save(); p = C.caller(S, 'gm'); last = null; busy = 1; const bg = UI.phone.bgFor(p), sy = G.say(S);
-  show(`${UI.sound()}<div class="cst"><div class="cface"><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>General manager. ${esc(sy.t)}</p></div></div><div class="ctalk" id="tk"></div><div class="foot copt gmf" id="op"></div>`, 'pc live gmc', `--fa:${bg};--fc:${on(bg)}`); UI.tips.at('gm', 'b');
+  show(`${UI.sound()}<div class="cst"><div class="cface"><canvas id="fa"></canvas><canvas id="fb"></canvas></div><div class="cn"><h2 class="wide">${esc(p.name)}</h2><p>${esc(p.role)}. ${esc(sy.t)}</p></div></div><div class="ctalk" id="tk"></div><div class="foot copt gmf" id="op"></div>`, 'pc live gmc', `--fa:${bg};--fc:${on(bg)}`); UI.tips.at('gm', 'b');
   UI.phone.face($('#fa'), p, { size: 460 }); UI.phone.face($('#fb'), p, { size: 460, talk: 1 }); Snd.soon('gm', Object.values(G.LINES).flat()); Snd.play('pick'); await wait(350);
   if ($('#tk') && await speak(L(G.greet(S)))) menu();
 }

@@ -395,11 +395,12 @@ const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCo
 /* who is behind each caller this season: teams have their own coach and GM, the rival is a real classmate */
 function person(T, S, key) {
   const A = root.ARCS, t = myTeam(T), P = A.PEOPLE[key], out = { key, name: P.name, role: P.role, t: t.t };
+  if (key === 'coach' || key === 'gm') out.role = `${SHORT(t.n)} ${P.role.toLowerCase()}`;
   if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0) + ((S.nc || {})[t.t] || 0) * 7) % A.coach.length]; // nobody keeps that job forever
   if (key === 'doc' && root.MO) out.name = root.MO.doctor({ T }).name;
   if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
-  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else if (S.riv) out.name = S.riv; else out.name = 'Your draft night rival'; }
+  if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; out.role += S.old ? `, now with the ${SHORT(T[r.t].n)}` : `, plays for the ${SHORT(T[r.t].n)}`; } else if (S.riv) out.name = S.riv; else out.name = 'Your draft night rival'; }
   return out;
 }
 function rivalOf(T, S) {
