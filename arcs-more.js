@@ -3,77 +3,77 @@
 const A = root.ARCS || (typeof require !== 'undefined' ? require('./arcs.js') : null);
 const o = (b, s, r, fx, x) => ({ b, s, r, fx: fx || '', ...(x || {}) }), q = (b, s, p, r, fx, r2, fx2, x) => ({ b, s, ch: p, r, fx: fx || '', r2, fx2: fx2 || '', ...(x || {}) });
 A.TEXTS.push(
-['m-35', 'coach', g => g.b[0] >= 35, 'I took you out with four minutes left and you had {pts}. You\'re welcome. Or I\'m sorry.'],
+['m-35', 'coach', g => g.b[0] >= 35 && g.w && g.mg >= 12, 'I took you out with four minutes left and you had {pts}. You\'re welcome. Or I\'m sorry.'],
 ['m-30b', 'agent', g => g.b[0] >= 30, '{pts}. Three teams I know of had somebody in the building tonight.'],
 ['m-30c', 'pat', g => g.b[0] >= 30, '{pts} points in those shoes. We\'re not changing the shoes.'],
 ['m-30d', 'press', g => g.b[0] >= 30, 'I had a different story written. I threw it out in the third quarter.'],
 ['m-25r', 'rival', g => g.b[0] >= 32, 'My coach made us watch your {pts} at practice today. Thanks for that.'],
-['m-td', 'mate', g => g.dbl >= 3, 'You needed one more rebound and I had it in my hands. You owe me.'],
+['m-td', 'mate', g => g.dbl >= 3, 'Triple-double. I let you have that last rebound. You owe me.'],
 ['m-td2', 'mom', g => g.dbl >= 3, 'The man on TV said triple-double. I said I know, I can count.'],
 ['m-reb', 'pat', g => g.b[1] >= 14, '{reb} rebounds. You should see your arms. Come in early, I\'ll put something on that.'],
-['m-ast', 'coach', g => g.b[2] >= 11, '{ast} assists. Watch the film. Look how happy everybody is.'],
+['m-ast', 'coach', g => g.w && g.b[2] >= 11, '{ast} assists. Watch the film. Look how happy everybody is.'],
 ['m-ast2', 'mom', g => g.b[2] >= 11, 'You shared! I always said you were good at sharing.'],
 ['m-blk', 'mate', g => g.b[4] >= 4, 'I let that guy go past me on purpose. I knew you were there.'],
-['m-stl', 'mate', g => g.b[3] >= 4, 'Four steals. That point guard is going to dream about you.'],
+['m-stl', 'mate', g => g.b[3] >= 4, '{stl} steals. That point guard is going to dream about you.'],
 ['m-dd', 'coach', g => g.dbl === 2 && g.w && g.b[0] >= 20, 'That\'s a grown man\'s game. No comments. That\'s rare from me.'],
 ['m-low', 'agent', g => g.m >= 24 && g.b[0] >= 0 && g.b[0] <= 6, 'Bad night. It happens to people I\'ve made very rich.'],
 ['m-low2', 'coach', g => g.m >= 24 && g.b[0] >= 0 && g.b[0] <= 6, 'Forget tonight. I mean it. I already did.'],
 ['m-ot', 'mate', g => g.w && g.mg <= 3, 'I can\'t sleep after games like that. You up?'],
 ['m-close', 'mom', g => g.w && g.mg <= 3, 'I watched the last minute from the kitchen. I could not be in the same room as the television.'],
 ['m-closel', 'mate', g => !g.w && g.mg <= 3, 'I keep playing the last thirty seconds in my head. I\'m wide open in all of them.'],
-['m-closel2', 'agent', g => !g.w && g.mg <= 3, 'You lost by a hair. The hair belongs to the referee.'],
-['m-big', 'coach', g => g.w && g.mg >= 22, 'Nobody over thirty minutes tonight. That\'s my favorite kind of game.'],
+['m-closel2', 'agent', g => !g.w && g.mg <= 3, 'One play. You lost by one play. You were good tonight.'],
+['m-big', 'coach', g => g.w && g.mg >= 22 && g.m >= 1 && g.m <= 30, 'Nobody over thirty minutes tonight. That\'s my favorite kind of game.'],
 ['m-bigl', 'pat', g => !g.w && g.mg >= 24, 'I packed the bus at halftime. Don\'t tell Coach.'],
 ['m-w4', 'pat', g => g.win === 4, 'Four in a row. I haven\'t washed my lucky hat, so stay back.'],
 ['m-w6', 'mom', g => g.win === 6, 'Six! I told the whole bakery. They want tickets.'],
 ['m-w10', 'press', g => g.win === 10, 'Ten straight. I\'ve run out of ways to say you won.'],
 ['m-l4', 'coach', g => g.lose === 4, 'Practice at nine. No music.'],
 ['m-l6', 'pat', g => g.lose === 6, 'Bought everybody donuts. It won\'t help. They\'re good, though.'],
-['m-l8', 'agent', g => g.lose === 8, 'I\'m not looking at the standings anymore. I\'m looking at the sun. It\'s better.'],
+['m-l8', 'agent', g => g.lose === 8, 'Eight in a row. Call me if you want to talk. Or if you want to not talk.'],
 ['m-back2', 'coach', g => g.backs, 'Good to have you back. You were half a step late on everything. That\'s normal.'],
-['m-back3', 'mom', g => g.backs, 'You looked fine out there. You held your side twice. I saw it.'],
+['m-back3', 'mom', g => g.backs, 'You looked fine out there. I still worried.'],
 ['m-hurt3', 'agent', g => g.hurt, 'I talked to the doctor. Then I talked to a better doctor. Rest.'],
 ['m-hurt4', 'coach', g => g.hurt, 'Don\'t hurry back for me. Okay, hurry a little.'],
 ['m-xmas', 'mom', g => g.day === 30, 'You\'re on TV on Christmas. I set a plate for you anyway.'],
 ['m-ny', 'mate', g => g.day === 33, 'Happy new year. My resolution is to pass you the ball less. Kidding. Mostly.'],
 ['m-feb', 'agent', g => g.day === 50, 'The trade deadline is a week away. If I call at three in the morning, pick up.'],
-['m-mar', 'pat', g => g.day === 68, 'March. Everybody\'s knees sound like popcorn. Come see me before practice.'],
+['m-mar', 'pat', g => g.day === 68, 'March. Everybody\'s knees hurt. Come see me before practice.'],
 ['m-70', 'coach', g => g.day === 72 && g.seed <= 8, 'I\'ve started watching playoff film. Alone, in the dark. My wife is worried.'],
-['m-vet', 'mate', g => g.yr >= 9 && g.day === 24, 'The rookie asked me what you were like when you were young. I said tired.'],
+['m-vet', 'mate', g => g.yr >= 9 && g.day === 24, 'The new kid asked me what you were like when you were young. I said tired.'],
 ['m-vet2', 'pat', g => g.yr >= 8 && g.day === 40, 'Found a tape of your first season. You used to jump over people. For no reason.'],
 ['m-vet3', 'mom', g => g.yr >= 7 && g.day === 20, 'I have all your jerseys in one closet now. I need a bigger closet.'],
 ['m-old', 'coach', g => g.age >= 33 && g.w && g.b[0] >= 22, 'How old are you again? {pts} points. Never mind. Don\'t tell me.'],
 ['m-old2', 'rival', g => g.age >= 33 && g.day === 44, 'My back hurts. Does your back hurt? Tell me your back hurts.'],
-['m-old3', 'press', g => g.age >= 35 && g.day === 28, 'I looked it up. There are nine players in the league older than you. Last year it was twenty.'],
+['m-old3', 'press', g => g.age >= 35 && g.day === 28, 'I looked it up. Not many players in this league are older than you now.'],
 ['m-two', 'coach', g => g.yr === 2 && g.day === 12, 'Second year. Now they\'ve all seen your film. Show them a new one.'],
 ['m-two2', 'mom', g => g.yr === 2 && g.day === 6, 'The neighbor stopped asking what you do for a living.']
 );
 A.summer.push(
 ['n-mvp', 'press', c => c.mvp, 9, 'Mr. MVP', ['I voted for you. I\'m allowed to say that now.', 'So what do you do the year after the best year of your life?'], [
   o('A better one', 'You mean it', 'I believed you. I hate that I believed you.', 's3 f1'),
-  o('Win the last game', 'That is what is missing', 'That\'s the only answer I would\'ve given too.', 'c1.4'),
+  o('Win it all', 'The only thing that counts', 'That\'s the only answer I would\'ve given too.', 'c1.4'),
   o('Sleep', 'For a month', 'Put that on the trophy.', 'fresh c.4')]],
-['n-scar', 'doc', c => c.scar, 12, 'I looked at the new pictures', ['It healed the way it should. That\'s the good news.', 'It won\'t feel like yours for a while. People stop trusting it before it stops working. How do we do this?'], [
-  o('Slowly', 'The long way', 'Good. Boring, every day, until Christmas. That\'s how it holds.', 'fresh c.3'),
+['n-scar', 'doc', c => c.scar, 12, 'I looked at the new pictures', ['It healed the way it should. That\'s the good news.', 'It won\'t feel like yours for a while. What do we work on first?'], [
+  o('Trusting it again', 'The long way', 'Good. A little every day, until Christmas. That\'s how it holds.', 'fresh c.3'),
   o('I need to know if I can still jump', 'Test it', 'Then we test it. If it hurts, we stop. If it doesn\'t, you\'ll cry a little. Everybody does.', 's2'),
   o('Teach me to play on the ground', 'Something new', 'That\'s the smartest thing anybody has said in this room.', 'a5 d.4')]],
-['n-missed', 'coach', c => c.missed && !c.scar, 6, 'Forty games in a suit', ['You own nicer suits than me now. I don\'t want to see them next year.', 'What do we change?'], [
+['n-missed', 'coach', c => c.missed && !c.scar, 6, 'Too many games in a suit', ['You own nicer suits than me now. I don\'t want to see them next year.', 'What do we change?'], [
   o('My summer', 'Less running, more sleep', 'I\'ll talk to the trainers. They\'ll be thrilled. They\'re never thrilled.', 'fresh'),
   o('My minutes, early on', 'Start slow', 'I can do that. October doesn\'t win anything.', 'm-1.5 t1.4'),
-  o('Nothing. It was bad luck', 'It was', 'Maybe. I\'ll buy a rabbit\'s foot. You buy a foam roller.', 's1.5')]],
-['n-lost', 'mate', c => c.lostTo && !c.lostFinals && !c.ship, 5, 'I can\'t watch the rest of it', ['It\'s on right now. The {lostTo} are playing, and I turned it off.', 'We were better than them. Were we better than them?'], [
+  o('Nothing. It was bad luck', 'It was', 'Maybe. Let\'s hope so.', 's1.5')]],
+['n-lost', 'mate', c => c.lostTo && !c.lostFinals && !c.ship, 5, 'I can\'t watch the rest of it', ['The {lostTo} put us out, and I still can\'t watch those games.', 'We were better than them. Were we better than them?'], [
   o('We were', 'You believe it', 'Then next year we show it. Write it down.', 'c1.3 s1'),
   o('No. They were better', 'Honest', 'Yeah. I hate it when you\'re honest. So we get better.', 'd.5 s1.5'),
-  o('Turn it on. We should learn', 'Watch it with him', 'Okay. I\'m making popcorn. Angry popcorn.', 'd.7')]],
-['n-miss', 'gm', c => c.wins < 41 && c.y > 1 && !c.champ && c.left > 0 && !c.ship, 4, 'I owe you a better team', ['I watched you carry too much this year.', 'I can add one thing this summer. What do you need most?'], [
-  o('Somebody who defends', 'You can\'t guard everybody', 'I know a guy. Nobody likes playing against him. Perfect.', 'd.7 c.4'),
-  o('Shooters', 'Make them pay for doubling you', 'Shooters. Good. I was hoping you wouldn\'t say center.', 'a7'),
-  o('A leader', 'Somebody who has won', 'Done. He\'s old and he\'s loud. You\'ll love him by December.', 'c1.6')]],
-['n-newteam', 'coach', c => c.fresh && !c.ship, 8, 'Welcome', ['I\'ve been trying to stop you for years. It\'s nice to have you on this side.', 'Tell me one thing about you that isn\'t on film.'], [
+  o('Watch them with me. We should learn', 'All of them', 'Okay. I\'ll bring a notebook.', 'd.7')]],
+['n-miss', 'gm', c => c.wins < 41 && c.y > 1 && !c.champ && c.left > 0 && !c.ship, 4, 'This team wasn\'t good enough', ['That\'s on me, not on you.', 'We change how we play next year. What should we work on?'], [
+  o('Defense', 'Stops win games', 'The coach will be happy. You might not be, in October.', 'd.7 c.4'),
+  o('Moving the ball', 'More passes, better shots', 'Good. I was tired of watching four men stand still.', 'a7'),
+  o('The locker room', 'Too quiet in there', 'I noticed too. We start with dinner. All of us, every week.', 'c1.6')]],
+['n-newteam', 'coach', c => c.fresh && !c.ship, 8, 'Our first summer', ['You came here in the middle of a season. That\'s hard, and I never really asked how you like to play.', 'So tell me one thing about you that isn\'t on film.'], [
   o('I play better when I\'m trusted', 'Say what you need', 'Then you\'ll have it from day one. Don\'t make me sorry.', 't1.8'),
   o('I hate losing more than I like winning', 'True', 'Oh, good. There are two of us.', 'c.8 d.4'),
   o('I\'m always early', 'Mostly', 'We\'ll see. Practice is at nine. I\'m there at seven.', 'd.4 t.8')]],
-['n-half', 'mom', c => c.y === 6 || c.y === 7, 5, 'I found your first contract', ['It was in the drawer with the batteries. You signed it with a purple pen.', 'Does it feel like a long time to you?'], [
+['n-half', 'mom', c => c.y === 6 || c.y === 7, 5, 'I found your first contract', ['It was in a drawer in the kitchen. You signed it with a purple pen.', 'Does it feel like a long time to you?'], [
   o('Like yesterday', 'Really', 'Yesterday you couldn\'t cook an egg. So yes. Like yesterday.', 'f1 c.6'),
   o('Like a hundred years', 'Some mornings', 'That\'s the knees. Your father had the knees.', 'fresh'),
   o('Keep the pen', 'You never know', 'I kept the pen. I kept everything. I\'m your mother.', 'f1.5')]],
@@ -89,7 +89,7 @@ A.summer.push(
   o('Enough', 'One word', 'I\'ll say it exactly like that. Low voice. Long pause.', 's2 f1'),
   o('Ask the young guys who guard me', 'Let them answer', 'Oh, that\'s good. I\'m stealing that.', 'f2'),
   o('Less than before. But I know more', 'The truth', 'You know what? That one might get you more money than the lie.', 'a5 c.8 t.6')]],
-['n-ringchase', 'mate', c => c.champ && c.rings >= 2, 9, 'Again', ['Again. We did it AGAIN. My kid thinks this happens every summer.', 'Do we get tired of this?'], [
+['n-ringchase', 'mate', c => c.champ && c.twice, 9, 'Again', ['Again. We did it AGAIN. My kid thinks this happens every summer.', 'Do we get tired of this?'], [
   o('Never', 'Not once', 'Good. Because I already ordered the bigger shelf.', 's1.5 c1'),
   o('Everybody\'s coming for us now', 'They are', 'Let them. I like the noise.', 'd.6 c.8'),
   o('Let\'s keep all these guys', 'Tell the front office', 'I told the GM the same thing. I also cried a bit.', 'c1.8')]],
@@ -100,7 +100,7 @@ A.summer.push(
 ['n-camp', 'rival', c => c.y >= 2 && c.rival && c.left > 0, 3, 'Two weeks in August', ['There\'s a gym near my house. No cameras, no phones, no coaches.', 'You bring your best stuff, I bring mine. Or are you busy?'], [
   o('I\'m in', 'Every morning at six', 'Good. I\'m going to foul you so much.', 's2.5 d.4'),
   o('You just want to see my new move', 'You know him', 'I want to see ALL your new moves. That\'s the plan. Damn it.', 's1.5 f1'),
-  o('My body needs August', 'Rest', 'Old man. Fine. I\'ll tell everybody you were scared.', 'fresh')]],
+  o('My body needs August', 'Rest', 'Fine. I\'ll tell everybody you were scared.', 'fresh')]],
 ['n-film', 'coach', c => c.y >= 2, 2, 'I made you a video', ['Forty clips. All the shots you shouldn\'t have taken.', 'Then I made one with all the ones you should have. It\'s longer. Which one do you want?'], [
   o('The bad ones', 'You learn more', 'I knew you\'d say that. Clip nine is terrible.', 'd.3 s2'),
   o('The good ones', 'You need that too', 'It has music. Don\'t tell the others.', 's2.5'),
@@ -109,21 +109,21 @@ A.summer.push(
 /* calls that come more than once in a career, in other words. The first version is the recorded one, in arcs-career.js */
 A.VAR = {
   's-flag': [
-    ['They want you again', ['Your country called. It\'s six weeks this summer.|{natl}', 'Every coach you have ever had is hoping you say no.']],
+    ['They want you again', ['Your country called. It\'s six weeks this summer.|{natl}', 'Every coach you have ever had is hoping you say no.'], c => c.played],
     ['Six weeks, one jersey', ['The list came out this morning, and you\'re on it.|{natl}', 'So is it yes, or is it the couch?']],
     ['There\'s a plane on Monday', ['The team meets on Monday, with or without you.|{natl}', 'People at home are asking me. What do I write?']],
-    ['The other uniform', ['You looked good in it last time. They noticed too.|{natl}', 'It costs you the summer. Do you go?']],
-    ['They saved your number', ['Nobody else asked for it. They kept it for you.|{natl}', 'Your body gets a vote as well. What does it say?']],
+    ['The other uniform', ['You looked good in it last time. They noticed too.|{natl}', 'It costs you the summer. Do you go?'], c => c.played],
+    ['They saved your number', ['Nobody else asked for it. They kept it for you.|{natl}', 'Your body gets a vote as well. What does it say?'], c => c.played],
     ['Before you book a vacation', ['Don\'t. Or do. That\'s why I\'m calling.|{natl}', 'They want an answer tonight.']],
-    ['One more summer?', ['The coach told me he builds the team around you, or he builds it around nobody.|{natl}', 'No pressure. That was a joke. It\'s a lot of pressure.']]
+    ['One more summer?', ['The coach told me he builds the team around you, or he builds it around nobody.|{natl}', 'No pressure. That was a joke. It\'s a lot of pressure.'], c => c.played]
   ],
   's-ext': [
     ['There\'s a paper on my desk', ['They want to keep you, and they want to do it before anybody else can call.', 'Sign, squeeze them, or wait a year?']],
     ['They called before breakfast', ['A front office that calls before breakfast is a nervous front office.', 'They want to extend you. How do we play it?']]
   ],
   's-number': [
-    ['They stopped the presses for you', ['You went past a big one this year.|{mile} career points', 'How many people have ever done that? I counted. It didn\'t take long.']],
-    ['Another round one', ['I have a list of these on my wall. I just crossed one off.|{mile} career points', 'Do you even notice them anymore?']],
+    ['They stopped the presses for you', ['You went past a big one this year.|{mile} career points', 'How many people have ever done that? I counted. It didn\'t take long.'], c => c.big20],
+    ['Another round one', ['I have a list of these on my wall. I just crossed one off.|{mile} career points', 'Do you even notice them anymore?'], c => c.twomiles],
     ['Look at that number', ['Say it out loud once. It sounds fake.|{mile} career points', 'What does it feel like?']]
   ]
 };

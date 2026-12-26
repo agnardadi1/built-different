@@ -8,7 +8,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const wait = ms => new Promise(r => { const go = () => document.getElementById('tip') ? setTimeout(go, 120) : r(); setTimeout(go, Prefs.calm ? Math.min(ms, 60) : ms); }); // everything stands still while you read a help panel
 let warned = 0;
 const noSave = () => { if (warned++) return; const w = document.createElement('div'); w.className = 'nosave'; w.setAttribute('role', 'status'); w.textContent = 'This device is not saving your progress. Free up some space, or leave private browsing.'; document.body.append(w); setTimeout(() => w.remove(), 7000); };
-const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { if (k === KEY) noSave(); } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (k === KEY) noSave(); return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 let S = null, run = 0, shown = 0; // run changes with every screen, so old timers stop themselves
 let stale = 0; // another tab played on with the same save: show that one instead of writing over it
 const fresh1 = () => { if (stale && S) { stale = 0; location.reload(); return true; } };
@@ -379,7 +379,7 @@ function allStar() {
 
 const ringing = () => UIphone.ringing();
 
-const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
+const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), full: () => { warned = 0; noSave(); }, hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
 const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
@@ -394,7 +394,7 @@ function seasonEnd() {
 }
 acts.po = () => go('playoffs');
 screens.playoffs = () => {
-  const P = S.P, t = E.myTeam(S.T), s = E.mySeries(S.T, P); if (!s) return go('wrap');
+  const P = S.P, t = E.myTeam(S.T), s = E.mySeries(S.T, P); if (!s) return P && P.champ && LG.run(S) ? acts.poafter() : go('wrap');
   const me = s.a === t.t, o = me ? s.b : s.a, w = me ? s.w : [s.w[1], s.w[0]], os = me ? s.sb : s.sa;
   const bd = x => { const c = col(x); return `<div class="bdg cond" style="--a:${c.a};--b:${c.b};--c:${on(c.a)}">${x}</div>`; };
   const over = s.win; const won = over === t.t; const champ = won && P.round === 3;
@@ -424,7 +424,7 @@ acts.towrap = () => {
 screens.wrap = () => { if (!S.V) return acts.towrap(); UIrecap.start(); };
 /* straight back into the spins with the same player: new ones, or the same teams with new choices */
 acts.rerun = v => { UIrecap.stop(); const { n, no, look, mode, seed, dare } = S; S = blank({ n, no, look, mode, seed: v === 'same' && seed !== undefined ? seed : X.newSeed(), dare: v === 'same' ? dare : undefined }); go('build'); };
-acts.again = () => { UIrecap.stop(); store.del(KEY); S = null; home(); };
+acts.again = () => { UIrecap.stop(); if (S && S.car && S.car.fin && S.kept === 0) { S.car.fin = null; save(); S = null; return home(); } store.del(KEY); S = null; home(); };
 addEventListener('keydown', e => { if (document.getElementById('tip')) return; if (e.key === 'Escape') acts.close(); if (S && $('.taps')) { if (e.key === 'ArrowRight') { e.preventDefault(); acts.next(); } if (e.key === 'ArrowLeft') { e.preventDefault(); acts.prev(); } } });
 
 /* if something does break, say so instead of doing nothing */

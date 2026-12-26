@@ -4,7 +4,7 @@
 const app = document.getElementById('app'), seen = b => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && +c.opacity > .4; };
 const scope = () => app.querySelector('#tip') || app.querySelector('.sheet:not(.bye)') || app.querySelector('.scr'), all = (s, q) => [...s.querySelectorAll(q)].filter(b => !b.disabled && seen(b));
 const press = b => { if (!b) return false; b.click(); return true; };
-const BACK = '[data-a=plback],[data-a=tmback],[data-a=mback],[data-a=lgback],[data-a=home]';
+const BACK = '[data-a=plback],[data-a=tmback],[data-a=mback],[data-a=lgback],.foot [data-a=league],.foot [data-a=past],[data-a=home]';
 addEventListener('keydown', e => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !app) return; const s = scope(), t = e.target, typing = t.matches && t.matches('input'); if (!s) return;
   if (e.repeat && !/^Arrow/.test(e.key)) { if (!typing) e.preventDefault(); return; }
@@ -37,7 +37,7 @@ let last = null; addEventListener('keydown', e => { const b = document.activeEle
 new MutationObserver(() => {
   if (!last || performance.now() - last[2] > 400 || (document.activeElement && document.activeElement !== document.body)) return; const [a, v] = last;
   const same = [...app.querySelectorAll('[data-a]')].filter(b => b.dataset.v === v && !b.disabled && seen(b)), twin = { tmore: 'tless', tless: 'tmore', mhire: 'mkeep', mkeep: 'mhire', mput: 'mout', mout: 'mput' }[a], b = same.find(x => x.dataset.a === a) || same.find(x => x.dataset.a === twin);
-  if (b && /^(tmore|tless|focus|flip|choose|mhire|mkeep|mput|mout|mbuy|race|tcoach)/.test(a)) b.focus({ focusVisible: true, preventScroll: true });
+  if (b && /^(tmore|tless|focus|flip|choose|mhire|mkeep|mput|mout|mbuy|race|tcoach|stab|lgconf|otab|hon$|alt$|past)/.test(a)) b.focus({ focusVisible: true, preventScroll: true });
 }).observe(app, { childList: true, subtree: true });
 /* a mouse wheel moves the rows that a finger would swipe */
 app.addEventListener('wheel', e => { const r = e.target.closest('.tabs,.opts'); if (r && r.scrollWidth > r.clientWidth + 2 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) r.scrollLeft += e.deltaY; }, { passive: true });

@@ -103,7 +103,7 @@ function targets(S) {
 }
 /* what is on the table right now. Kept, so asking twice does not deal new cards */
 function table(S) {
-  const g = store(S), o = open(S); if (!o.ok) return null; if (g.tab && g.tab.key === o.key && g.tab.t === E.myTeam(S.T).t) return g.tab;
+  const g = store(S), o = open(S); if (!o.ok) return null; if (g.tab && g.tab.key === o.key && g.tab.t === E.myTeam(S.T).t) { const me = E.myTeam(S.T); g.tab.push = g.tab.push.filter(q => S.T[q.to].r.some(x => x.n === q.in) && q.out.every(n => me.r.some(x => x.n === n))); g.tab.back = g.tab.back.filter(n => me.r.some(x => x.n === n)); if (g.tab.rec) g.tab.rec = g.tab.rec.filter(q => !q.t || !S.T[q.t] || S.T[q.t].r.some(x => x.n === (q.n || q.in))); return g.tab; } // somebody may have been traded since he had the idea
   return g.tab = { key: o.key, t: E.myTeam(S.T).t, summer: o.summer, push: ideas(S), rec: o.summer ? targets(S) : [], back: E.myTeam(S.T).r.filter(x => !x.me && x.m > 8 && x.safe !== S.car.year).sort((a, b) => b.ovr - a.ovr).slice(0, 4).map(x => x.n) };
 }
 
@@ -127,7 +127,7 @@ const peek = (tm, n) => { const x = find(tm, n); return { n: x.n, ovr: x.ovr, po
 function act(S, what, v) {
   const tab = table(S); if (!tab) return null; const lv = say(S).v, t = E.myTeam(S.T), g = store(S), was = nowNet(t), exp = proj(S, was);
   if (what === 'back') { const x = find(t, v); if (!x) return null; x.safe = S.car.year; t.chem = (t.chem || 0) + .45; E.rotate(t); return done(S, 'back', { ok: true, say: 'back', note: `${x.n} stays all year. Team chemistry up`, log: { n: x.n } }); }
-  const deal = (q, k) => { const c = card(S, q.to, q.out, [q.in], q.picks); if (!swap(S, q.to, q.out, [q.in])) return null; g.picks += q.picks; return done(S, k, { ok: true, say: k === 'push' ? 'pushYes' : 'typeYes', card: c, log: { exp: +(exp + q.d * WINS * .4).toFixed(1), in: q.in, out: q.out[0], day: S.phase === 'summer' ? 0 : S.se.day } }); };
+  const deal = (q, k) => { if (!S.T[q.to].r.some(x => x.n === q.in) || !q.out.every(n => E.myTeam(S.T).r.some(x => x.n === n))) return null; const c = card(S, q.to, q.out, [q.in], q.picks); if (!swap(S, q.to, q.out, [q.in])) return null; g.picks += q.picks; return done(S, k, { ok: true, say: k === 'push' ? 'pushYes' : 'typeYes', card: c, log: { exp: +(exp + q.d * WINS * .4).toFixed(1), in: q.in, out: q.out[0], day: S.phase === 'summer' ? 0 : S.se.day } }); };
   if (what === 'push') { const q = tab.push[v]; if (!q) return null; if (rnd() < q.p) { const r = deal(q, 'push'); if (r) return r; } return done(S, 'push', { ok: false, say: lv < 25 ? 'pushLow' : 'pushNo', note: `The ${S.T[q.to].n} keep ${q.in}` }); }
   if (what === 'type') {
     const L = ideas(S, v, 1), q = L[0], yes = clamp(.1 + lv * .0072, .1, .75) * mood(S);

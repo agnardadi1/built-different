@@ -48,7 +48,7 @@ function load(j) { H = j; real = {}; for (const p of j.people) if (p[10]) real[p
 const STATS = ['Games', 'Points', 'Rebounds', 'Assists', 'Steals', 'Blocks'];
 const myTot = S => { const o = [0, 0, 0, 0, 0, 0]; for (const h of seasons(S)) { o[0] += h.gp; h.tot.forEach((x, i) => o[i + 1] += x); } return o; };
 function list(S, i) { // [name, value, me, plays in your league]
-  if (!H) return []; const M = S.car && S.car.sim || {}, L = H.people.map(p => [p[0], p[i + 1] + (p[10] && M[p[0]] ? M[p[0]][i] : 0), 0, p[10] && M[p[0]] ? 1 : 0]); for (const n in M) if (!real[n]) L.push([n, M[n][i], 0, 1]);
+  if (!H) return []; const M = S.car && S.car.sim || {}, on = where(S); if (S.se && S.se.away) on[S.se.away.x.n] = 1; const L = H.people.map(p => [p[0], p[i + 1] + (p[10] && M[p[0]] ? M[p[0]][i] : 0), 0, p[10] && on[p[0]] ? 1 : 0]); for (const n in M) if (!real[n]) L.push([n, M[n][i], 0, on[n] ? 1 : 0]);
   const v = myTot(S)[i]; if (v) L.push([S.n, v, 1, 1]); return L.filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
 }
 function place(S, i, L) { const v = myTot(S)[i]; if (!H || !v) return null; L = L || list(S, i); const at = L.findIndex(x => x[2]) + 1, sure = H.tail[i][0]; if (v >= sure) return { n: at, sure: 1 }; const k = H.tail[i].findIndex(x => x <= v); return { n: k < 0 ? H.top + H.tail[i].length * 25 : H.top + k * 25, sure: 0, low: k < 0 ? 1 : 0 }; }

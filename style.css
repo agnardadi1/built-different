@@ -482,3 +482,4 @@ button.pb{width:100%;text-align:left}button.pb:active{background:var(--soft)}
 .mad>div{display:grid;grid-template-columns:104px 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:15.500px}.mad span{color:var(--mute);font-weight:600;font-size:14.500px}.mad em{font-style:normal;font-weight:700}
 @media(max-width:374px){.str.rk{grid-template-columns:76px repeat(6,minmax(0,1fr))}.str.rk em{font-size:13px}}
 .kv span b{display:inline;font-size:inherit;color:var(--ink)}.old .rks+.pol{margin-top:12px}.old .pol{font-size:15.500px;line-height:1.4;margin-bottom:4px}.str .fst{margin-left:4px}
+.season .mid2{overflow-y:auto;scrollbar-width:none}.ply h2,.lowt h2,.old h2,.field>h2{overflow-wrap:anywhere}@media(max-width:899px){.lgr strong{font-size:15.500px}}

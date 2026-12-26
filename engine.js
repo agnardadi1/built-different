@@ -396,6 +396,7 @@ const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCo
 function person(T, S, key) {
   const A = root.ARCS, t = myTeam(T), P = A.PEOPLE[key], out = { key, name: P.name, role: P.role, t: t.t };
   if (key === 'coach') out.name = A.coach[(hash(t.t) + (S.car ? Math.floor((S.car.y + hash(t.t) % 5) / 5) : 0) + ((S.nc || {})[t.t] || 0) * 7) % A.coach.length]; // nobody keeps that job forever
+  if (key === 'doc' && root.MO) out.name = root.MO.doctor({ T }).name;
   if (key === 'gm') out.name = A.gm[(hash(t.t + 'gm') + (S.car ? Math.floor((S.car.y + hash(t.t) % 7) / 7) : 0)) % A.gm.length];
   if (key === 'mate') { if (!S.pal || S.pal.t !== t.t || !t.r.some(x => x.n === S.pal.n)) { const v = t.r.filter(x => !x.me && !x.rk && x.m > 12).sort((a, b) => b.m - a.m); S.pal = { t: t.t, n: (v[Math.min(v.length - 1, 1 + hash(S.day + t.t) % 4)] || t.r[0]).n }; } out.name = S.pal.n; }
   if (key === 'rival') { if (S.old) out.role = 'Drafted the same night'; const r = rivalOf(T, S); if (r) { out.name = r.n; out.t = r.t; } else if (S.riv) out.name = S.riv; else out.name = 'Your draft night rival'; }
@@ -474,12 +475,12 @@ function miss(T, S, call) {
 /* a text that fits last night's game, or an old choice coming back */
 function textFor(T, S, g, who = {}) {
   const A = root.ARCS, day = S.day, had = id => S.texts.some(x => x.id === id) || (S.skip || []).includes(id), t = myTeam(T), a = avg(S), lastT = S.texts.length ? S.texts[S.texts.length - 1].d : -9;
-  if (day - lastT < 4) return null;
+  if (day - lastT < (S.v5 ? 6 : 4)) return null;
   const say = (id, from, s, c) => { const x = { id, d: day, who: person(T, S, from), s: root.CALLS.fill(s, c || {}) }; S.texts.push(x); return x; };
   for (const e of A.ECHO) { const id = 'echo-' + e[0]; if (had(id)) continue; const n = S.news.find(x => x.id === e[0] && x.a === String(e[1])); if (n && day - n.d >= e[2]) return say(id, e[3], e[4]); }
   if (S.texts.length > 12) return null;
   let run = 0; for (let i = S.log.length - 1; i >= 0 && S.log[i].w === g.w; i--) run++; const prev = S.log[S.log.length - 2], b = g.box || [-1, -1, -1, -1, -1];
-  const c = { yr: S.year || 1, age: S.age || 22, day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
+  const c = { yr: S.year || 1, age: S.age || 22, day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], stl: b[3], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest' && prev.sit !== 'At home', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
     pick: who.pick, ppg: a[0].toFixed(1), trust: S.trust, fans: S.fans, seed: seedOf(T, t.t), patted: S.news.some(x => x.id === 'p-loan' && /^[01]/.test(x.a) && x.a !== '1.1') };
   const L = A.TEXTS.filter(x => !had(x[0]) && !(S.old && GREEN.test(x[3])) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
   const x = pick(L); return say(x[0], x[1], x[3], c);
