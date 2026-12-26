@@ -13,7 +13,7 @@ const MONTHS = [[7, 'October'], [19, 'November'], [33, 'December'], [48, 'Januar
 
 /* ---------- the plan ---------- */
 const PLANS = {
-  award: { n: 'Chase the awards', w: 'More shots and more eyes on you', l: 'The team gets a little worse, and it wears you down', fx: 's10 f2 c-.6', drain: 1.12 },
+  award: { n: 'Chase the awards', w: 'More shots and more eyes on you', l: 'The team gets a little worse, and it wears you down', fx: 's12 f2 c-.4', drain: 1.12 },
   win: { n: 'Win games', w: 'The whole team plays better', l: 'Fewer points for you, so fewer votes', fx: 's-7 a5 d.4 c1', drain: 1 },
   grow: { n: 'Get better', w: 'Your talent comes out almost twice as fast', l: 'Extra work every day. You get tired, and you play a bit less', fx: 'm-1', drain: 1.15 },
   body: { n: 'Protect your body', w: 'This year ages you half as much, and your legs are fresh in spring', l: 'Two minutes less a night', fx: 'm-2', drain: .72 }
@@ -84,7 +84,7 @@ function after(T, se, p, g) {
   se.en = clamp(se.en - spent(se, p, g.m) + .62, 5, 100);
   if (se.play) { if (rnd() < KNOCK[se.play.k].r * (se.play.bad ? 3.2 : .55) * (g.m / 32)) return worse(se, p); if (--se.play.left <= 0) { const q = se.play; se.play = null; se.healed = { ...(se.healed || {}), [q.k]: 1 }; feed(se, `The ${KNOCK[q.k].part} feels normal again. You played through it and got away with it.`, 1, q.i); credit(se, q.i, .8); } return; }
   if (d > 3 && d < 81 && !se.knock && rnd() < grave(se, p, g.m)) { const z = rnd(), old = (se.age || 25) >= 31; return serious(se, z < (old ? .32 : .5) ? 'acl' : z < (old ? .68 : .66) ? 'ach' : z < (old ? .84 : .88) ? 'leg' : 'back', se.heavy && rnd() < .3 ? 'You never really rested after the national team' : 'Nothing you did'); }
-  const dur = E.durable(p.en), h = (.0212 - .0140 * dur) * (g.m / 30) * (1 - .15 * (se.care || 0)) * (se.safe || 1) * (p.st === 3 ? 1.12 : 1) * (1 - .2 * E.legs(p.at)) * (se.heavy ? 1.25 : 1) * brittle(se); if (rnd() >= h || se.knock || d >= 81) return;
+  const dur = E.durable(p.en), h = (.0330 - .0150 * dur) * (g.m / 30) * (1 - .15 * (se.care || 0)) * (se.safe || 1) * (p.st === 3 ? 1.12 : 1) * (1 - .2 * E.legs(p.at)) * (se.heavy ? 1.25 : 1) * brittle(se); if (rnd() >= h || se.knock || d >= 81) return;
   const u = rnd(), WHY = se.heavy && rnd() < .2 ? 'You never really rested after the national team' : pick(['Nobody did anything wrong', 'It happens on a play you make every night', 'You landed on somebody\'s foot']);
   if (u < .33) return bad(se, pick(ONE), 1, 'luck', 'The kind that costs one night');
   if (u > .9 - .06 * (brittle(se) - 1)) { const k = pick(KEYS); return bad(se, KNOCK[k].big, 14 + Math.floor(-Math.log(rnd()) * 8), 'luck', WHY); }

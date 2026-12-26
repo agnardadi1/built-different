@@ -1,5 +1,5 @@
 /* Plays many full seasons with different kinds of builder to check the balance. node tools/balance.js [n] */
-const E = require('../engine.js'); E.init(JSON.parse(require('fs').readFileSync(__dirname + '/../data.json', 'utf8')));
+const E = require('../engine.js'); globalThis.E = E; require('../arcs-career.js'); globalThis.C = require('../career.js'); E.init(JSON.parse(require('fs').readFileSync(__dirname + '/../data.json', 'utf8')));
 const N = +process.argv[2] || 300; let SEEN = []; const PRO = [0, 0]; const RK = {}, CT = {}, TX = {}, TY = {};
 const THR = +process.argv[3] || .55; let money;
 function make(kind) {

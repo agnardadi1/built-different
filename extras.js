@@ -30,7 +30,7 @@ const GOALS = [
   ['lead', 'League leader', 'Lead the whole league in any stat', g => g.A.lead.some(l => l.rank === 1)],
   ['kept', 'Your word', 'Keep a promise somebody holds you to', g => (g.se.kept || []).some(x => x.ok)],
   ['last7', 'Seven seconds', 'Win a game with the last shot', g => !!g.se.clutch],
-  ['score70', 'Seventy', 'Get a season score of 70', g => g.V.sc >= 70],
+  ['score70', 'Seventy', 'Score 70 in a one-season game', g => g.V.sc >= 70],
   ['cheap', 'Bargain', 'Make All-Rookie with $20 left of your budget', g => g.S.mode === 'budget' && g.S.money >= 20 && g.A.allRook],
   ['types8', 'Eight sides', 'Find 8 different player types', g => g.found >= 8],
   ['daily3', 'Regular', 'Finish three daily builds', g => g.days >= 3],
@@ -40,12 +40,12 @@ const GOALS = [
   ['fifty', 'Fifty', 'Score 50 in one game', g => g.hi >= 50],
   ['steal', 'Steal of the draft', 'Go 20th or later and make All-Rookie', g => (!g.S.pick || g.S.pick >= 20) && g.A.allRook],
   ['small', 'Small man', 'Be 6\'3" or shorter and make the All-Star team', g => g.b.ht <= 75 && g.se.as && g.se.as.in],
-  ['wins', 'Turnaround', 'Win 55 games', g => g.t.w >= 55],
+  ['wins', 'Turnaround', 'Win 62 games', g => g.t.w >= 62],
   ['ten', 'Ten of them', 'Get ten triple-doubles in one season', g => g.box.filter(trip).length >= 10],
   ['ring', 'Champion', 'Win the NBA title', g => g.V.champ],
   ['mvp', 'Most valuable', 'Win MVP as a rookie', g => g.A.mvpRank === 1],
   ['types16', 'Sixteen sides', 'Find 16 different player types', g => g.found >= 16],
-  ['score90', 'Ninety', 'Get a season score of 90', g => g.V.sc >= 90],
+  ['score90', 'Ninety', 'Score 90 in a one-season game', g => g.V.sc >= 90],
   ['dream', 'The dream', 'MVP and a ring in the same rookie season', g => g.V.champ && g.A.mvpRank === 1]
 ];
 /* for a whole career. g: car, o totals, n awards, F the verdict */

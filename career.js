@@ -92,7 +92,7 @@ function scarred(S) {
   const c = S.car, se = S.se, k = se.scar.k, d = SCAR[k], a = age(S), before = body(S), was = AT(S), m = (a >= 33 ? 1.35 : a >= 29 ? 1.1 : .85) * (.75 + rnd() * .5), n = (c.scars || []).length, L = {};
   c.lost = c.lost || {}; for (const q of ['at', 'sh', 'fi', 're', 'de']) if (d[q]) { L[q] = Math.round(d[q] * m * (q === 'at' ? 1 : 10)) / (q === 'at' ? 1 : 10); c.lost[q] = (c.lost[q] || 0) + L[q]; }
   const b = body(S), x = { y: year(S), k, inj: se.scar.inj, L, was: SK.map(q => Math.round(before.e[q])), now: SK.map(q => Math.round(b.e[q])), at: [was, AT(S)] };
-  c.scars = (c.scars || []).concat(x); c.fresh = 1; if (rnd() < 1.35 * d.end * (a >= 36 ? 2.6 : a >= 33 ? 1.8 : a >= 29 ? 1 : .55) * (n ? 1.7 : 1) * (se.scar.push ? 1.25 : 1)) c.broke = 1;
+  c.scars = (c.scars || []).concat(x); c.fresh = 1; if (rnd() < .75 * d.end * (a >= 36 ? 2.6 : a >= 33 ? 1.8 : a >= 29 ? 1 : .55) * (n ? 1.7 : 1) * (se.scar.push ? 1.25 : 1)) c.broke = 1;
 }
 /* take your time and more of it comes back, but you miss games for it */
 function rehab(S, slow) { const c = S.car, x = c.scars[c.scars.length - 1]; if (!c.fresh) return x; c.fresh = 0; x.slow = slow ? 1 : 0; if (slow) { for (const q in x.L) { const g = x.L[q] * .4; c.lost[q] -= g; x.L[q] -= g; } if (c.outNext) c.outNext.n = Math.min(75, c.outNext.n + 24); else c.outNext = { n: 24, inj: x.inj }; const b = body(S); x.now = SK.map(q => Math.round(b.e[q])); x.at[1] = AT(S); } if (S.T) wearIt(S); return x; }
@@ -115,7 +115,7 @@ const rings = c => c.hist.filter(h => h.champ).length;
 function shift(x, d) { x.rv = clamp(x.rv + d, 40, 99); const n = Math.round(x.rv), k = n - x.ovr; if (!k) return; x.ovr = n; x.o += k * .25; x.d += k * .14; x.s36 = x.s36.map((s, i) => Math.max(.1, s * (1 + k * (i ? .011 : .016)))); x.usg = clamp(x.usg + k * .3, 9, 36); }
 function older(x) {
   x.yr++; if (x.rk) x.rk = false;
-  if (x.made) { const left = x.en - x.yr, far = x.pot ? Math.max(0, x.pot - x.rv) : 0; shift(x, (left < 0 ? -5 : left < 3 ? [-5, -3, -1.5][left] : x.pot ? far * .36 : x.yr <= 4 ? 1.1 : 0) + gauss() * .9); } // the talent comes out over about five years
+  if (x.made) { const left = x.en - x.yr, far = x.pot ? Math.max(0, x.pot - x.rv) : 0; shift(x, (left < 0 ? -5 : left < 3 ? [-5, -3, -1.5][left] : x.pot ? far * .36 : x.yr <= 4 ? 1.1 : 0) + gauss() * .9); if (x.p36 && x.yr <= 7) x.s36 = x.s36.map((s, i) => s + (x.p36[i] - s) * .36); if (x.yr > 7) delete x.p36; } // the talent comes out over about five years
   else shift(x, (x.yr <= 4 ? 1.5 : x.yr <= 7 ? .5 : x.yr <= 10 ? -.1 : x.yr <= 13 ? -.8 : x.yr <= 16 ? -1.7 : -2.6) + gauss() * 1.2);
 }
 const quits = x => x.made ? x.yr > x.en || (x.ovr < 57 && x.yr > 2 && !(x.pot > 63 && x.yr < 6)) : (x.ovr < 57 && x.yr > 3 && rnd() < .7) || (x.yr >= 10 && rnd() < 1 / (1 + Math.exp(-((x.yr - 18) * .6 + (69 - x.ovr) * .2))));
@@ -132,7 +132,7 @@ function turnover(S) { // retirements, free agents, the draft. Your own team kee
   // a new class. The top is real, the rest has to earn it
   const used = new Set(others(T).map(x => x.n).concat(pool.map(x => x.n), S.n)), cls = raw(S) ? E.klass(used, false, true) : Array.from({ length: 60 }, () => E.rookie(used, false)).sort((a, b) => b.b.ovr - a.b.ovr);
   if (raw(S)) cls.forEach(x => { x.look = E.scout(x); }); else cls.forEach((x, i) => { if (i > 1) { const k = Math.min(11, 1.5 + i * .28) + rnd() * 2; for (const s of SK) x.v[s] = Math.max(25, x.v[s] - k); x.b = E.build(x.v); } x.look = x.b.ovr + gauss() * 1.6; });
-  for (const tm of ts) E.rotate(tm); const d = E.runDraft(T, cls, order); c.first = { n: d.picks[0].c.n, t: d.picks[0].t };
+  for (const tm of ts) { tm.k = 1.18; E.rotate(tm); } const d = E.runDraft(T, cls, order); c.first = { n: d.picks[0].c.n, t: d.picks[0].t };
   for (const p of d.picks) if (p.no <= 36) { const x = E.asPlayer(p.c); x.rv = x.ovr; x.yr = 1; x.made = 1; T[p.t].r.push(x); }
   // free agents go to whoever needs them and can still pay
   pool.sort((a, b) => b.ovr - a.ovr); const bills = ts.map(bill).sort((a, b) => a - b), lim = bills[15] * 1.55;
@@ -207,7 +207,7 @@ function summer(S) { // call once, right after book()
   c.riv && (c.rivGone = c.rivOut); turnover(S); c.year++; c.grew = ripen(S); { const h = c.hist[c.hist.length - 1]; if (h.plan === 'grow' && h.pv) { const n = (S.se.got || 0) + c.grew.reduce((s, x) => s + x.b - x.a, 0); h.pv = { ...h.pv, ok: n >= 9, t: n ? `${n} skill point${n > 1 ? 's' : ''} this year, with what came out in the summer.${n >= 9 ? '' : ' You hoped for more.'}` : 'Nothing came of it. The minutes were not there.' }; } } c.form = 0; wearIt(S); c.ship = shipped(S);
 }
 function next(S) { // start the season you are standing in front of
-  const c = S.car; wearIt(S); for (const t in S.T) { S.T[t].w = S.T[t].l = 0; } S.se = E.newSeason(S.T); S.se.trust = Math.round((c.trust || 0) * .5); S.se.fans = c.fans * .7; S.se.old = c.year > 1; S.se.care = (c.rec || 0) + (c.soft ? 1 : 0); c.rec = c.soft = 0; if (root.N && root.N.tired(S)) S.se.heavy = 1; if (root.M) { const x = help(S); root.M.open(S); S.se.safe = x.care; S.se.trust += x.trust; if (x.chem) { const t = E.myTeam(S.T); t.chem = (t.chem || 0) + x.chem; E.rotate(t); } } if (c.riv) S.se.riv = c.riv.n;
+  const c = S.car; wearIt(S); for (const t in S.T) { S.T[t].w = S.T[t].l = 0; } S.se = E.newSeason(S.T); S.se.trust = Math.round((c.trust || 0) * .5); S.se.fans = c.fans * .7; S.se.won = {}; S.se.past = c.hist.slice(-3).reverse().map(h => h.ty); for (const l of (c.log || []).slice(-4)) [l.mvp, l.dp].forEach((w, i) => { if (w) (S.se.won[w[0]] = S.se.won[w[0]] || [0, 0])[i]++; }); S.se.old = c.year > 1; S.se.care = (c.rec || 0) + (c.soft ? 1 : 0); c.rec = c.soft = 0; if (root.N && root.N.tired(S)) S.se.heavy = 1; if (root.M) { const x = help(S); root.M.open(S); S.se.safe = x.care; S.se.trust += x.trust; if (x.chem) { const t = E.myTeam(S.T); t.chem = (t.chem || 0) + x.chem; E.rotate(t); } } if (c.riv) S.se.riv = c.riv.n;
   S.se.car = { y: c.year, rings: rings(c), fade: old(S) > 0, age: age(S), scars: (c.scars || []).length, pts: totals(c).tot[0], last: c.hist.length ? c.hist[c.hist.length - 1].t : '', homes: [...new Set(c.hist.map(h => h.t))] };
   for (const f of c.carry || []) E.effect(S.T, S.se, f); c.carry = []; S.slot = 0; S.A = S.P = S.V = S.X = S.call = null; c.moved = '';
 }
@@ -217,7 +217,7 @@ const POINTS = { 'MVP': 21, 'NBA champion': 11, 'Finals MVP': 9, 'Defensive Play
 const LEVEL = [[88, 'goat', 'The greatest of all time'], [70, 'inner', 'First-ballot Hall of Famer'], [54, 'hall', 'Hall of Famer'], [42, 'rafters', 'A franchise legend'], [29, 'star', 'A very good career'], [16, 'pro', 'A solid pro'], [7, 'role', 'A working man\'s career'], [0, 'cup', 'A cup of coffee']];
 function legacy(S) {
   const c = S.car, o = totals(c), k = count(c); let p = o.tot[0] / 1000 * 1.05 + o.tot[1] / 1000 * .9 + o.tot[2] / 1000 * 1.3 + (o.tot[3] + o.tot[4]) / 1000 * 1.6;
-  for (const x in k) p += k[x] * (POINTS[x] || (/^Led the league/.test(x) ? 2 : 0)); const peak = c.hist.map(h => h.sc).sort((a, b) => b - a).slice(0, 5); p += sum(peak, x => x) / 5 * .22; if (root.N) p += root.N.points(c);
+  for (const x in k) p += k[x] * (POINTS[x] || (/^Led the league/.test(x) ? 2 : 0)); const peak = c.hist.map(h => h.sc).sort((a, b) => b - a).slice(0, 5); p += sum(peak, x => x) / 5 * .22; if (root.N) p += root.N.points(c); p *= 1.1; // titles and awards are harder to win since 5.5, so each one is worth a bit more
   const sc = Math.round(clamp(curve(p, [[0, 0], [10, 7], [25, 15], [50, 24], [80, 33], [115, 41], [160, 49], [230, 59], [330, 71], [450, 82], [600, 91], [850, 100]]), 1, 100)), l = LEVEL.find(x => sc >= x[0]);
   const by = {}; for (const h of c.hist) { const q = by[h.t] = by[h.t] || { t: h.t, tn: h.tn, n: 0, v: 0 }; q.n++; q.v += h.sc * .1 + (h.champ ? 9 : 0) + (h.add.includes('MVP') ? 9 : 0); }
   const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };

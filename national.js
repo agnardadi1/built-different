@@ -27,8 +27,8 @@ function game(st, opp, me, p, str) { // one night. str is your team with you in 
 /* the whole summer, decided at once. The page shows it one game at a time */
 function play(S) {
   const c = S.car, me = BY[S.nat], ev = event(now(S), S.nat), P = E.meOf(S.T), lift = clamp((P.ovr - bar(S.nat)) * .36 + 2, 1.5, 14) * (1 - Math.max(0, me.s - 12) / 40);
-  const p = { s36: P.s36.slice(), nm: clamp(20 + (P.ovr - bar(S.nat)) * .9, 14, 35) }, form = gauss() * 1.6, str = me.s + form + lift;
-  const world = LAND.filter(x => x !== me).map(x => ({ ...x, s: x.s + gauss() * 1.8 })).sort((a, b) => b.s - a.s), zone = world.filter(x => x.z === me.z), pool = ev.k === 'cup' ? zone : world;
+  const p = { s36: P.s36.slice(), nm: clamp(20 + (P.ovr - bar(S.nat)) * .9, 14, 35) }, form = gauss() * 1.6, best = x => ev.k === 'oly' && x.c === 'US' ? 7 : 0, str = me.s + best(me) + form + lift; // the US sends everybody to the Olympics
+  const world = LAND.filter(x => x !== me).map(x => ({ ...x, s: x.s + best(x) + gauss() * 1.8 })).sort((a, b) => b.s - a.s), zone = world.filter(x => x.z === me.z), pool = ev.k === 'cup' ? zone : world;
   const G = [], q = [], play1 = (st, opp, into = G) => { const g = game(st, opp, me, p, str); into.push(g); return g.w; };
   const ahead = (ev.k === 'oly' ? world : zone).filter(x => x.s > me.s).length, cut = ev.k === 'oly' ? 7 : STRAIGHT[ev.k][me.z], safe = ahead < cut; let inn = safe;
   if (!safe) { // the small countries have to win their way in

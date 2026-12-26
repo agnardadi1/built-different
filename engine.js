@@ -102,7 +102,7 @@ function build(v) { // v.z: the skills are already moved over to this body
   const ovr = Math.round(clamp(curve(mix, [[45, 44], [60, 57], [68, 64], [74, 68], [79, 71], [83, 74.5], [86, 78], [89, 82], [91.5, 86.5], [93.5, 91], [95, 95], [97, 99]]), 42, 99));
   const imp = (ovr - 71.5) / 2.45 + Math.max(0, ovr - 84) * .18;                       // total impact per 100 possessions
   const offLean = (e.sh * .37 + e.fi * .33 + e.pl * .3) - (e.de * .7 + e.re * .3);
-  const d = clamp(imp * .36 - offLean * .055, -3.5, 5.5);
+  const d = clamp(imp * .26 - offLean * .085, -3.5, 5.5);
   const o = imp - d;
   const best = Math.max(e.sh, e.fi), oth = Math.min(e.sh, e.fi);
   const sc = best * .58 + oth * .3 + e.pl * .12;
@@ -197,7 +197,7 @@ function rotate(tm) {
   // one ball: heavy scorers together get diminishing returns
   const O = sum(tm.r, x => x.o * x.m / 48), D = sum(tm.r, x => x.d * x.m / 48), U = sum(tm.r, x => x.usg * x.m / 48);
   tm.crowd = Math.max(0, U - 104);
-  tm.net = 14 * Math.tanh((O + D + (tm.chem || 0)) / 13) - tm.crowd * .07;
+  tm.net = 14 * (tm.k || 1) * Math.tanh((O + D + (tm.chem || 0)) / 13) - tm.crowd * .07;
   return tm;
 }
 const ranked = T => Object.values(T).sort((a, b) => b.net - a.net);
@@ -231,7 +231,7 @@ function runDraft(T, cls, worst) {
   });
   return { picks: out, undrafted: left[0] };
 }
-function asPlayer(c) { const b = c.b; return { n: c.n, pos: c.pos, ht: b.ht, ovr: b.ovr, o: b.o, d: b.d, bm: 0, s36: b.s36, usg: b.usg, st: b.st, at: b.at, rk: true, me: !!c.me, en: b.en, ...(c.pot && !c.me ? { pot: build(c.pot).ovr } : {}) }; }
+function asPlayer(c) { const b = c.b; return { n: c.n, pos: c.pos, ht: b.ht, ovr: b.ovr, o: b.o, d: b.d, bm: 0, s36: b.s36, usg: b.usg, st: b.st, at: b.at, rk: true, me: !!c.me, en: b.en, ...(c.pot && !c.me ? { pot: build(c.pot).ovr, p36: build(c.pot).s36.map(x => +x.toFixed(2)) } : {}) }; }
 function join(T, d) {
   for (const p of d.picks) if (p.no <= 38 || p.c.me) T[p.t].r.push(asPlayer(p.c));
   if (d.undrafted.me) { // nobody called: sign where the depth chart is thinnest
@@ -518,7 +518,7 @@ function effect(T, S, fx) {
     const [, k, v] = w.match(/^(\$|[a-z]+)(-?[\d.]*)$/), x = (+v || 0) * (k === '$' || k === 'out' ? 1 : SOFT);
     if (k === 'm') bonus += x;
     else if (k === 't') { S.trust += x; bonus += x * .5; }
-    else if (k === 'c') t.chem = (t.chem || 0) + x * .8;
+    else if (k === 'c') t.chem = clamp((t.chem || 0) + x * .5, -2, 2); // no other team gets this, so it can't be worth ten wins
     else if (k === 'f' && x) { S.fans += x * .6; out.push(root.M ? root.M.fromChoice(S, x) : [x > 0, x > 0 ? 'More fans' : 'Fewer fans']); }
     else if (k === 's') { p.s36[0] *= 1 + x / 100; p.o += x * .035; }
     else if (k === 'a') { p.s36[2] *= 1 + x / 100; p.o += x * .015; }
@@ -616,6 +616,7 @@ function score(T, S) { // the votes, whenever you ask
     x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42; x.q = x.val; // before anybody votes
     if (x.me) x.val += root.M ? root.M.votes(S) * .6 : S.fans * .25;
     x.mvp = x.val + (wins(x.t) - 41) * .2; x.dp = x.d * 2.6 * x.m / 34 + x.s[3] * 1.2 + x.s[4] * 1.7 + (wins(x.t) - 41) * .05;
+    const w = (S.won || {})[x.n] || [0, 0]; x.mvp += nudge(S, x.n, 'v') * 2 - Math.min(3, w[0]) * 4; x.dp += nudge(S, x.n, 'w') * 1.5 - Math.min(3, w[1]) * 3.2; if (x.me && S.plan === 'award') x.mvp += 2.5; // voters get tired of the same man
   });
   return F;
 }
@@ -631,7 +632,7 @@ function awards(T, S) {
   const by = (k, f) => F.filter(f || (() => true)).sort((a, b) => b[k] - a[k]);
   const el = x => x.elig, strip = x => ({ n: x.n, t: x.t, me: x.me, s: x.s.map(v => +v.toFixed(1)), gp: x.gp });
   const mvp = by('mvp', el), dp = by('dp', el), roy = by('val', x => x.rk && x.gp >= 30);
-  const nba = F.filter(el).sort((a, b) => (b.val - (b.rk ? 5 : 0)) - (a.val - (a.rk ? 5 : 0))).slice(0, 15); const sixth = by('val', x => x.gp >= 50 && x.m < 28.5 && x.m > 14 && (!x.me || x.st < S.gp / 2));
+  const nba = F.filter(el).sort((a, b) => (b.val - (b.rk ? 5 : 0)) - (a.val - (a.rk ? 5 : 0))).slice(0, 15); const sixth = by('val', x => T[x.t].r.filter(y => y.m > x.m).length >= 5 && x.gp >= 50 && x.m < 28.5 && x.m > 14 && (!x.me || x.st < S.gp / 2));
   const lead = ['Points', 'Rebounds', 'Assists', 'Steals', 'Blocks'].map((n, i) => { const L = F.filter(x => x.gp >= 58).sort((a, b) => b.s[i] - a.s[i]); const r = L.findIndex(x => x.me); return { n, rank: r < 0 ? null : r + 1, top: strip(L[0]), i }; });
   const bd = by('q'), my = bd.findIndex(x => x.me), from = clamp(my - 3, 0, bd.length - 7);
   const at = (L) => { const i = L.findIndex(x => x.me); return i < 0 ? null : i + 1; };
@@ -672,7 +673,7 @@ function playGame(T, S, P, sr) {
     if (S.shut !== undefined || S.nextOut || S.scar || S.out > 0) { if (S.out > 0) S.out--; const x = -Math.max(-3, (p.o + p.d + 2) * p.m / 48); if (A === mt) ea += x; else eb += x; }
     else {
     m = clamp(p.m * (p.ovr >= 78 ? 1.08 : .94) + gauss() * 2.4, 0, 45); box = boxLine(p, m * (S.v5 ? root.MO.legs(S) * (S.play ? .93 : 1) : 1), mt);
-    const e = (S.v5 ? (S.en - 60) * .022 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9; if (A === mt) ea += e; else eb += e; }
+    const e = (S.v5 ? (S.en - 75) * .022 * m / 36 : 0) + (box[0] / Math.max(1, p.s36[0] * p.m / 36) - 1) * 2.6 * m / 36 + (S.fresh || 0) * .9 * m / 36; if (A === mt) ea += e; else eb += e; }
   }
   let mg = Math.round((A.net - B.net) * 1.75 + ea - eb + (homeA ? 2.6 : -2.6) + gauss() * 10.6) || (rnd() < .5 ? 1 : -1);
   const my = Math.round(109 + gauss() * 8 + mg / 2); sr.w[mg > 0 ? 0 : 1]++;
@@ -747,8 +748,9 @@ function typeOf(T, S, A, P, b) {
   const add = (k, ok, w) => ok && L.push([k, w]);
   add('mvpring', champ && A.mvpRank === 1, 99); add('ghost', S.auto || (S.missed || 0) >= 3, S.v5 ? 13.1 : 30); add('rider', champ && a[0] < 9, 28); add('glass', b.ovr >= 78 && S.gp <= 58, 24); add('villain', S.fans <= -2.4, 22); add('problem', S.trust <= -2.6, 21);
   add('word', kept >= (S.v5 ? 1 : 2) && !brk, S.v5 ? 12.1 : 20); add('unicorn', b.ht >= 84 && e.sh >= 90, 19); add('bigpg', b.ht >= 81 && e.pl >= 86 && a[2] >= 6.5, 14.8); add('pocket', b.ht <= 73 && a[0] >= 14, 18); add('suit', S.teams.length > 1, 17); add('micro', m < 27 && m > 12 && a[0] / m * 36 >= 17, 16.5);
-  add('lock', a[3] + a[4] >= 3.6, 16); add('vacuum', a[1] >= 11.5, 15.5); add('maestro', a[2] >= 7.5, 15.4); add('bucket', a[0] >= 21 && a[2] < 5.5, 15); add('star', S.fans >= 4, 15.3); add('tycoon', S.v5 ? S.clutch : (S.cash || 0) >= 250, 13.5); add('iron', S.gp === 82, 13); add('pet', S.trust >= 2.6, 14.5); add('knife', mn >= 76, 12);
-  add('bench', m < 13, 11); add('glue', (t.chem || 0) >= 1.6 && a[0] < 18, 13.2); add('odd', mx - mn >= 38, 12.2); add('pro', true, 1);
+  add('lock', a[3] + a[4] >= 3.6, 16); add('vacuum', a[1] >= 11.5, 15.5); add('maestro', a[2] >= 7.5, 15.4); add('bucket', a[0] >= 21 && a[2] < 5.5, 15); add('star', S.fans >= 4 && a[0] >= 18, 15.3); add('tycoon', S.v5 ? S.clutch : (S.cash || 0) >= 250, 13.5); add('iron', S.gp === 82, 13); add('pet', S.trust >= 2.6, 14.5); add('knife', mn >= 76, 12);
+  add('bench', m < 13, 11); add('glue', (t.chem || 0) >= 1 && a[0] < 18, 13.2); add('odd', mx - mn >= 38, 12.2); add('pro', true, 1);
+  const past = S.past || []; for (const x of L) if (x[0] !== 'mvpring' && x[0] !== 'pro') past.forEach((n, i) => { if (n === TYPES[x[0]][0]) x[1] -= [5, 3, 2][i] || 0; }); // nobody writes the same story two years in a row
   L.sort((x, y) => y[1] - x[1]); const k = L[0][0], v = { missed: S.missed, gp: S.gp, out: 82 - S.gp, hts: htStr(b.ht), stk: (a[3] + a[4]).toFixed(1), reb: a[1].toFixed(1), ast: a[2].toFixed(1), ppg: a[0].toFixed(1), min: Math.round(m), cash: S.cash, kept };
   return { k, n: TYPES[k][0], s: root.CALLS.fill(TYPES[k][1], v), also: L.slice(1).filter(x => x[0] !== 'pro').slice(0, 2).map(x => TYPES[x[0]][0]) };
 }
