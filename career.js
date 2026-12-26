@@ -101,10 +101,11 @@ function rehab(S, slow) { const c = S.car, x = c.scars[c.scars.length - 1]; if (
 function book(S) {
   const c = S.car, se = S.se, A = S.A, P = S.P, t = E.myTeam(S.T), V = S.V || E.verdict(S.T, se, A, P), a = E.avg(se), add = V.add.map(x => x[0]);
   if (V.champ && P.box) { const p = E.meOf(S.T), mates = t.r.filter(x => !x.me).sort((x, y) => (y.o + y.d) * y.m - (x.o + x.d) * x.m)[0]; if (P.box.t[0] / P.box.gp >= 17 && (p.o + p.d + 1) * p.m >= ((mates.o + mates.d) + 1) * mates.m) add.splice(1, 0, 'Finals MVP'); }
+  if (se.contest) add.push(se.contest);
   const h = { y: year(S), n: c.year, t: t.t, tn: t.n, ts: se.teams.slice(), w: t.w, l: t.l, gp: se.gp, min: se.min, tot: se.tot.slice(), a: a.map(rnd1), hi: Math.max(0, ...se.log.map(g => g.box ? g.box[0] : 0)), add, champ: V.champ, rounds: V.rounds, inPo: V.inPo, sc: V.sc, ovr: E.meOf(S.T).ovr, m: se.gp ? Math.round(se.min / se.gp) : 0, sal: pay(S), e: SK.map(k => Math.round(body(S).e[k])), po: root.LG ? root.LG.run(S) : P.box ? { gp: P.box.gp, t: P.box.t.slice() } : null, plan: se.plan, shut: se.shut !== undefined ? 1 : 0, c: P.champ, mvp: A.mvp[0] && A.mvp[0].n, seed: E.seedOf(S.T, t.t) };
   if (root.MO && se.plan) h.pv = root.MO.verdict(S); c.outNext = se.nextOut || null; if (se.scar) scarred(S); if (se.plan === 'body') { h.yr = curve(age(S) + 1, YEARLY); c.saved = (c.saved || 0) + h.yr * .55 * (se.scar ? .3 : 1); } if (se.soft) c.soft = 1;
   const r = se.riv; if (r) { c.riv = c.riv || { n: r, rings: 0, nba: 0 }; if (c.riv.n === r) { const at = Object.values(S.T).find(x => x.r.some(y => y.n === r)); if (at && at.t === P.champ) c.riv.rings++; } }
-  c.hist.push(h); if (root.LG) root.LG.record(S, h); c.cash += h.sal + (se.cash || 0) / 1000 - (se.fine || 0) / 1e6; c.fans = clamp(c.fans * .6 + se.fans * .6, -4, 6); c.con.left--; if (c.con.left < 1 && c.con.next) c.con = c.con.next; c.trust = se.trust; if (root.M) root.M.settle(S, h); return h;
+  c.hist.push(h); if (root.LG) root.LG.record(S, h); c.cash += h.sal + (se.cash || 0) / 1000 - (se.fine || 0) / 1e6; c.fans = clamp(c.fans * .6 + se.fans * .6, -4, 6); c.con.left--; if (c.con.left < 1 && c.con.next) c.con = c.con.next; c.trust = se.trust; c.tx = c.tx || {}; for (const x of se.texts || []) c.tx[x.id] = c.year; if (root.M) root.M.settle(S, h); return h;
 }
 const totals = c => { const o = { gp: 0, min: 0, tot: [0, 0, 0, 0, 0], pgp: 0, ptot: [0, 0, 0, 0, 0], w: 0, hi: 0 }; for (const h of c.hist) { o.gp += h.gp; o.min += h.min; o.w += h.w; o.hi = Math.max(o.hi, h.hi); h.tot.forEach((x, i) => o.tot[i] += x); if (h.po) { o.pgp += h.po.gp; h.po.t.forEach((x, i) => o.ptot[i] += x); } } o.a = o.tot.map(x => o.gp ? x / o.gp : 0); return o; };
 const count = c => { const o = {}; for (const h of c.hist) for (const x of h.add) o[x] = (o[x] || 0) + 1; return o; };
@@ -221,7 +222,7 @@ function legacy(S) {
   const by = {}; for (const h of c.hist) { const q = by[h.t] = by[h.t] || { t: h.t, tn: h.tn, n: 0, v: 0 }; q.n++; q.v += h.sc * .1 + (h.champ ? 9 : 0) + (h.add.includes('MVP') ? 9 : 0); }
   const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };
 }
-const api = { slow, age, aged, old, at: AT, rehab, SCAR, ceiling, raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, tags, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
+const api = { shift, slow, age, aged, old, at: AT, rehab, SCAR, ceiling, raw, top, left, ripen, peak, CAP, BLOCKS, blocks, born, room, pace, upTo, train, best, practice, worn, FIRST, year, fade, body, wearIt, cap, worth, firstDeal, pay, start, book, totals, count, rings, turnover, value, offers, tags, sign, extend, demand, shipped, over, summer, next, legacy, rankOf, move, LEVEL };
 if (typeof module !== 'undefined') module.exports = api; root.C = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 /* ---------- who calls in the summer ---------- */
@@ -231,7 +232,7 @@ const C = root.C || module.exports, E = root.E || require('./engine.js');
 const MILES = [30000, 25000, 20000, 15000, 10000, 5000];
 function ctx(S) {
   const c = S.car, h = c.hist, l = h[h.length - 1], me = E.meOf(S.T), t = E.myTeam(S.T), tot = C.totals(c).tot[0], was = tot - (l ? l.tot[0] : 0), m = MILES.find(x => tot >= x && was < x), rv = c.riv && !c.rivOut && !c.rivGone && !t.r.some(x => x.n === c.riv.n) && Object.values(S.T).some(q => q.r.some(x => x.n === c.riv.n));
-  const iv = root.N && root.N.invite(S); return { nat: !!(iv && iv.ok), natl: iv ? `${iv.ev.n} ${iv.ev.y}${S.nat ? `, for ${root.N.name(S.nat)}` : ''}` : '', y: c.year, left: c.con.left, ovr: me.ovr, champ: l && l.champ, lostFinals: l && !l.champ && l.rounds === 3, wins: l ? l.w : 41, rings: C.rings(c), rank: C.rankOf(S.T, t.t), rival: rv, rivOut: c.rivOut, mile: m ? m.toLocaleString('en-US') : '', fading: C.old(S) > 0, riv2: c.done.includes('s-join'), ship: !!c.ship };
+  const iv = root.N && root.N.invite(S); return { nat: !!(iv && iv.ok), natl: iv ? `${iv.ev.n} ${iv.ev.y}${S.nat ? `, for ${root.N.name(S.nat)}` : ''}` : '', y: c.year, left: c.con.left, ovr: me.ovr, champ: l && l.champ, lostFinals: l && !l.champ && l.rounds === 3, wins: l ? l.w : 41, rings: C.rings(c), rank: C.rankOf(S.T, t.t), rival: rv, rivOut: c.rivOut, mile: m ? m.toLocaleString('en-US') : '', fading: C.old(S) > 0, riv2: c.done.includes('s-join'), ship: !!c.ship, age: C.age(S), fans: c.fans, mvp: l && l.add.includes('MVP'), scar: (c.scars || []).some(q => l && q.y === l.y), missed: l && l.gp < 45 && !l.shut, fresh: l && l.t !== t.t || !!c.moved, lostTo: l && l.po && l.po.s && !l.champ ? E.nickOf(S.T[l.po.s[l.po.s.length - 1].o].n) : '' };
 }
 function wrap(S, id, from, title, lines, opts, x) {
   const F = s => root.CALLS.fill(s, x || {}), who = E.person(S.T, { ...S.se, old: true, riv: (S.car.riv || {}).n }, from); if (from === 'rival') { who.name = (S.car.riv || {}).n || who.name; }
@@ -239,9 +240,9 @@ function wrap(S, id, from, title, lines, opts, x) {
 }
 function callFor(S) {
   const A = root.ARCS, c = S.car; if (C.over(S)) return goodbye(S); const x = ctx(S), seen = c.done, last = c.lastCall;
-  const fit = A.summer.filter(r => r[2](x) && (r[0] !== last || r[0] === 's-flag') && (r[3] > 4 || E.rnd() < .85)); if (!fit.length) return null;
+  const heard = c.callY = c.callY || {}, WAIT = { 's-flag': 0, 's-ext': 1, 's-number': 0, 's-rivalout': 0, 's-champ': 2, 'n-scar': 0, 'n-mvp': 2, 'n-ringchase': 2, 'n-newteam': 2 }, fit = A.summer.filter(r => r[2](x) && (r[0] !== last || r[0] === 's-flag') && !(heard[r[0]] && c.year - heard[r[0]] <= (WAIT[r[0]] === undefined ? 5 : WAIT[r[0]])) && (r[3] > 4 || E.rnd() < .85)); if (!fit.length) return null;
   const top = fit.map(r => [r, r[3] + E.rnd() * 3 - seen.filter(i => i === r[0]).length * (r[0] === 's-ext' || r[0] === 's-champ' ? .4 : 2.2)]).sort((a, b) => b[1] - a[1])[0]; if (top[1] < 1) return null;
-  const r = top[0]; c.done.push(r[0]); c.lastCall = r[0]; return wrap(S, r[0], r[1], r[4], r[5], r[6], x);
+  const r = top[0]; c.done.push(r[0]); c.lastCall = r[0]; heard[r[0]] = c.year; const V = (A.VAR || {})[r[0]], i = V && root.MOV ? root.MOV.choose(S, r[0], V.length + 1) : 0, v = i ? V[i - 1] : [r[4], r[5]]; return wrap(S, r[0], r[1], v[0], v[1], r[6], x);
 }
 function goodbye(S, chose) { const n = S.car.year, k = chose ? 'choice' : n >= 12 ? 'long' : n >= 5 ? 'mid' : 'short', L = root.ARCS.last[k], w = wrap(S, 'last-' + k, L[0], L[1], L[2], L[3]); w.forced = 1; S.car.ended = chose ? 'choice' : 'body'; return w; }
 /* an answer that does something: returns a line of small print */

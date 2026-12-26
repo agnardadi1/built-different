@@ -2,14 +2,14 @@
    Raise NEWS when an update changes enough that everybody should see them again */
 (function () {
 'use strict';
-const KEY = 'bd-tips', NEWS = 8;
+const KEY = 'bd-tips', NEWS = 9;
 let D = {}; try { D = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} if (!D.off && D.v !== NEWS) D = { v: NEWS, seen: D.v >= 4 ? (D.seen || []).filter(x => x !== 'news') : [] }; D.seen = D.seen || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
 const pc = matchMedia('(min-width:900px) and (min-height:520px)'), mouse = matchMedia('(hover:hover) and (pointer:fine)');
 const grade = n => `<u class="tg6">${'<s class="f"></s>'.repeat(n)}${'<s></s>'.repeat(6 - n)}</u>`;
 /* title, then rows of [what, why] */
 const T = {
-  news: ['The season is new', [['A plan every year', 'Before game 1 you pick what the year is for. In April you see if it worked.'], ['Real moments', 'You get hurt, lose your spot, or have the last shot. It only stops for things that are really happening to you.'], ['It comes back', 'The game tells you what came of every choice, also weeks later.'], ['Less phone', 'Small talk waits on the pause page as messages. Only real talks still call you.']]],
+  news: ['Your career got bigger', [['You get older', 'You see your age, and your body slows down from 29. A serious injury can take skill for good.'], ['Look at everything', 'All 30 teams, your stats every season, award winners and the all-time lists. In the summer and when you pause.'], ['Your playoffs', 'You see your own numbers when they are over.'], ['Old careers', 'Open one in your collection to see all of it.'], ['New moments', 'Many more things can happen, and the same one takes years to come back.']]],
   start: ['How it works', [['Spin eight times', 'Each spin gives you a real team from one decade.'], ['Take one thing each time', 'First a body, then five skills, athleticism and endurance. Each from a different spin.'], ['Then live with it', 'Combine, draft, season. You take the calls and make the choices.']]],
   budget: ['You have $100', [['Everything has a price', 'The better he was, the more he costs.'], ['Save some', 'You always keep enough for the cheapest parts, but only just.'], ['Re-spins cost money', 'Except the first one, when you pick your body.']]],
   body: ['Your body comes first', [['Tall', 'Better on the boards, at the rim and on defense. Worse with the ball and from far out.'], ['Small', 'Better handle and jumper. Easier to push around inside.'], ['No perfect height', 'Every size can become great. Pick one you want to build around.']]],

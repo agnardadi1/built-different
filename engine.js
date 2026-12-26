@@ -473,13 +473,13 @@ function miss(T, S, call) {
 }
 /* a text that fits last night's game, or an old choice coming back */
 function textFor(T, S, g, who = {}) {
-  const A = root.ARCS, day = S.day, had = id => S.texts.some(x => x.id === id), t = myTeam(T), a = avg(S), lastT = S.texts.length ? S.texts[S.texts.length - 1].d : -9;
+  const A = root.ARCS, day = S.day, had = id => S.texts.some(x => x.id === id) || (S.skip || []).includes(id), t = myTeam(T), a = avg(S), lastT = S.texts.length ? S.texts[S.texts.length - 1].d : -9;
   if (day - lastT < 4) return null;
   const say = (id, from, s, c) => { const x = { id, d: day, who: person(T, S, from), s: root.CALLS.fill(s, c || {}) }; S.texts.push(x); return x; };
   for (const e of A.ECHO) { const id = 'echo-' + e[0]; if (had(id)) continue; const n = S.news.find(x => x.id === e[0] && x.a === String(e[1])); if (n && day - n.d >= e[2]) return say(id, e[3], e[4]); }
   if (S.texts.length > 12) return null;
   let run = 0; for (let i = S.log.length - 1; i >= 0 && S.log[i].w === g.w; i--) run++; const prev = S.log[S.log.length - 2], b = g.box || [-1, -1, -1, -1, -1];
-  const c = { day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
+  const c = { yr: S.year || 1, age: S.age || 22, day, b, m: g.m, w: g.w, mg: Math.abs(g.my - g.op), win: g.w ? run : 0, lose: g.w ? 0 : run, dbl: b.filter(x => x >= 10).length, pts: b[0], reb: b[1], ast: b[2], hurt: S.out >= 4 && S.news.some(x => x.k === 'inj' && x.d === g.d), backs: g.box && prev && !prev.box && prev.sit !== 'Rest', old: S.teams.length > 1 && g.o === S.teams[S.teams.length - 2],
     pick: who.pick, ppg: a[0].toFixed(1), trust: S.trust, fans: S.fans, seed: seedOf(T, t.t), patted: S.news.some(x => x.id === 'p-loan' && /^[01]/.test(x.a) && x.a !== '1.1') };
   const L = A.TEXTS.filter(x => !had(x[0]) && !(S.old && GREEN.test(x[3])) && x[2]({ ...c, b: g.box ? b : [99, 0, 0, 0, 0].map(() => -1), m: g.box ? g.m : 0 }) && (!x[4] || x[4](c)) && (x[1] !== 'rival' || rivalOf(T, S))); if (!L.length) return null;
   const x = pick(L); return say(x[0], x[1], x[3], c);
@@ -756,6 +756,7 @@ function turning(S) {
   let best = null; for (const n of S.news) { if (n.k !== 'call' || n.a === 'miss') continue; const pre = since({ log: S.log.slice(0, n.d) }, Math.max(0, n.d - 15)), post = since({ log: S.log.slice(0, n.d + 15) }, n.d); if (post.w + post.l < 8 || pre.w + pre.l < 8 || post.gp < 5 || pre.gp < 5) continue;
     const dw = post.w / (post.w + post.l) - pre.w / (pre.w + pre.l), dp = (post.pts - pre.pts) / 10, s = Math.abs(dw) + Math.abs(dp) * .8; if (!best || s > best.s) best = { s, id: n.id, d: n.d, pre, post, dw, dp }; } return best;
 }
-const api = { score, ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
-if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); } else root.E = api;
+const nickOf = n => /Trail Blazers$/.test(n) ? 'Trail Blazers' : n.split(' ').pop();
+const api = { nickOf, score, ageOf, rookAge, snap, changed, trade, since, talk, promise, LEGS, legs, spring, STYLE, SIZE, oz, move, gapOf, race, calls, FIT, shift, fit, posOf, startOf, peakOf, klass, scout, STOPS, reply, miss, textFor, person, typeOf, turning, TYPES, hash, madeUp, BUDGET, RESPIN, price, reserve, maxSpend, floors, SK, PARTS, POS, POSN, RN, init, pool, spin, card, build, league, draftClass, runDraft, join, myTeam, meOf, vsDepth, earned, rotate, newSeason, simDay, avg, standings, seedOf, nextCall, answer, situation, awards, allStar, bracket, playGame, mySeries, finishRound, twin, verdict, ranked, htStr, cm, clamp, pick, gauss, sum, durable, rnd, rookie, asPlayer, rotate, earned, effect, years: () => Object.fromEntries(DB.people.map(p => [p[0], p[2]])) };
+if (typeof module !== 'undefined') { module.exports = api; root.CALLS = require('./calls.js'); root.ARCS = require('./arcs.js'); require('./moments.js'); require('./moments-more.js'); } else root.E = api;
 })(typeof window !== 'undefined' ? window : globalThis);

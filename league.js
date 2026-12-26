@@ -9,7 +9,7 @@ const mine = S => S.T && Object.values(S.T).find(t => t.r.some(x => x.me));
 const inSeason = S => !!(S.se && S.se.day > 0 && S.se.day < 82 && S.phase !== 'summer' && S.phase !== 'cwrap');
 /* called every time the game is saved. It compares your team with what it looked like last time, so nobody slips through, whatever moved him */
 function watch(S) {
-  const t = mine(S); if (!t || S.car && S.car.ended) return []; const now = t.r.filter(x => !x.me), key = t.t + '|' + now.map(x => x.n).join('|'), y = S.car ? S.car.year : 1, was = S.crew; if (was && was.key === key) { if (S.se && S.se.deals && !was.deals) { was.map = where(S); was.deals = 1; } return []; }
+  const t = mine(S); if (!t || S.car && S.car.ended) return []; const away = S.se && S.se.away && S.se.away.t === t.t ? [S.se.away.x] : [], now = t.r.concat(away).filter(x => !x.me).sort((a, b) => a.n < b.n ? -1 : 1), key = t.t + '|' + now.map(x => x.n).join('|'), y = S.car ? S.car.year : 1, was = S.crew; if (was && was.key === key) { if (S.se && S.se.deals && !was.deals) { was.map = where(S); was.deals = 1; } return []; }
   const map = where(S), out = [], d = inSeason(S) ? S.se.day : 0; S.crew = { key, t: t.t, y, r: now.map(x => [x.n, Math.round(x.ovr), x.pos]), map, deals: S.se && S.se.deals && d ? 1 : 0 }; if (!was) return []; S.moves = S.moves || [];
   if (was.t !== t.t) { S.moves.unshift({ y, d, me: 1, t: t.t, f: was.t }); S.moves.length = Math.min(60, S.moves.length); return []; }
   const had = was.r.map(x => x[0]);
