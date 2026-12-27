@@ -11,7 +11,7 @@ const TEST = (() => {
     WAITS = !/[?&]new\b/.test(location.search) && String(n.n || 'your player'); return !WAITS;
   } catch (e) { return false; }
 })();
-const VERSION = '7.0.0', KO = k => TEST && k === 'spareparts-run' ? 'new-' + k : k,
+const VERSION = '7.0.1', KO = k => TEST && k === 'spareparts-run' ? 'new-' + k : k,
   KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
@@ -87,9 +87,9 @@ function edges(c) {
   const low = document.elementsFromPoint(innerWidth / 2, innerHeight - 3).filter(e => app.contains(e) && !e.closest('button')).map(e => getComputedStyle(e).backgroundColor).find(x => !/^(transparent|rgba\(.*, 0\))$/.test(x)) || c;
   for (const [k, v] of [['top', c], ['bottom', low]]) { const d = document.createElement('div'); d.className = 'edge'; d.style.cssText = `${k}:0;background-color:${v}`; document.body.append(d); }
 }
-function countUp(el, to, ms = 900, fmt = Math.round) {
+function countUp(el, to, ms = 900, fmt = Math.round, from = 0) {
   if (!el) return; if (Prefs.calm) { el.textContent = fmt(to); return; }
-  const t0 = performance.now(); const st = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st);
+  const t0 = performance.now(); const st = t => { if (!el.isConnected) return; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st);
 }
 function confetti(cols) {
   if (Prefs.calm) return; const cv = document.createElement('canvas'); cv.className = 'conf'; $('.scr').append(cv); const W = cv.width = app.clientWidth, H = cv.height = app.clientHeight, x = cv.getContext('2d');

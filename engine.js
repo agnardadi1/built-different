@@ -176,7 +176,9 @@ function earned(p, r) {
   const top = 5 + 30.5 / (1 + Math.exp(-(d + 1.2) / 3.6));
   // nobody plays a weak rookie just because the depth chart is thin
   const cap = curve(p.ovr, [[55, 8], [62, 15], [67, 23], [72, 31], [78, 35], [85, 36.5]]);
-  return Math.min(top, cap);
+  // a good player behind a star is the sixth man, not a spectator: among the best on the team, you get a real role
+  const spot = r.filter(x => x !== p && !x.out && x.ovr > p.ovr).length, role = [30, 28, 26, 25, 23, 20.5, 17, 13][spot] || 0;
+  return Math.min(Math.max(top, role), cap);
 }
 function rotate(tm) {
   const r = tm.r.filter(x => !x.out);
