@@ -25,11 +25,11 @@ function begin(S, k) { // right before game 1
   if (S.car && S.car.nc) se.nc = S.car.nc; if (S.car && S.car.outNext) { se.out = S.car.outNext.n; se.inj = S.car.outNext.inj; (se.hurt = se.hurt || []).push({ d: 0, inj: se.inj, n: se.out, k: 'push', why: 'Still coming back from last season' }); feed(se, `You start the year hurt. ${se.inj}, out ${games(se.out)}.`); S.car.outNext = null; }
   if (S.car && !se.riv) E.person(S.T, se, 'rival'); // everybody has one from the first night
   if (S.car && (S.car.lastMo || {}).shot && S.car.year - S.car.lastMo.shot < 3) se.noShot = 1;
-  se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; return se.planL;
+  se.planL = E.effect(S.T, se, PLANS[se.plan].fx); if (se.plan === 'grow') se.grow = 1.8; if (S.car) S.car.plan = se.plan; if (S.nx) root.RD.begin(S, k); return se.planL;
 }
 /* did it work? Said with what really happened */
 function verdict(S) {
-  const se = S.se, h = S.car && S.car.hist[S.car.hist.length - 1], A = S.A, t = E.myTeam(S.T); if (!se || !se.plan || !A) return null; const n = PLANS[se.plan].n, won = S.P && S.P.champ === t.t;
+  const se = S.se, h = S.car && S.car.hist[S.car.hist.length - 1], A = S.A, t = E.myTeam(S.T); if (!se || !se.plan || !A) return null; if (S.nx && /^x-/.test(se.plan)) return root.RD.verdict(S); const n = PLANS[se.plan].n, won = S.P && S.P.champ === t.t;
   if (se.plan === 'award') { const got = [A.mvpRank === 1 && 'MVP', A.dpoyRank === 1 && 'Defensive Player of the Year', A.royRank === 1 && 'Rookie of the Year', A.sixRank === 1 && 'Sixth Man of the Year', A.allNba && `All-NBA ${['', 'First', 'Second', 'Third'][A.allNba]} Team`, se.as && se.as.in && 'All-Star', A.allDef && 'All-Defensive', A.allRook && 'All-Rookie'].filter(Boolean); return { n, ok: got.length > 0, t: got.length ? `You got ${got.slice(0, 2).join(' and ')}.` : A.mvpRank && A.mvpRank <= 10 ? `${nth(A.mvpRank)} in the MVP race. Close, but nothing for the shelf.` : 'Nobody voted for you this time.' }; }
   if (se.plan === 'win') { const r = E.ranked(S.T).length && Object.values(S.T).filter(x => x.w > t.w).length + 1, moved = se.teams.length > 1, ok = won || r <= 6 || (!moved && r <= se.start - 4); return { n, ok, t: won ? 'You won all of it.' : `${t.w} wins, ${nth(r)} most in the league.${moved ? '' : ` You were picked to finish ${nth(se.start)}.`}` }; }
   if (se.plan === 'grow') { const g = se.got || 0; return { n, ok: g >= 2, t: g ? `${g} skill point${g > 1 ? 's' : ''} during the season. More comes out in the summer.` : 'The work did not show yet. Some of it comes out in the summer.' }; }
@@ -278,6 +278,7 @@ function step(S, who) { // after every game. Returns 'mo', 'call' or nothing
   if (se.duel && se.duel.d < d) { const x = se.duel, L = se.log[x.d], o = short(T[x.o].n), n = last(x.m), i = x.i; se.duel = null; if (L && L.box) { const p = L.box[0], sc = `${Math.max(L.my, L.op)}–${Math.min(L.my, L.op)}`, his = x.k === 'lock' ? Math.round(clamp((L.w ? 13 : 24) + gauss() * 4, 4, 41)) : Math.round(clamp(27 + gauss() * 6, 9, 46)); E.effect(T, se, L.w ? x.k === 'over' && p >= his ? 'f3 t.5' : x.k === 'team' ? 'c.6' : 't1 f1' : x.k === 'over' ? 'f-1.5' : ''); feed(se, `${L.w ? 'Beat' : 'Lost to'} the ${o}, ${sc}. ${x.k === 'over' ? `You had ${p}, ${n} had ${his}.` : x.k === 'lock' ? `You guarded ${n} all night. He had ${his}.` : L.w ? 'Everybody touched the ball.' : `The ball moved, and ${n} still had ${his}.`}`, L.w, i); credit(se, i, L.w ? .9 : -.4); } }
   for (const x of se.due.filter(x => x.d <= d)) { const i = se.due.indexOf(x); if (i < 0 || (x.from !== undefined && d < 78 && se.log.slice(x.from).filter(g => g.box).length < 6)) continue; se.due.splice(i, 1); settle(S, x); } if (d === DEADLINE + 1 && !se.deals) deals(S);
   if (se.backs === d - 1 && se.hurt.length) { const h = se.hurt[se.hurt.length - 1]; se.backs = 0; if (h.n > 9) feed(se, `First game back after ${h.n} out.`, 1); }
+  if (S.nx) return root.RD.step(S);
   const st = se.stops, lastD = st.length ? st[st.length - 1].d : -9, n = st.length;
   const cr = !!S.car, busy = st.filter(x => !SMALL.includes(x.id)).length, B = root.BIG;
   if (cr && se.knock && !se.knock.seen) { // only the one that matters becomes a conversation. The rest is a line on the screen
@@ -321,6 +322,8 @@ function missed(se) {
   const A = Object.entries(by).sort((a, b) => b[1] - a[1]), h = (se.hurt || []).filter(x => x.inj === A[0][0]).sort((a, b) => b.n - a.n)[0], low = s => s.charAt(0).toLowerCase() + s.slice(1), rest = L.length - sum(A.slice(0, 3), x => x[1]);
   return `Missed ${games(L.length)}: ${A.length === 1 ? low(A[0][0]) : A.slice(0, 3).map(x => `${low(x[0])} (${x[1]})`).join(', ') + (rest ? `, other (${rest})` : '')}.${h && h.n > 1 && h.k !== 'rest' ? ` ${h.why === 'Nothing you did' ? 'It was nothing you did' : h.why}.` : ''}`;
 }
-const api = { missed, doctor, BREAK, X: { look, say, opt, feed, credit, fact, last, short, town, few, cap1, bad, since }, PLANS, plans, begin, verdict, before, after, tight, step, act, auto, month, KNOCK, M, look, legs, DEADLINE, nextGame, games, TALKS };
+/* the new careers: the team decides about small injuries, and you read about it */
+function quiet(S) { const se = S.se, q = se.knock, K = KNOCK[q.k], k = M.hurt.team(S); se.mo = { id: 'hurt', d: se.day, quiet: 1 }; act(S, k); se.mo = null; feed(se, k === 'sit' ? `${q.bad ? K.big : K.inj}, out ${games(se.out)}.` : `${K.inj}. They taped it, and you keep playing.`, 0); }
+const api = { quiet, missed, doctor, BREAK, X: { sent, look, say, opt, feed, credit, fact, last, short, town, few, cap1, bad, since }, PLANS, plans, begin, verdict, before, after, tight, step, act, auto, month, KNOCK, M, look, legs, DEADLINE, nextGame, games, TALKS };
 if (typeof module !== 'undefined') module.exports = api; root.MO = api;
 })(typeof window !== 'undefined' ? window : globalThis);

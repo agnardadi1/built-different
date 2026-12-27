@@ -1,6 +1,7 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '6.0.1', KEY = 'spareparts-run', PAST = 'spareparts-past';
+const VERSION = '6.1.0', TEST = /[?&]new\b/.test(location.search), KO = k => TEST && !/^bd-(tips|set|sound)$|-name$/.test(k) ? 'new-' + k : k, // ?new is the test version. It keeps its own saves
+  KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
 const $ = (q, r) => (r || app).querySelector(q);
@@ -9,11 +10,11 @@ const wait = ms => new Promise(r => { const go = () => document.getElementById('
 const hold = ms => new Promise(r => setTimeout(r, ms)); // time to read. Never cut short, also when motion is off
 let warned = 0;
 const noSave = () => { if (warned++) return; const w = document.createElement('div'); w.className = 'nosave'; w.setAttribute('role', 'status'); w.textContent = 'This device is not saving your progress. Free up some space, or leave private browsing.'; document.body.append(w); setTimeout(() => w.remove(), 7000); };
-const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(k)); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (k === KEY) noSave(); return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const store = { get(k) { try { const v = JSON.parse(localStorage.getItem(KO(k))); return k === PAST || k === 'bd-careers' ? Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : null : v; } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(KO(k), JSON.stringify(v)); return true; } catch (e) { if (k === KEY) noSave(); return false; } }, del(k) { try { localStorage.removeItem(KO(k)); } catch (e) {} } };
 let S = null, run = 0, shown = 0; // run changes with every screen, so old timers stop themselves
 let stale = 0; // another tab played on with the same save: show that one instead of writing over it
 const fresh1 = () => { if (stale && S) { stale = 0; location.reload(); return true; } };
-addEventListener('storage', e => { if (e.key === KEY || e.key === null) stale = 1; }); addEventListener('focus', fresh1);
+addEventListener('storage', e => { if (e.key === KO(KEY) || e.key === null) stale = 1; }); addEventListener('focus', fresh1);
 const save = () => { if (S && S.T) LG.watch(S); if (!fresh1()) store.set(KEY, S); };
 const PN = Object.fromEntries(E.PARTS.map(p => [p.k, p.n]));
 const last = n => { const w = n.split(' '); return w.length > 2 && /^(Jr\.|Sr\.|I+|IV)$/.test(w[w.length - 1]) ? w.slice(1).join(' ') : w.slice(1).join(' ') || n; };
@@ -94,11 +95,11 @@ function home() {
   slots = []; const homeLook = lookOf();
   const dare = X.dare(), td = X.today(), saved = store.get(KEY), p = {}; KIT8.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
-  <div class="ver">v${VERSION}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same eight spins.</p>` : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
+  <div class="ver">v${VERSION}${TEST ? ', test version' : ''}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same eight spins.</p>` : TEST ? '<p>The test version. Fewer questions, bigger ones. Your other careers are safe on the normal link.</p>' : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
-  <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
-  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">Budget</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : saved && saved.phase ? 'Daily' : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); UI.tips.at('modes', 'c'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) UI.tips.show('news');
+  <div class="foot">${TEST ? `${saved && saved.phase ? `<button class="btn" data-a="resume">Continue with ${esc(saved.n)}</button>` : ''}<button class="btn ${saved && saved.phase ? 'light' : ''}" data-a="fresh" data-v="career">${saved && saved.phase ? 'New career' : 'Start a career'}</button><button class="btn sec" data-a="past">Collection</button></div></div>` : `${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
+  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">Budget</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : saved && saved.phase ? 'Daily' : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`}`, 'home'); if (!TEST) UI.tips.at('modes', 'c'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) TEST || UI.tips.show('news');
   if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(KIT8).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
@@ -156,7 +157,7 @@ acts.begin = v => {
   }
   stale = 0;
   const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, nat: mk.nat, own: mk.typed ? n : mk.own });
-  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined }); document.activeElement && document.activeElement.blur(); go('build');
+  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined, nx: TEST && mk.career ? 1 : undefined }); document.activeElement && document.activeElement.blur(); go('build');
 };
 
 /* ---------- building ---------- */
@@ -313,7 +314,7 @@ screens.team = () => {
   <div class="foot"><button class="btn" data-a="tip">Plan the season</button><button class="btn sec" data-a="myteam" data-v="team">See the whole team</button></div>`, '', fld(t.t)); UI.tips.show('team'); UI.tips.at('team', '');
 };
 acts.tip = () => { if (!(S.car && S.car.year > 1)) { S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); M.open(S); } go('plan'); };
-screens.plan = () => UI.mo.plan();
+screens.plan = () => S.nx ? UI.rd.plan() : UI.mo.plan();
 const vet = () => !!(S.car && S.car.year > 1); // any season after the first
 
 /* ---------- season ---------- */
@@ -332,7 +333,7 @@ screens.season = async () => {
   const me = show(`<div class="field"><div class="rec"><b class="cond num" id="wl">${t.w}–${t.l}</b><span id="sd"></span></div><div class="tnr"><span>${esc(t.n)}</span></div></div>
   <div class="mid2"><div class="avgs"><div><b class="cond" id="a0">0</b><span>points</span></div><div><b class="cond" id="a1">0</b><span>rebounds</span></div><div><b class="cond" id="a2">0</b><span>assists</span></div>${two(E.avg(se), 1)}</div>
   <div><div class="strip" id="sp">${strip(se.log)}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding-top:6px"><span>Points per game. Color is a win.</span><span class="num gmn" id="gn"></span></div></div>${V ? `<div class="enr"><span>Energy</span><u class="enb" id="en"><i></i></u><b class="num" id="ep"></b></div>` : ''}<div class="hgh" id="hg"><span>Season highs</span>${['pts', 'reb', 'ast', 'stl', 'blk'].map((n, i) => `<div><b class="cond num" id="h${i}">0</b><em>${n}</em></div>`).join('')}</div><div class="last" id="ls"></div></div>
-  <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t)); UI.tips.at('live', '');
+  <div class="foot"><div class="modes"><button class="btn sec" data-a="pause">${S.nx && !se.moved && se.day >= 10 && se.day <= 53 ? 'Pause or move' : S.car && se.day >= 28 && se.day <= 54 && G.open(S).ok ? 'Pause, call GM' : 'Pause'}</button><button class="btn" data-a="fast">Skip ahead</button></div></div>`, 'season', fld(t.t)); UI.tips.at('live', '');
   const paint = g => { const a = E.avg(se); $('#wl').textContent = `${t.w}–${t.l}`; [0, 1, 2, 3, 4].forEach(i => $('#a' + i).textContent = f1(a[i])); $('#gn').textContent = `${se.day} of 82`; if (se.day > 3) $('#sd').innerHTML = `${ord(E.seedOf(S.T, t.t))} in the ${t.conf}`; if (V) { const n = Math.round(se.en), u = $('#en'); u.className = 'enb' + (n < 35 ? ' lo' : n < 60 ? ' mi' : ''); u.firstChild.style.width = n + '%'; $('#ep').textContent = n + '%'; } if (g) $('#ls').innerHTML = line(g); hs(g); };
   let hv = [0, 0, 0, 0, 0]; const hs = g => { const B = LG.highs(se.log); for (let i = 0; i < 5; i++) { const v = B[i] ? B[i].v : 0, e = $('#h' + i); if (!e || v === hv[i]) continue; hv[i] = v; e.textContent = v; if (g && se.day > 4) { const p = e.parentNode; p.classList.remove('nw'); void p.offsetWidth; p.classList.add('nw'); } } };
   if (S.car && !S.car.focus) S.car.focus = E.SK.filter(k => C.room(S, k) >= 1).sort((a, b) => C.pace(S, b) - C.pace(S, a))[0]; // until you choose one yourself
@@ -383,7 +384,7 @@ function allStar() {
 const ringing = () => UIphone.ringing();
 
 const UI = { $, app, esc, acts, wait, show, fig, suited, legW, fld, col, on, store, tint, cap: s => s.charAt(0).toUpperCase() + s.slice(1), get calm() { return Prefs.calm; }, nick, city, last, poss, ord, f1, pl, countUp, confetti, strip, PN, yr, save, S: () => S, run: () => run, look: () => lookOf(), build: () => S.car ? C.body(S) : meB(), go: p => go(p), shown: v => { shown = v === undefined ? performance.now() : v; }, buzz: x => Prefs.buzz(x), full: () => { warned = 0; noSave(); }, hung: () => K.hung(), stop: () => UIrecap.stop(), recap: () => UIrecap.start(), prize: x => UIrecap.prize(x), lumOk: (a, b) => UIrecap.lumOk(a, b), sound: soundBtn, quick: () => { shown = 0; }, forget: () => { UIphone.quiet(); S = null; X.found(); home(); }, gear: () => St.button, homeParts: () => homeP, homeLook: () => homeL };
-const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI); UI.po = playoffsUI(UI); UI.big = bigUI(UI);
+const X = UI.X = extras(UI), St = settings(UI), TP = UI.tips = firstTips(UI), UIphone = UI.phone = phone(UI), UIrecap = recap(UI), K = UI.K = careerUI(UI); UI.back = K.back; UI.combine = combineUI(UI); UI.front = frontUI(UI); moneyUI(UI); UI.mo = momentsUI(UI); UI.lg = leagueUI(UI); UI.po = playoffsUI(UI); UI.big = bigUI(UI); UI.rd = roadsUI(UI);
 screens.summer = () => K.summer(); screens.cwrap = () => { if (!S.car.fin) UIrecap.reset(); K.wrap(); };
 
 /* ---------- end of season and playoffs ---------- */

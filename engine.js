@@ -617,7 +617,7 @@ function score(T, S) { // the votes, whenever you ask
     x.val = (x.o + x.d + 1.5) * x.m / 36 * 2.1 + box * .42; x.q = x.val; // before anybody votes
     if (x.me) x.val += root.M ? root.M.votes(S) * .6 : S.fans * .25;
     x.mvp = x.val + (wins(x.t) - 41) * .2; x.dp = x.d * 2.6 * x.m / 34 + x.s[3] * 1.2 + x.s[4] * 1.7 + (wins(x.t) - 41) * .05;
-    const w = (S.won || {})[x.n] || [0, 0]; x.mvp += nudge(S, x.n, 'v') * 2 - Math.min(3, w[0]) * 4; x.dp += nudge(S, x.n, 'w') * 1.5 - Math.min(3, w[1]) * 3.2; if (x.me && S.plan === 'award') x.mvp += 2.5; // voters get tired of the same man
+    const w = (S.won || {})[x.n] || [0, 0]; x.mvp += nudge(S, x.n, 'v') * 2 - Math.min(3, w[0]) * 4; x.dp += nudge(S, x.n, 'w') * 1.5 - Math.min(3, w[1]) * 3.2; if (x.me && S.plan === 'award') x.mvp += 2.5; if (x.me && S.vote) x.mvp += S.vote; // voters get tired of the same man
   });
   return F;
 }
@@ -686,7 +686,7 @@ function playGame(T, S, P, sr, who) { // who: the whole save, when somebody is t
   const my = Math.round(109 + gauss() * 8 + mg / 2);
   const g = { a: my, b: my - mg, m: Math.round(m) }; if (box) g.box = box;
   if (who && mine && root.PO.isClose(who, sr, g)) { root.PO.begin(who, sr, g); return null; }
-  putGame(P, sr, g); if (who && mine) root.PO.check(who, sr); return g;
+  putGame(P, sr, g); if (who && mine && !who.nx) root.PO.check(who, sr); return g;
 }
 const mySeries = (T, P) => { const t = myTeam(T).t; return P.r[P.round] && P.r[P.round].find(s => s.a === t || s.b === t); };
 function finishRound(T, S, P) {

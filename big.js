@@ -161,12 +161,13 @@ function step(S, c, year) { // called by MO.step when the season has room for a 
   for (const id of ['bonus', 'room', 'quote', 'night']) { const q = CALLS[id]; if (had(S, id) || se.stops.some(x => x.id === id)) continue; if (se.br[id] === undefined) se.br[id] = rnd() < q.how; if (se.br[id] && q.if(S, c) && open(S, id)) return true; } return false;
 }
 function summer(S) { // on the way to the offers
+  if (S.nx) return !!S.bc;
   const c = S.car; if (S.bc) return true; if (c.con.left > 0 || !c.offers || !c.offers.length) return false; const p = E.meOf(S.T), rv = c.riv && !c.rivOut && !c.rivGone && Object.values(S.T).find(t => t.r.some(x => x.n === c.riv.n)), x = rv && rv.r.find(q => q.n === c.riv.n);
   if (!had(S, 'join') && c.year >= 5 && p.ovr >= 76 && c.offers.length > 1) { // your rival, or if he never got that good, somebody who did
     let n = x && rv !== E.myTeam(S.T) && x.ovr >= 76 ? x.n : ''; if (!n) { const L = []; for (const t in S.T) if (S.T[t] !== E.myTeam(S.T)) for (const q of S.T[t].r) if (q.made && q.yr >= 4 && q.ovr >= 80 && q.ovr <= p.ovr + 4) L.push(q); if (L.length) n = L.sort((a, b) => b.ovr - a.ovr)[Math.floor(rnd() * Math.min(4, L.length))].n; } if (n) { c.jn = n; return open(S, 'join'); } }
   if (c.talk === c.year) return false; c.talk = c.year; const o = c.offers.find(q => q.k === 'stay'); if (!o || o.sal < 3) return false; const cap = CC().ceiling(S) / 1.055; if (cap - o.sal < .5 && o.yrs < 3) return false; return open(S, 'contract');
 }
 const auto = S => { let i = 0; while (S.bc && !S.bc.n.fx && i++ < 12) answer(S, Math.floor(rnd() * S.bc.n.o.length)); return end(S); };
-const api = { CALLS, open, answer, end, step, summer, after, leave, auto, had };
+const api = { trade, CALLS, open, answer, end, step, summer, after, leave, auto, had };
 if (typeof module !== 'undefined') module.exports = api; root.BIG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

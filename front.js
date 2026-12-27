@@ -51,7 +51,7 @@ function say(S) {
 }
 /* one talk in the summer, one before the deadline */
 function open(S) {
-  const c = S.car; if (!c || c.ended) return { ok: false, when: '' }; const g = store(S), sm = S.phase === 'summer', key = (sm ? 's' : 'w') + c.year;
+  const c = S.car; if (!c || c.ended) return { ok: false, when: '' }; const g = store(S), sm = S.phase === 'summer'; if (S.nx && !sm) return { ok: false, when: 'During the season you make your own moves. Pause, and tap Make a move.' }; const key = (sm ? 's' : 'w') + c.year;
   if (sm) { if (c.con.left < 1) return { ok: false, when: 'Sign a deal first. Then he will talk about the team.' }; return g.last === key ? { ok: false, when: 'You had your talk this summer. Try him again before the trade deadline.' } : { ok: true, key, summer: true }; }
   if (!S.se || S.se.day > LAST_DAY) return { ok: false, when: 'The trade deadline has passed. Talk to him in the summer.' };
   return g.last === key ? { ok: false, when: 'You had your talk this season. Try him again in the summer.' } : { ok: true, key, summer: false };
@@ -113,7 +113,7 @@ function filler(S, lo, hi, kind) { // somebody from outside the league, or off t
   const used = new Set(); for (const t in S.T) S.T[t].r.forEach(x => used.add(x.n)); let b = null; for (let i = 0; i < 24; i++) { const x = E.asPlayer(E.rookie(used, false)), miss = Math.max(0, lo - x.ovr) + Math.max(0, x.ovr - hi) + (kind && !KIND[kind].is(x) ? 6 : 0); if (!b || miss < b.miss) b = { x, miss }; if (!miss) break; }
   const x = b.x, k = Math.round(clamp(x.ovr, lo, hi)) - x.ovr; if (k) { x.ovr += k; x.o += k * .25; x.d += k * .14; x.s36 = x.s36.map((s, i) => Math.max(.1, s * (1 + k * (i ? .011 : .016)))); } x.rk = false; x.rv = x.ovr; x.yr = 5 + Math.floor(rnd() * 5); x.made = 1; x.en = Math.max(x.en || 8, x.yr + 2); return x;
 }
-function even(S, tm, max = 15) { while (tm.r.length < 13) tm.r.push(filler(S, 60, 65)); while (tm.r.length > max) { const x = tm.r.filter(q => !q.me && !(S.car && q.safe === S.car.year)).sort((a, b) => a.ovr - b.ovr)[0]; tm.r.splice(tm.r.indexOf(x), 1); } fix(tm); }
+function even(S, tm, max = 15) { while (tm.r.length < 13) tm.r.push(filler(S, 60, 65)); while (tm.r.length > max) { const x = tm.r.filter(q => !q.me && !(S.car && q.safe >= S.car.year)).sort((a, b) => a.ovr - b.ovr)[0]; tm.r.splice(tm.r.indexOf(x), 1); } fix(tm); }
 function swap(S, to, out, inn) {
   const t = E.myTeam(S.T), o = S.T[to], a = out.map(n => find(t, n)), b = inn.map(n => find(o, n)); if (a.some(x => !x || x.me) || b.some(x => !x)) return false; const n0 = Math.max(15, t.r.length);
   t.r = t.r.filter(x => !a.includes(x)).concat(b); o.r = o.r.filter(x => !b.includes(x)).concat(a); t.chem = (t.chem || 0) - .15; even(S, t, n0); even(S, o); return true;
@@ -177,6 +177,6 @@ const LINES = {
   bye: ['Good talk. Go shoot something.']
 };
 const line = (k, S) => { const L = LINES[k]; return L[(E.hash(k + S.car.year + S.phase)) % L.length]; };
-const api = { KIND, needs, say, open, table, ideas, targets, act, judge, greet, line, LINES, LAST_DAY, yr, kinds };
+const api = { three, proj, KIND, needs, say, open, table, ideas, targets, act, judge, greet, line, LINES, LAST_DAY, yr, kinds };
 if (typeof module !== 'undefined') module.exports = api; root.G = api;
 })(typeof window !== 'undefined' ? window : globalThis);
