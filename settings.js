@@ -29,7 +29,7 @@ window.settings = function (UI) {
     app.querySelectorAll('.snd[data-a=sound]').forEach(b => b.setAttribute('aria-pressed', Snd.on)); Snd.play('tap'); paint();
   };
   acts.choose = v => { sure = 0; const [k, x] = v.split(':'); Prefs.set(k, x); Snd.play('tap'); paint(); };
-  acts.wipe = () => { if (!sure) { sure = 1; paint(); const w = $('.wipe'); if (w) w.scrollIntoView({ block: 'nearest' }); return; } sure = 0; try { Object.keys(localStorage).filter(k => /[?&]new\b/.test(location.search) ? k.startsWith('new-') : k.startsWith('spareparts-') || k === 'bd-careers').forEach(k => localStorage.removeItem(k)); } catch (e) {} UI.forget(); };
+  acts.wipe = () => { if (!sure) { sure = 1; paint(); const w = $('.wipe'); if (w) w.scrollIntoView({ block: 'nearest' }); return; } sure = 0; try { Object.keys(localStorage).filter(k => k.startsWith('new-') || k.startsWith('spareparts-') || k === 'bd-careers').forEach(k => localStorage.removeItem(k)); } catch (e) {} UI.forget(); };
   return { button: `<button class="snd gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.700"/><circle cx="10" cy="17" r="2.700"/></svg></button>` };
 };
 })();

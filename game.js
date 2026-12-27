@@ -1,6 +1,17 @@
 /* Built Different screens. The rules live in engine.js, this file only shows them. */
 {
-const VERSION = '6.1.0', TEST = /[?&]new\b/.test(location.search), KO = k => TEST && !/^bd-(tips|set|sound)$|-name$/.test(k) ? 'new-' + k : k, // ?new is the test version. It keeps its own saves
+/* the old test link (?new) had its own saves. Its finished careers move into the one collection, and a career you are still playing there goes on there, or moves over when there is nothing in the way */
+let WAITS = '';
+const TEST = (() => {
+  try {
+    const L = localStorage, j = k => { try { return JSON.parse(L.getItem(k)); } catch (e) { return null; } }, live = x => !!(x && x.phase && x.phase !== 'home');
+    const a = j('new-bd-careers'); if (Array.isArray(a) && a.length) { const b = j('bd-careers'), all = a.concat(Array.isArray(b) ? b : []); try { L.setItem('bd-careers', JSON.stringify(all.slice(0, 40))); L.removeItem('new-bd-careers'); } catch (e) { /* no room: try again next time */ } }
+    const n = j('new-spareparts-run'); if (!live(n)) return false;
+    if (!live(j('spareparts-run'))) { L.setItem('spareparts-run', JSON.stringify(n)); L.removeItem('new-spareparts-run'); return false; }
+    WAITS = !/[?&]new\b/.test(location.search) && String(n.n || 'your player'); return !WAITS;
+  } catch (e) { return false; }
+})();
+const VERSION = '7.0.0', KO = k => TEST && k === 'spareparts-run' ? 'new-' + k : k,
   KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
@@ -95,11 +106,11 @@ function home() {
   slots = []; const homeLook = lookOf();
   const dare = X.dare(), td = X.today(), saved = store.get(KEY), p = {}; KIT8.forEach(x => p[x.k] = rndPart());
   const me = show(`<svg class="seams" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dd6417" stroke-width="6"><path d="M-40 470C120 420 300 420 440 500M230 -20C190 240 190 560 260 820M-60 90C130 220 130 640 -70 780M460 60C320 220 330 620 470 740"/></svg>
-  <div class="ver">v${VERSION}${TEST ? ', test version' : ''}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same eight spins.</p>` : TEST ? '<p>The test version. Fewer questions, bigger ones. Your other careers are safe on the normal link.</p>' : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}</div>
+  <div class="ver">v${VERSION}${TEST ? ', the career from the test link' : ''}</div>${St.button}<button class="snd shr" data-a="sharegame" aria-label="Share the game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.500 7L12 2.500 16.500 7M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  <div class="top"><h1 class="wide">Built<br>Different</h1>${dare ? `<p><b>${esc(dare.n)} scored ${dare.sc}</b> as ${esc(E.TYPES[dare.ty][0])}${dare.mode ? ' on a $100 budget' : ''}. You get the same eight spins.</p>` : '<p>Build a rookie out of real NBA stars. Then live his whole career.</p>'}${WAITS ? `<p style="margin-top:8px"><a href="?new" style="color:inherit;font-weight:750">Go back to ${esc(WAITS)} from the test version</a></p>` : ''}</div>
   <div class="figwrap">${fig(p, { cls: 'idle', no: 23, look: homeLook })}</div>
-  <div class="foot">${TEST ? `${saved && saved.phase ? `<button class="btn" data-a="resume">Continue with ${esc(saved.n)}</button>` : ''}<button class="btn ${saved && saved.phase ? 'light' : ''}" data-a="fresh" data-v="career">${saved && saved.phase ? 'New career' : 'Start a career'}</button><button class="btn sec" data-a="past">Collection</button></div></div>` : `${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
-  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">Budget</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : saved && saved.phase ? 'Daily' : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`}`, 'home'); if (!TEST) UI.tips.at('modes', 'c'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) TEST || UI.tips.show('news');
+  <div class="foot">${dare ? `<button class="btn" data-a="fresh" data-v="dare">Beat ${esc(dare.n)}</button>` : ''}${saved && saved.phase ? `<button class="btn ${dare ? 'light' : ''}" data-a="resume">Continue with ${esc(saved.n)}</button><div class="modes"><button class="btn light" data-a="fresh" data-v="career">New career</button><button class="btn light" data-a="fresh">One season</button></div><div class="modes m3">` : `<button class="btn ${dare ? 'light' : ''}" data-a="fresh" data-v="career">Start a career</button><div class="modes"><button class="btn light" data-a="fresh">One season</button><button class="btn light" data-a="fresh" data-v="budget">$${E.BUDGET} budget</button></div><div class="modes">`}
+  ${saved && saved.phase ? `<button class="btn sec" data-a="fresh" data-v="budget">Budget</button>` : ''}<button class="btn sec" data-a="fresh" data-v="daily">${td ? `Today: ${td.sc}` : saved && saved.phase ? 'Daily' : 'Daily build'}</button><button class="btn sec" data-a="past">Collection</button></div></div>`, 'home'); UI.tips.at('modes', 'c'); homeP = p; homeL = homeLook; if (saved || store.get(PAST) || store.get('spareparts-name')) UI.tips.show('news');
   if (!Prefs.calm) (async () => { while (true) { await wait(1900); if (run !== me) return; const k = E.pick(KIT8).k; p[k] = rndPart(); const w = $('.figwrap'); w.innerHTML = fig(p, { fresh: k, no: 23, cls: 'idle', look: homeLook }); mount(w); } })();
 }
 acts.home = home;
@@ -157,7 +168,7 @@ acts.begin = v => {
   }
   stale = 0;
   const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, nat: mk.nat, own: mk.typed ? n : mk.own });
-  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined, nx: TEST && mk.career ? 1 : undefined }); document.activeElement && document.activeElement.blur(); go('build');
+  if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined, nx: 1 }); document.activeElement && document.activeElement.blur(); go('build');
 };
 
 /* ---------- building ---------- */
@@ -314,7 +325,7 @@ screens.team = () => {
   <div class="foot"><button class="btn" data-a="tip">Plan the season</button><button class="btn sec" data-a="myteam" data-v="team">See the whole team</button></div>`, '', fld(t.t)); UI.tips.show('team'); UI.tips.at('team', '');
 };
 acts.tip = () => { if (!(S.car && S.car.year > 1)) { S.se = E.newSeason(S.T); S.slot = 0; if (S.career && !S.car) C.start(S); M.open(S); } go('plan'); };
-screens.plan = () => S.nx ? UI.rd.plan() : UI.mo.plan();
+screens.plan = () => { if (!S.nx && !S.se.plan) { S.nx = 1; save(); } return S.nx ? UI.rd.plan() : UI.mo.plan(); };
 const vet = () => !!(S.car && S.car.year > 1); // any season after the first
 
 /* ---------- season ---------- */

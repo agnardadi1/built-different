@@ -192,7 +192,7 @@ function demand(S) { // you may ask. They decide where
   const L = Object.keys(T).filter(t => t !== from.t).map(t => ({ t, s: tryOn(S, t) / 9 - rankOf(T, t) * .05 + gauss() * 1.1 })).sort((a, b) => b.s - a.s), to = L[0].t, back = move(S, to, true); c.moved = 'traded'; return { won, t: to, back: back && back.n };
 }
 function shipped(S) { // traded without asking
-  const c = S.car, p = E.meOf(S.T), slip = old(S); if (c.con.left < 1 || c.moved || rnd() > (p.ovr >= 86 ? .02 : .06) + (slip > 0 ? .06 : 0)) return null;
+  const c = S.car, p = E.meOf(S.T), slip = old(S); if (c.road && c.road.home && c.road.home.k === 'life' && c.road.home.t === E.myTeam(S.T).t) return null; if (c.con.left < 1 || c.moved || rnd() > (p.ovr >= 86 ? .02 : .06) + (slip > 0 ? .06 : 0)) return null;
   const from = E.myTeam(S.T).t, to = pick(E.ranked(S.T).slice(0, 14).filter(t => t.t !== from)).t, back = move(S, to, true); c.moved = 'traded'; return { t: to, back: back && back.n };
 }
 
@@ -216,7 +216,7 @@ function legacy(S) {
   for (const x in k) p += k[x] * (POINTS[x] || (/^Led the league/.test(x) ? 2 : 0)); const peak = c.hist.map(h => h.sc).sort((a, b) => b - a).slice(0, 5); p += sum(peak, x => x) / 5 * .22; if (root.N) p += root.N.points(c); if (c.own && c.own.school) p += 9; p *= 1.1; // titles and awards are harder to win since 5.5, so each one is worth a bit more
   const sc = Math.round(clamp(curve(p, [[0, 0], [10, 7], [25, 15], [50, 24], [80, 33], [115, 41], [160, 49], [230, 59], [330, 71], [450, 82], [600, 91], [850, 100]]), 1, 100)), l = LEVEL.find(x => sc >= x[0]);
   const by = {}; for (const h of c.hist) { const q = by[h.t] = by[h.t] || { t: h.t, tn: h.tn, n: 0, v: 0 }; q.n++; q.v += h.sc * .1 + (h.champ ? 9 : 0) + (h.add.includes('MVP') ? 9 : 0); }
-  const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); { const L = c.road && c.road.last; if (L && L.k === 'legend' && by[L.t] && !up.includes(L.t)) up.unshift(L.t); } return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };
+  const up = Object.values(by).filter(q => q.n >= 4 && q.v >= 26 || q.v >= 40).sort((a, b) => b.v - a.v).map(q => q.t); { const L = c.road && c.road.last; if (L && L.k === 'legend' && by[L.t] && !up.includes(L.t)) up.unshift(L.t); const H = c.road && c.road.home; if (H && H.k === 'life' && by[H.t] && !up.includes(H.t)) up.unshift(H.t); if (H && H.k === 'left' && up.includes(H.was)) up.splice(up.indexOf(H.was), 1); } return { sc, k: l[1], t: l[2], hall: sc >= 54, up, by: Object.values(by) };
 }
 /* a contract with a last year that is yours to decide */
 const canLeave = S => !!(S.car.con.opt && S.car.con.left === 1 && !S.car.con.next), optOut = S => { if (canLeave(S)) { S.car.con.left = 0; S.car.con.opt = 0; S.car.offers = null; } };
