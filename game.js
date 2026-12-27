@@ -11,7 +11,7 @@ const TEST = (() => {
     WAITS = !/[?&]new\b/.test(location.search) && String(n.n || 'your player'); return !WAITS;
   } catch (e) { return false; }
 })();
-const VERSION = '7.0.1', KO = k => TEST && k === 'spareparts-run' ? 'new-' + k : k,
+const VERSION = '7.0.2', KO = k => TEST && k === 'spareparts-run' ? 'new-' + k : k,
   KEY = 'spareparts-run', PAST = 'spareparts-past';
 const Q = new URL(document.currentScript.src).search; // the version stamp from index.html, so a phone never mixes two versions
 const app = document.getElementById('app');
@@ -131,24 +131,27 @@ const landTxt = c => `<i>${N.flag(c)}</i><span>Plays for ${esc(N.name(c))}</span
 acts.fresh = mode => {
   S = null;
   const da = mode === 'dare' && X.dare(), dy = mode === 'daily'; if (da) mode = da.mode;
-  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no || '1', nat: o.nat || homeLand(), look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
+  const o = store.get('spareparts-name') || {}; mk = { n: E.madeUp(18), own: (o.own !== undefined ? o.own : o.n) || '', no: o.no && !taken(o.no) ? o.no : '1', nat: o.nat || homeLand(), look: { ...Body.START, ...(o.look || {}) }, tab: 'who', mode: mode === 'budget' ? 'budget' : '', career: mode === 'career' ? 1 : 0, kind: da ? 'dare' : dy ? 'daily' : '', dare: da || undefined, daily: dy ? X.day() : undefined, seed: da ? da.seed : dy ? X.daySeed(X.day()) : X.newSeed() };
   show(`<div class="top mkh"><button class="bk" data-a="home" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 5l-7 7 7 7"/></svg></button><h2 class="wide">${da ? `Beat ${esc(da.n)}` : dy ? 'Daily build' : mode === 'career' ? 'Who goes the distance?' : 'Who are you building?'}</h2><button class="chip" data-a="shuffle">Shuffle</button></div>
   <div class="figwrap" id="pv"><div class="fig" id="mf"><canvas></canvas></div></div>
   <div class="foot mk"><div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-a="tab" data-v="${k}">${n}</button>`).join('')}</div><div class="opts" id="op"></div><button class="btn" data-a="begin">Start spinning</button></div>`, 'who', '--fa:#f47b2a;--fc:#141414');
   acts.tab('who'); UI.tips.at('maker', '.mkh', 1);
 };
+/* the NBA retired 6 for every team in 2022, for Bill Russell. A player who already wears it keeps it */
+const taken = no => no !== '' && +no === 6;
+const numOk = () => { const x = taken(mk.no), i = $('#no'), b = $('.foot.mk>.btn'); if (i) { i.setAttribute('aria-invalid', x); i.previousElementSibling.textContent = x ? 'Retired' : 'Number'; } if (b) { b.disabled = x; b.textContent = x ? '6 is retired for Bill Russell' : 'Start spinning'; } };
 const paintMk = () => { const f = $('#mf'), cv = f.firstElementChild, z = $('#pv').dataset.zoom; f.classList.toggle('hd', !!z); if (z) Body.head(cv, mk.look, KIT, '', 720); else Body.draw(cv, kitParts(), { look: mk.look, no: mk.no || '0' }); }; // picking hair or a beard shows his face, everything else shows all of him
 acts.tab = k => {
   mk.tab = k; app.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.v === k; b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: Prefs.calm ? 'auto' : 'smooth' }); });
   $('#pv').dataset.zoom = k === 'who' || k === 'tat' ? '' : 'head'; const L = mk.look, op = $('#op'); op.className = 'opts o-' + k; const sw = (list, key) => list.map((c, i) => `<button class="sw ${c === 'team' ? 'team' : ''}" data-a="set" data-v="${key}:${c}" aria-pressed="${L[key] === c}" aria-label="${c === 'team' ? 'Team color' : `${{ hc: 'Hair', skin: 'Skin', eyes: 'Eyes' }[key] || 'Color'} ${i + 1} of ${list.length}`}" style="${c === 'team' ? '' : `background:${c}`}">${c === 'team' ? 'Team' : ''}</button>`).join('');
   const pics = (names, key) => names.map((n, i) => `<button class="pic" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}"><canvas data-k="${key}" data-i="${i}"></canvas><span>${n}</span></button>`).join('');
-  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label>Number<input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.career ? `<button class="land" id="ld" data-a="land">${landTxt(mk.nat)}</button>` : ''}${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
+  op.innerHTML = k === 'who' ? `<div class="fields"><label>Name<span class="nmw"><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" value="${esc(mk.n)}" placeholder="Your name"><button class="dice" data-a="rename" aria-label="Suggest another name"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor"/><g fill="#fff"><circle cx="7.5" cy="7.5" r="1.9"/><circle cx="16.5" cy="7.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.5" cy="16.5" r="1.9"/><circle cx="16.5" cy="16.5" r="1.9"/></g></svg></button></span></label><label><span>Number</span><input id="no" inputmode="numeric" maxlength="2" value="${esc(mk.no)}"></label></div>${mk.career ? `<button class="land" id="ld" data-a="land">${landTxt(mk.nat)}</button>` : ''}${mk.own ? `<button class="own" data-a="own">Use ${esc(mk.own)} again</button>` : ''}`
     : k === 'hair' ? pics(Body.HAIR, 'hair') : k === 'beard' ? pics(Body.BEARD, 'beard') : k === 'face' ? pics(Body.FACE, 'face')
     : k === 'hc' ? sw(Body.HAIRC, 'hc') : k === 'skin' ? sw(Body.SKINS, 'skin') : k === 'eyes' ? sw(Body.EYES, 'eyes')
     : k === 'tat' ? Body.TATS.map((n, i) => `<button class="tx" data-a="set" data-v="tat:${i}" aria-pressed="${L.tat === i}">${n}</button>`).join('')
     : `<div class="tg">${TOGGLE.map(([key, n]) => `<button class="tx" data-a="tog" data-v="${key}" aria-pressed="${!!L[key]}">${n}</button>`).join('')}</div>` + EXTRA.map(([key, n, o]) => `<div class="ex"><b>${n}</b><div>${o.map((t, i) => `<button class="tx" data-a="set" data-v="${key}:${i}" aria-pressed="${L[key] === i}">${t}</button>`).join('')}</div></div>`).join('');
   op.scrollLeft = 0; op.scrollTop = 0; const sel = op.querySelector('[aria-pressed=true]'); if (sel && k !== 'extra') sel.scrollIntoView({ inline: 'center', block: 'nearest' });
-  if (k === 'who') { $('#nm').oninput = e => { mk.n = e.target.value; mk.typed = true; }; $('#no').oninput = e => { e.target.value = mk.no = e.target.value.replace(/\D/g, ''); paintMk(); }; }
+  if (k === 'who') { $('#nm').oninput = e => { mk.n = e.target.value; mk.typed = true; }; $('#no').oninput = e => { e.target.value = mk.no = e.target.value.replace(/\D/g, ''); paintMk(); numOk(); }; numOk(); }
   paintMk(); shots();
 };
 acts.rename = (_, b) => { mk.n = E.madeUp(18); mk.typed = false; const i = $('#nm'); i.value = mk.n; if (!Prefs.calm) { b.firstElementChild.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(200deg) scale(1.2)' }, { transform: 'rotate(360deg) scale(1)' }], { duration: 420, easing: 'ease-out' }); i.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); } };
@@ -166,6 +169,7 @@ acts.begin = v => {
   const was = store.get(KEY); if (v !== 'yes' && was && was.phase && was.phase !== 'cwrap' && !(was.phase === 'wrap' && !was.career && !was.car) && was.parts && Object.keys(was.parts).length) {
     const w = document.createElement('div'); w.id = 'sh'; w.innerHTML = `<div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-label="Start over?"><h2 class="wide">Leave ${esc(was.n)} behind?</h2><p class="sub">You can play one ${was.car ? 'career' : 'run'} at a time. If you start a new one, his is gone.</p><div class="two"><button class="btn light g" data-a="home">Keep him</button><button class="btn" data-a="begin" data-v="yes">Start new</button></div></div>`; app.firstElementChild.append(w); return;
   }
+  if (taken(mk.no)) return numOk();
   stale = 0;
   const n = mk.n.trim() || 'Rookie', no = mk.no || '0'; store.set('spareparts-name', { n, no, look: mk.look, nat: mk.nat, own: mk.typed ? n : mk.own });
   if (mk.kind !== 'dare') X.clearDare(); S = blank({ n, no, look: mk.look, nat: mk.nat, mode: mk.mode, seed: mk.seed, daily: mk.daily, dare: mk.dare, career: mk.career || undefined, nx: 1 }); document.activeElement && document.activeElement.blur(); go('build');
